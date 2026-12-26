@@ -35,9 +35,9 @@ The second row covers twelve cases and is not a bound for others; each result sh
 | deflection and moments of a bogie | the same book, section 5.3.3 | 0.01 |
 | characteristic length, foot stress and contact pressure for three rails | the same book, table 5.6 | 0.001; 0.01; 0.005 N/mm² |
 | dynamic factor, foot stress, sleeper load, contact pressure | the same book, section 5.7 and exercises 5.9.1, 5.9.3 and 5.9.4 | 0.003 |
-| deflection and sagging moment, groups of 1 to 4 wheels, three track moduli | finite elements on an evenly spread support | 1e-5 |
+| deflection and sagging moment, groups of 1 to 4 wheels, three track moduli; also wheels at a distance that puts the greatest deflection beside them | finite elements on an evenly spread support | 1e-5 |
 | uplift and hogging moment | the same | 1e-4 |
-| pressure under the ballast, `boussinesq` | Boussinesq's point load, added up over the loaded areas by Simpson's rule | 1e-6 |
+| pressure under the ballast, `boussinesq` | Boussinesq's point load, added up by Simpson's rule over the loaded areas of 200 sleepers on each side | 1e-6 |
 | pressure under the ballast, `load_spread` | equilibrium on the spread area, in the three cases of overlap; the published formula for tan θ = 1/2, Indraratna et al. (2011), eq. (2.41) | 1e-12 |
 
 The support is evenly spread. Finite elements with a separate spring under each sleeper show what that leaves out, for one wheel:
@@ -64,6 +64,7 @@ The support is evenly spread. Finite elements with a separate spring under each 
 ## The program
 
 - The committed results of the examples come out identical to the last digit on Windows and Linux (CI).
+- A file is written whole or not at all, and an output never replaces the input or the other output.
 - The program and the JSON Schema refuse the same malformed documents, and every example and result matches its schema.
 - The fingerprints agree with a second implementation in another language.
 

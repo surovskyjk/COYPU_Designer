@@ -10,14 +10,18 @@ Status: accepted (2026-12-26). The format is in [exchange.md](../data-contracts/
    and a station range in metres. One element may appear several times with different ranges.
 3. **Each value has its unit beside it.** Units outside the listed ones are refused.
 4. **A fingerprint for each element and one for the document.** It covers everything that can change a result: values, methods,
-   place and limits. Names, the writing program and the project's revision are left out, because Builder counts a revision for
-   every change and would mark every result as out of date.
+   place and limits. Names, the writing program, the source files and the project's revision are left out, because Builder counts a revision
+   for every change and writes another file with every save, which would mark every result as out of date.
 5. **The fingerprint does not depend on how JSON is printed.** Numbers enter by their bits. A second implementation in Python, the
    language of Builder's backend, is in `tools/fingerprint.py`, and CI compares the two.
 6. **Strict reading.** Unknown, repeated and `null` fields are refused, so that a misspelt field cannot be overlooked.
 7. **Results hold no time of day.** The same input gives the same file.
 8. **Another subject gets its own pair of documents**, with its own name, version, ids and way to tell a result out of date. This pair
    is not stretched to hold it. `coypu-designer --version --json` lists the documents that the installed program reads and writes.
+
+9. **Source files are named, not located.** `sources` gives the name and the SHA-256 of each file a document was made from, for
+   programs that follow which file came from which. A folder is refused, because it can hold the name of a person. It is
+   optional: without it nothing is missing for the calculation.
 
 ## Drainage comes as such a pair
 

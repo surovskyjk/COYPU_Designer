@@ -349,8 +349,8 @@ pub fn calculate(input: &Track) -> Result<TrackResult, Vec<InputError>> {
             under_ballast::load_spread(sleeper_load * formation_over_rail, &geometry, angle)
         }
         under_ballast::Method::Boussinesq => {
-            let load_of = |j: i32| {
-                let load = load_at(sleeper + input.sleeper_spacing * f64::from(j)) * formation_over_rail;
+            let load_of = |j: f64| {
+                let load = load_at(sleeper + input.sleeper_spacing * j) * formation_over_rail;
                 Force::new(load.si().max(0.0))
             };
             under_ballast::boussinesq(load_of, &geometry)

@@ -68,6 +68,11 @@ pub(crate) fn greatest(f: &impl Fn(f64) -> f64, kinks: &[f64], scale: f64) -> Op
         let steps = libm::ceil((to - from) / scale * STEPS_PER_SCALE).max(4.0);
         let step = (to - from) / steps;
         let place = |i: f64| if i >= steps { to } else { from + i * step };
+        // A peak close to a kink has no lower sample between itself and the kink, so the loop below cannot bracket it.
+        for end in [0.0, steps - 1.0] {
+            let peak = golden_section(f, place(end), place(end + 1.0));
+            offer(peak.at, peak.value);
+        }
         let (mut before, mut here) = (f(place(0.0)), f(place(1.0)));
         offer(place(0.0), before);
         let mut i = 1.0;
@@ -135,5 +140,14 @@ mod tests {
         let peak = greatest(&f, &[0.0, 5.0], 1.0).unwrap();
         assert!((peak.at - 3.299).abs() < 2e-3);
         assert!(peak.value >= f(3.299) && peak.value >= f(3.3));
+    }
+
+    #[test]
+    fn a_peak_right_beside_a_kink_is_found() {
+        for at in [0.01, 0.03, 0.06, 1.95, 1.99] {
+            let f = |x: f64| 1.0 - (x - at) * (x - at);
+            let peak = greatest(&f, &[0.0, 2.0], 1.0).unwrap();
+            assert!((peak.at - at).abs() < 1e-7, "{} instead of {at}", peak.at);
+        }
     }
 }

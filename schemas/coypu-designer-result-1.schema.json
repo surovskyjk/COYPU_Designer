@@ -24,6 +24,9 @@
     "application": {
       "$ref": "#/$defs/application"
     },
+    "sources": {
+      "$ref": "#/$defs/sources"
+    },
     "notice": {
       "type": "string"
     },
@@ -102,6 +105,33 @@
         },
         "version": {
           "type": "string"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "The files this document was made from, so that another program can tell when a newer one exists; not part of the fingerprint",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^/\\\\:\\u0000-\\u001f\\u007f-\\u009f]+$",
+            "description": "The file's name, without a folder"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the file's bytes"
+          }
         }
       }
     },

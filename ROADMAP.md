@@ -18,7 +18,8 @@
   - first the rational method with Manning's formula; rainfall, runoff coefficients, roughness and limits are the user's input
   - it lives in Designer alone: Builder writes `coypu/drainage_request/1` and reads `coypu/drainage_result/1` (proposed in its ADR
     0033). The schemas and worked examples are in its folder `shared/exchange/drainage`, still a
-    [draft](https://github.com/surovskyjk/COYPU_Builder/pull/8). Once that is merged, the tests here copy them and pin each by SHA-256
+    [draft](https://github.com/surovskyjk/COYPU_Builder/pull/8). Once that and the design it builds on are merged, the tests here
+    copy them and pin each by SHA-256
 - a live link to a running Builder, over its local connection
 - more methods where users need them, each with its source and proof: other dynamic factors, sleeper bending, separate
   supports instead of an evenly spread one, the sum of bending and thermal stress

@@ -8,12 +8,19 @@ Two JSON documents in UTF-8: what is to be calculated (`coypu-designer-input`) a
 The schemas fix names, types and units. The program also checks validity ranges, unique keys, ordered stations and that a limit
 names an existing result.
 
+**Version 1 is not released yet.** Until the first release it can still gain optional members. After that every new member raises `version`,
+because both documents are read strictly.
+
+**File names.** What a file holds is told by `format`, not by its name. In a project folder the names `<name>.input.designer.json` and
+`<name>.result.designer.json` are recommended, so that other programs find both by the same ending.
+
 ## Input
 
 | Field | Meaning |
 |---|---|
 | `format`, `version` | `"coypu-designer-input"` and `1`. Any other version is refused |
 | `application` | optional: `name` and `version` of the writing program |
+| `sources[]` | optional: the files the document was made from, each with `name`, without its folder, and `sha256` of its bytes. The result repeats them. A program such as COYPU Launcher can tell from them that a newer file exists |
 | `project` | `id` and `revision` as in Builder; `name` optional |
 | `elements[]` | 1 to 10,000 elements |
 
@@ -21,9 +28,9 @@ An element:
 
 | Field | Meaning |
 |---|---|
-| `id` | Builder's permanent id: 32 lowercase hexadecimal characters, no dashes |
+| `id` | Builder's permanent id: 32 lowercase hexadecimal characters, no dashes. Any version of UUID; an id that is no UUID, such as Builder's `stops`, names no element here |
 | `name` | optional, for the reader |
-| `alignment` | `id`, `station_start_m`, `station_end_m`: absolute stations in metres, the first below the last. The same `id` may appear again with another range |
+| `alignment` | `id`, `station_start_m`, `station_end_m`: absolute stations in metres as in Builder, not in kilometres, the first below the last; they need not begin at 0. The same `id` may appear again with another range |
 | `substructure`, `track`, `welded_rail` | at least one of the calculations below |
 | `limits[]` | optional |
 
@@ -76,7 +83,7 @@ All for one rail.
 
 ## Result
 
-`application`, `notice`, `project`, `input_fingerprint`, `summary` and `elements[]` in the order of the input. An element repeats `id`,
+`application`, `sources` as in the input, `notice`, `project`, `input_fingerprint`, `summary` and `elements[]` in the order of the input. An element repeats `id`,
 `name` and `alignment`, and has its own `input_fingerprint`, a `status`, `calculations[]` (methods, results, notes), `checks[]` and
 `without_limit[]`, the keys that nothing was compared with.
 
@@ -109,7 +116,7 @@ Keys are permanent. A reader ignores keys it does not know.
 SHA-256, as 64 lowercase hexadecimal characters, of the UTF-8 bytes of a canonical text. `input_fingerprint` of the result is that of the whole
 input document; `input_fingerprint` of an element is that of its object in `elements`. The canonical text:
 
-1. Members named `application`, `name` or `revision` are left out, at every depth.
+1. Members named `application`, `name`, `revision` or `sources` are left out, at every depth.
 2. An object is `{"key":value,...}` with its keys in ascending order, an array `[value,...]`, both without spaces.
 3. A number is `#` and the 16 lowercase hexadecimal digits of its IEEE 754 double, highest byte first; -0 becomes 0. So 60, 60.0 and 6e1 are
    the same.

@@ -47,6 +47,15 @@ fn write_report(result: &ResultDocument, out: &mut String) -> core::fmt::Result 
         escape(&result.input_fingerprint)
     )?;
 
+    for source in &result.sources {
+        writeln!(
+            out,
+            "| Made from | {}, SHA-256 `{}` |",
+            escape(&source.name),
+            escape(&source.sha256)
+        )?;
+    }
+
     for element in &result.elements {
         write_element(element, out)?;
     }
@@ -150,7 +159,7 @@ fn write_calculation(
         let place = item
             .position
             .as_ref()
-            .map_or(String::new(), |at| format!("{:.2} m", at.along_rail_m));
+            .map_or(String::new(), |at| place(at.along_rail_m));
         let limit = if without_limit.contains(&item.key) {
             "none given"
         } else {
@@ -224,6 +233,15 @@ fn number(value: f64) -> String {
     format!("{value:.decimals$}")
 }
 
+/// A place in centimetres. A few millimetres before the origin are not "-0.00 m".
+fn place(metres: f64) -> String {
+    let text = format!("{metres:.2} m");
+    match text.strip_prefix('-') {
+        Some(zero @ "0.00 m") => zero.to_owned(),
+        _ => text,
+    }
+}
+
 /// A number and its unit, without a space at the end where there is no unit.
 fn with_unit(number: &str, unit: &str) -> String {
     let unit = match unit {
@@ -247,20 +265,41 @@ fn percent(utilisation: Option<f64>) -> String {
     })
 }
 
-/// Text of the user as plain text: one line, and nothing that Markdown or HTML could take for markup.
+/// Text that may hold words of the user, on one line: control characters, separators and the marks that turn the
+/// direction of the text become spaces. A message is safe for a terminal after this.
+#[must_use]
+pub fn one_line(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            '\u{2028}' | '\u{2029}' | '\u{200e}' | '\u{200f}' | '\u{061c}' => ' ',
+            '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => ' ',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect()
+}
+
+/// Text of the user as plain text: one line, nothing that Markdown or HTML could take for markup, and no address that
+/// GitHub would turn into a link.
 fn escape(text: &str) -> String {
+    let text = one_line(text);
     let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '|' | '#' | '~' | '&' => {
-                out.push('\\');
-                out.push(c);
-            }
-            // Line and paragraph separators, and the marks that turn the direction of the text.
-            '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => out.push(' '),
-            c if c.is_control() => out.push(' '),
-            c => out.push(c),
+    let mut rest = text.chars().peekable();
+    while let Some(c) = rest.next() {
+        let markup = matches!(
+            c,
+            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '|' | '#' | '~' | '&'
+        );
+        // Many viewers turn a bare `https://` or `www.` into a link.
+        let address = match c {
+            ':' => rest.peek() == Some(&'/'),
+            '.' => out.to_ascii_lowercase().ends_with("www"),
+            _ => false,
+        };
+        if markup || address {
+            out.push('\\');
         }
+        out.push(c);
     }
     out
 }
@@ -284,6 +323,18 @@ mod tests {
     }
 
     #[test]
+    fn a_place_has_no_negative_zero() {
+        for (metres, text) in [
+            (-0.0018, "0.00 m"),
+            (-0.0, "0.00 m"),
+            (-0.012, "-0.01 m"),
+            (1.25, "1.25 m"),
+        ] {
+            assert_eq!(place(metres), text);
+        }
+    }
+
+    #[test]
     fn a_limit_just_exceeded_never_reads_as_kept() {
         assert_eq!(percent(Some(1.0)), "100.0 %");
         assert_eq!(percent(Some(1.0_f64.next_up())), "100.1 %");
@@ -298,5 +349,10 @@ mod tests {
             escape("a|b\n# c <script> [x](y)"),
             "a\\|b \\# c \\<script\\> \\[x\\](y)"
         );
+        assert_eq!(
+            escape("see https://a.example, WWW.a.example; k: 1.5"),
+            "see https\\://a.example, WWW\\.a.example; k: 1.5"
+        );
+        assert_eq!(one_line("a\u{1b}[2J\r\nb\u{9b}\u{202e}c"), "a [2J  b  c");
     }
 }

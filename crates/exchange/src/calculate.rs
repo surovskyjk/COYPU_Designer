@@ -117,6 +117,7 @@ pub fn evaluate(input: &Input) -> Result<ResultDocument, Vec<Refusal>> {
             name: "COYPU Designer".to_owned(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
         },
+        sources: document.sources.clone(),
         notice: NOTICE.to_owned(),
         project: document.project.clone(),
         input_fingerprint: input.fingerprint.clone(),

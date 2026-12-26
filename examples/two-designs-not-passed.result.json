@@ -164,11 +164,11 @@
               "key": "track.rail_deflection",
               "label": "Greatest deflection of the rail",
               "value": {
-                "value": 2.6060356362756187,
+                "value": 2.6064659564275514,
                 "unit": "mm"
               },
               "position": {
-                "along_rail_m": 0.0
+                "along_rail_m": 0.011269785337086632
               }
             },
             {
@@ -227,18 +227,18 @@
               "key": "track.sleeper_load",
               "label": "Greatest load of a sleeper from one rail",
               "value": {
-                "value": 74.27201563385512,
+                "value": 74.2842797581852,
                 "unit": "kN"
               },
               "position": {
-                "along_rail_m": 0.0
+                "along_rail_m": 0.011269785337086632
               }
             },
             {
               "key": "track.contact_pressure",
               "label": "Pressure between the sleeper and the ballast",
               "value": {
-                "value": 222.322814168146,
+                "value": 222.35952509636172,
                 "unit": "kPa"
               }
             },
@@ -246,7 +246,7 @@
               "key": "track.pressure_under_ballast",
               "label": "Vertical pressure under the ballast",
               "value": {
-                "value": 61.187813483370476,
+                "value": 61.19791708626374,
                 "unit": "kPa"
               }
             },

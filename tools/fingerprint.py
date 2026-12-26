@@ -11,7 +11,7 @@ import json
 import struct
 import sys
 
-LEFT_OUT = {"application", "name", "revision"}
+LEFT_OUT = {"application", "name", "revision", "sources"}
 
 
 def canonical(value: object) -> str:

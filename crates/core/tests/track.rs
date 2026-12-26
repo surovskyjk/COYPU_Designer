@@ -276,6 +276,24 @@ fn the_beam_equals_finite_elements() {
     }
 }
 
+/// At about 2.8 characteristic lengths two wheels press the rail deepest a few centimetres beside each of them.
+#[test]
+fn the_greatest_deflection_close_to_a_wheel_is_found() {
+    let modulus = 50e6;
+    for spacing in [1.8, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6] {
+        let mut input = track(&[(0.0, 100.0), (spacing, 100.0)]);
+        input.foundation = Foundation::TrackModulus(TrackModulus::new(modulus));
+        let result = run(&input);
+        let (deflection, ..) = finite_elements(&input, Support::Continuous(modulus), 0.005, 12.0);
+        close(
+            &format!("wheels {spacing} m apart"),
+            result.deflection.value.si(),
+            deflection,
+            1e-5,
+        );
+    }
+}
+
 /// What the evenly spread support leaves out: the same rail on separate springs. The moment is understated where the
 /// wheel stands midway between two sleepers, and overstated above a sleeper.
 #[test]
@@ -420,7 +438,9 @@ fn point_loads(input: &Track, result: &TrackResult) -> f64 {
         result.characteristic_length.si(),
     );
     let mut sum = 0.0;
-    for j in -10..=10 {
+    // Much further than the crate goes, so that what the crate leaves out shows.
+    for j in -200..=200_i32 {
+        let steps = if j.abs() <= 10 { 60 } else { 8 };
         let x = f64::from(j) * a;
         let load: f64 = input
             .wheels
@@ -437,10 +457,10 @@ fn point_loads(input: &Track, result: &TrackResult) -> f64 {
                     |u| 3.0 * z.powi(3) / (2.0 * PI * (u * u + v * v + z * z).powf(2.5)),
                     x - b / 2.0,
                     x + b / 2.0,
-                    60,
+                    steps,
                 )
             };
-            sum += pressure * simpson(inner, y - l / 2.0, y + l / 2.0, 60);
+            sum += pressure * simpson(inner, y - l / 2.0, y + l / 2.0, steps);
         }
     }
     sum
@@ -469,6 +489,23 @@ fn boussinesq_equals_the_sum_of_point_loads() {
             );
         }
     }
+}
+
+/// Close sleepers, the thickest ballast and a long row of wheels: sleepers far away still add to the pressure.
+#[test]
+fn boussinesq_counts_every_sleeper_that_matters() {
+    let wheels: Vec<_> = (0..100).map(|i| (1.8 * f64::from(i), 100.0)).collect();
+    let mut input = track(&wheels);
+    input.sleeper_spacing = Length::new(0.4);
+    input.ballast_thickness = Length::new(1.0);
+    input.under_ballast = Method::Boussinesq;
+    let result = run(&input);
+    close(
+        "far sleepers",
+        result.pressure_under_ballast.si(),
+        point_loads(&input, &result),
+        1e-6,
+    );
 }
 
 /// The three factors reach the results they are for, and no others. The place of the greatest deflection is found to

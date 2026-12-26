@@ -62,15 +62,15 @@ Methods: Infinite beam on an elastic foundation (Winkler, Zimmermann); Dynamic f
 
 | Result | Value | Place along the rail | Limit |
 |---|---:|---:|---|
-| Greatest deflection of the rail | 2.606 mm | 0.00 m | none given |
+| Greatest deflection of the rail | 2.606 mm | 0.01 m | none given |
 | Greatest uplift of the rail beside the wheels | 0.1126 mm | -2.68 m | none given |
 | Greatest bending moment with tension in the rail foot | 44.34 kN·m | 0.00 m | none given |
 | Greatest bending moment with tension in the rail head | 19.45 kN·m | 1.25 m | none given |
 | Bending stress in the rail foot | 117.6 MPa | 0.00 m | see above |
 | Bending stress in the rail head | 132.0 MPa |  | none given |
-| Greatest load of a sleeper from one rail | 74.27 kN | 0.00 m | none given |
-| Pressure between the sleeper and the ballast | 222.3 kPa |  | none given |
-| Vertical pressure under the ballast | 61.19 kPa |  | none given |
+| Greatest load of a sleeper from one rail | 74.28 kN | 0.01 m | none given |
+| Pressure between the sleeper and the ballast | 222.4 kPa |  | none given |
+| Vertical pressure under the ballast | 61.20 kPa |  | none given |
 | Characteristic length of the rail on its support | 0.8573 m |  | none given |
 | Track modulus for one rail | 47.50 MN/m² |  | none given |
 | Dynamic factor for rail and sleeper | 1.770 |  | none given |

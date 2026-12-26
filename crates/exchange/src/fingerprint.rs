@@ -7,7 +7,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Members that change nothing in a result, wherever they stand.
-const LEFT_OUT: [&str; 3] = ["application", "name", "revision"];
+const LEFT_OUT: [&str; 4] = ["application", "name", "revision", "sources"];
 
 /// The fingerprint as 64 lowercase hexadecimal characters.
 pub(crate) fn of(value: &Value) -> String {
@@ -93,7 +93,7 @@ mod tests {
         assert_eq!(base, fingerprint(r#"{"value":6.0e1,"unit":"MPa"}"#));
         assert_eq!(
             base,
-            fingerprint(r#"{"value": 60, "unit": "MPa", "name": "gravel", "revision": 9}"#)
+            fingerprint(r#"{"value": 60, "unit": "MPa", "name": "gravel", "revision": 9, "sources": []}"#)
         );
         assert_ne!(
             base,

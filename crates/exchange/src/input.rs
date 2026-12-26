@@ -20,6 +20,8 @@ const MAX_ELEMENTS: usize = 10_000;
 const MAX_LIMITS: usize = 200;
 /// Greatest length of a name or a source, as in Builder's definitions.
 const MAX_NAME: usize = 200;
+/// Greatest number of source files.
+const MAX_SOURCES: usize = 200;
 /// Greatest length of a note.
 const MAX_NOTE: usize = 500;
 /// Greatest station, in metres.
@@ -71,7 +73,7 @@ impl EntityId {
 impl<'de> Deserialize<'de> for EntityId {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
-        if text.len() == 32 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        if is_hexadecimal(&text, 32) {
             Ok(Self(text))
         } else {
             Err(D::Error::custom(
@@ -89,6 +91,16 @@ pub struct Application {
     pub name: String,
     /// Its version.
     pub version: String,
+}
+
+/// A file that a document was made from, so that another program can tell when a newer one exists.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    /// The file's name, without a folder.
+    pub name: String,
+    /// SHA-256 of its bytes, as 64 lowercase hexadecimal characters.
+    pub sha256: String,
 }
 
 /// The project in Builder.
@@ -320,6 +332,9 @@ pub struct InputDocument {
     /// The program that wrote the document.
     #[serde(default)]
     pub application: Option<Application>,
+    /// The files it was made from.
+    #[serde(default)]
+    pub sources: Vec<Source>,
     /// The project.
     pub project: Project,
     /// The elements.
@@ -433,6 +448,7 @@ fn check(document: &InputDocument) -> Vec<Refusal> {
         MAX_NAME,
         &mut refusals,
     );
+    check_sources(&document.sources, &mut refusals);
     if document.elements.is_empty() || document.elements.len() > MAX_ELEMENTS {
         let message = format!(
             "{} elements given; 1 to {MAX_ELEMENTS} are accepted",
@@ -466,6 +482,25 @@ fn check(document: &InputDocument) -> Vec<Refusal> {
         check_element(element, &path, &mut refusals);
     }
     refusals
+}
+
+fn check_sources(sources: &[Source], refusals: &mut Vec<Refusal>) {
+    if sources.len() > MAX_SOURCES {
+        let message = format!("{} files given; up to {MAX_SOURCES} are accepted", sources.len());
+        refusals.push(Refusal::new("sources", message));
+    }
+    for (i, Source { name, sha256 }) in sources.iter().enumerate() {
+        // A folder can hold the name of a person, and a result travels further than the file.
+        if name.is_empty() || name.contains(|c: char| matches!(c, '/' | '\\' | ':') || c.is_control()) {
+            let message = "the name of a file without its folder is expected";
+            refusals.push(Refusal::new(format!("sources[{i}].name"), message));
+        }
+        check_text(&format!("sources[{i}].name"), Some(name), MAX_NAME, refusals);
+        if !is_hexadecimal(sha256, 64) {
+            let message = "a SHA-256 is 64 lowercase hexadecimal characters";
+            refusals.push(Refusal::new(format!("sources[{i}].sha256"), message));
+        }
+    }
 }
 
 fn check_element(element: &Element, path: &str, refusals: &mut Vec<Refusal>) {
@@ -529,6 +564,10 @@ fn check_text(path: &str, text: Option<&str>, longest: usize, refusals: &mut Vec
             format!("{length} characters; up to {longest} are accepted"),
         ));
     }
+}
+
+fn is_hexadecimal(text: &str, length: usize) -> bool {
+    text.len() == length && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn is_key(key: &str) -> bool {

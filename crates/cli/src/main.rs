@@ -107,7 +107,8 @@ fn main() -> ExitCode {
             // Nothing can be done when standard error is closed as well.
             let mut out = io::stderr().lock();
             for message in messages {
-                let _ = writeln!(out, "error: {message}");
+                // A message can repeat words of a document from someone else.
+                let _ = writeln!(out, "error: {}", report::one_line(&message));
             }
             ExitCode::from(REFUSED)
         }
@@ -178,8 +179,10 @@ fn run(command: Command) -> Result<u8, Stop> {
 }
 
 fn review(input: &Path, json: Option<&Path>, markdown: Option<&Path>, overwrite: bool) -> Result<u8, Stop> {
-    if json.is_some() && json == markdown {
-        return Err(Stop(vec!["--json and --markdown name the same place".to_owned()]));
+    if let (Some(json), Some(markdown)) = (json, markdown) {
+        if same_target(json, markdown) {
+            return Err(Stop(vec!["--json and --markdown name the same place".to_owned()]));
+        }
     }
     for output in [json, markdown].into_iter().flatten() {
         if !is_standard(output) && !overwrite && output.exists() {
@@ -248,6 +251,28 @@ fn same_file(a: &Path, b: &Path) -> bool {
     matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
+/// Whether two outputs would land in one file, also when it does not exist yet or is spelled in two ways.
+fn same_target(a: &Path, b: &Path) -> bool {
+    if a == b || same_file(a, b) {
+        return true;
+    }
+    let place = |path: &Path| {
+        let folder = match path.parent() {
+            Some(folder) if !folder.as_os_str().is_empty() => folder,
+            _ => Path::new("."),
+        };
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        // These systems take names that differ only in capitals for one file.
+        let name = if cfg!(any(windows, target_os = "macos")) {
+            name.to_lowercase()
+        } else {
+            name
+        };
+        Some((folder.canonicalize().ok()?, name))
+    };
+    !is_standard(a) && !is_standard(b) && place(a).is_some_and(|a| Some(a) == place(b))
+}
+
 fn read(path: &Path) -> Result<String, Stop> {
     let name = if is_standard(path) {
         "standard input".to_owned()
@@ -275,36 +300,35 @@ fn print(text: &str) -> Result<(), Stop> {
         .map_err(|error| Stop(vec![format!("standard output: {error}")]))
 }
 
-/// Writes a whole file or none: a new file beside the target takes its name at the end.
+/// Writes a whole file or none: a file beside the target gets the text and takes the target's name at the end.
 fn write(path: &Path, text: &str, overwrite: bool) -> Result<(), Stop> {
     if is_standard(path) {
         return print(text);
     }
     let stop = |error: io::Error| Stop(vec![format!("{}: {error}", path.display())]);
+    let create = |path: &Path| OpenOptions::new().write(true).create_new(true).open(path);
     if !overwrite {
-        // Fails when a file has appeared since the first look.
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path)
-            .map_err(stop)?;
-        return file
-            .write_all(text.as_bytes())
-            .and_then(|()| file.sync_all())
-            .map_err(stop);
+        // Takes the name, and fails when a file has appeared since the first look. From here on the empty file is ours.
+        create(path).map_err(stop)?;
     }
     let mut name = path.file_name().unwrap_or_default().to_owned();
     name.push(format!(".{}.part", std::process::id()));
     let part = path.with_file_name(name);
-    let written = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&part)
-        .and_then(|mut file| file.write_all(text.as_bytes()).and_then(|()| file.sync_all()))
-        .and_then(|()| fs::rename(&part, path));
+    let written = create(&part).and_then(|mut file| {
+        let done = file.write_all(text.as_bytes()).and_then(|()| file.sync_all());
+        // Windows renames no open file.
+        drop(file);
+        let done = done.and_then(|()| fs::rename(&part, path));
+        if done.is_err() {
+            // What is left of the unfinished file is of no use; the first error is the one to report.
+            let _ = fs::remove_file(&part);
+        }
+        done
+    });
     written.map_err(|error| {
-        // What is left of the unfinished file is of no use; the first error is the one to report.
-        let _ = fs::remove_file(&part);
+        if !overwrite {
+            let _ = fs::remove_file(path);
+        }
         stop(error)
     })
 }

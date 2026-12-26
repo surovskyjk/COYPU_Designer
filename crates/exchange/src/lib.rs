@@ -21,7 +21,7 @@ pub use calculate::evaluate;
 pub use compare::{compare, ElementState, State};
 pub use input::{
     read_input, Alignment, Application, Element, EntityId, Input, InputDocument, Limit, LimitKind, Project,
-    Refusal,
+    Refusal, Source,
 };
 pub use result::{
     read_result, Calculation, Check, ElementResult, MethodUsed, Position, ResultDocument, ResultItem, Status,

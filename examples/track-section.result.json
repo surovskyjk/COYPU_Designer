@@ -95,11 +95,11 @@
               "key": "track.rail_deflection",
               "label": "Greatest deflection of the rail",
               "value": {
-                "value": 2.0580534224352096,
+                "value": 2.058064615719704,
                 "unit": "mm"
               },
               "position": {
-                "along_rail_m": 0.0
+                "along_rail_m": -0.001822694302657117
               }
             },
             {
@@ -158,18 +158,18 @@
               "key": "track.sleeper_load",
               "label": "Greatest load of a sleeper from one rail",
               "value": {
-                "value": 65.01545115479507,
+                "value": 65.01580475904723,
                 "unit": "kN"
               },
               "position": {
-                "along_rail_m": 0.0
+                "along_rail_m": -0.001822694302657117
               }
             },
             {
               "key": "track.contact_pressure",
               "label": "Pressure between the sleeper and the ballast",
               "value": {
-                "value": 263.89555981225664,
+                "value": 263.8969950801879,
                 "unit": "kPa"
               }
             },
@@ -177,7 +177,7 @@
               "key": "track.pressure_under_ballast",
               "label": "Vertical pressure under the ballast",
               "value": {
-                "value": 113.700001863456,
+                "value": 113.6994457505157,
                 "unit": "kPa"
               }
             },
@@ -348,20 +348,20 @@
         {
           "result": "track.contact_pressure",
           "kind": "max",
-          "value": 263.89555981225664,
+          "value": 263.8969950801879,
           "limit": 300.0,
           "unit": "kPa",
-          "utilisation": 0.8796518660408555,
+          "utilisation": 0.8796566502672929,
           "status": "passed",
           "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4"
         },
         {
           "result": "track.pressure_under_ballast",
           "kind": "max",
-          "value": 113.700001863456,
+          "value": 113.6994457505157,
           "limit": 89.0,
           "unit": "kPa",
-          "utilisation": 1.2775281108253482,
+          "utilisation": 1.2775218623653448,
           "status": "not_passed",
           "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, for a modulus of 80 N/mm² and 2 million cycles"
         },

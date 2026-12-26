@@ -107,16 +107,20 @@ pub(crate) fn load_spread(load: Force, g: &Geometry, angle: Angle) -> Pressure {
 
 /// Pressure under the middle of the loaded area of sleeper 0. `load_of(j)` is the load of one rail on sleeper `j`;
 /// it is zero where the sleeper would be lifted.
-pub(crate) fn boussinesq(load_of: impl Fn(i32) -> Force, g: &Geometry) -> Pressure {
-    /// Sleepers on each side. At 10 sleepers, some 6 m away, a load adds less than 1e-5 of its contact pressure.
-    const NEIGHBOURS: i32 = 10;
+pub(crate) fn boussinesq(load_of: impl Fn(f64) -> Force, g: &Geometry) -> Pressure {
+    /// How far the sum goes, in thicknesses of the ballast. No sleeper carries more than sleeper 0. For an endless row
+    /// of such loads the share from beyond the distance R is 3/8·(z/R)⁴ of the whole, here 1.5e-7.
+    const REACH: f64 = 40.0;
     let mut sum = Pressure::new(0.0);
-    for j in -NEIGHBOURS..=NEIGHBOURS {
+    let neighbours = libm::ceil(g.ballast_thickness * REACH / g.sleeper_spacing).max(1.0);
+    let mut j = -neighbours;
+    while j <= neighbours {
         let contact = load_of(j) / (g.contact_width * g.contact_length);
-        let along = g.sleeper_spacing * f64::from(j);
+        let along = g.sleeper_spacing * j;
         for across in [Length::new(0.0), g.rail_distance] {
             sum = sum + contact * rectangle(along, across, g);
         }
+        j += 1.0;
     }
     sum
 }

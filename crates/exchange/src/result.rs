@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::input::{read, Alignment, Application, EntityId, LimitKind, Project, Refusal};
+use crate::input::{read, Alignment, Application, EntityId, LimitKind, Project, Refusal, Source};
 use crate::RESULT_FORMAT;
 
 /// The outcome of a review.
@@ -162,6 +162,9 @@ pub struct ResultDocument {
     pub version: u64,
     /// The program that calculated.
     pub application: Application,
+    /// The files that the input was made from, as in the input.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<Source>,
     /// Always [`crate::NOTICE`].
     pub notice: String,
     /// The project, as in the input.

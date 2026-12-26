@@ -46,14 +46,13 @@ fn a_review_writes_both_reports_and_replaces_nothing_unasked() {
 
     let first = run(&arguments);
     assert_eq!(code(&first), 1, "the example breaks a limit: {}", error(&first));
-    assert_eq!(
-        fs::read(&json).unwrap(),
-        fs::read(example("track-section.result.json")).unwrap()
-    );
-    assert_eq!(
-        fs::read(&markdown).unwrap(),
-        fs::read(example("track-section.report.md")).unwrap()
-    );
+    for (written, committed) in [
+        (&json, "track-section.result.json"),
+        (&markdown, "track-section.report.md"),
+    ] {
+        let same = fs::read(written).unwrap() == fs::read(example(committed)).unwrap();
+        assert!(same, "{written} differs from {committed}");
+    }
 
     let second = run(&arguments);
     assert_eq!(code(&second), 2);
@@ -80,6 +79,69 @@ fn the_input_is_never_replaced() {
         fs::read(&input).unwrap(),
         fs::read(example("track-section.input.json")).unwrap()
     );
+}
+
+#[test]
+fn two_outputs_never_share_a_file() {
+    let folder = folder("shared");
+    fs::create_dir(folder.join("sub")).unwrap();
+    let input = example("track-section.input.json");
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_owned();
+    let mut spellings = vec![path("out.json"), path("sub/../out.json")];
+    if cfg!(windows) {
+        spellings.push(path("OUT.json"));
+    }
+    for other in &spellings {
+        let json = path("out.json");
+        let arguments = [
+            "review",
+            &input,
+            "--json",
+            &json,
+            "--markdown",
+            other,
+            "--overwrite",
+        ];
+        let output = run(&arguments);
+        assert_eq!(code(&output), 2, "{other}");
+        assert!(error(&output).contains("name the same place"));
+        assert!(!folder.join("out.json").exists());
+    }
+    // The same for a name without a folder.
+    let output = Command::new(env!("CARGO_BIN_EXE_coypu-designer"))
+        .args(["review", &input, "--json", "out.json", "--markdown", "./out.json"])
+        .current_dir(&folder)
+        .output()
+        .unwrap();
+    assert_eq!(code(&output), 2);
+    assert!(error(&output).contains("name the same place"));
+}
+
+#[test]
+fn a_file_that_cannot_be_written_leaves_nothing_behind() {
+    let folder = folder("unwritable");
+    let input = example("track-section.input.json");
+    // The name is free, but with the ending of the unfinished file it is too long for any system.
+    let name = folder.join(format!("{}.md", "x".repeat(250)));
+    let output = run(&["review", &input, "--markdown", name.to_str().unwrap()]);
+    assert_eq!(code(&output), 2);
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+}
+
+#[test]
+fn a_document_cannot_steer_the_terminal() {
+    let folder = folder("terminal");
+    let input = folder.join("input.json");
+    let text = fs::read_to_string(example("track-section.input.json"))
+        .unwrap()
+        .replacen("\"track.rail_foot_stress\"", "\"x\\u001b[2J\\nvalid\\u009b\"", 1);
+    fs::write(&input, text).unwrap();
+    let output = run(&["validate", input.to_str().unwrap()]);
+    assert_eq!(code(&output), 2);
+    let message = error(&output);
+    assert!(message.contains("x [2J valid"), "{message}");
+    assert_eq!(message.lines().count(), 1);
+    assert!(!message.trim_end().contains(char::is_control));
 }
 
 #[test]

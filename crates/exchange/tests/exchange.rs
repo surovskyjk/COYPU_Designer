@@ -234,6 +234,47 @@ fn malformed_documents_are_refused_by_the_schema_and_the_program() {
     }
 }
 
+/// The files a document was made from travel to the result and make no result out of date.
+#[test]
+fn the_source_files_are_named_without_their_folders() {
+    let (input, result) = (validator(schema::INPUT), validator(schema::RESULT));
+    let sha256 = "0123456789abcdef".repeat(4);
+    let with = |name: &str, sha256: &str| {
+        let mut document = example_value("track-section");
+        document["sources"] = json!([{"name": name, "sha256": sha256}]);
+        document
+    };
+    let named = with("trať | 1.coypub", &sha256);
+    assert_valid(&input, &named);
+    let document = run(&named.to_string());
+    let value = serde_json::to_value(&document).unwrap();
+    assert_valid(&result, &value);
+    assert_eq!(value["sources"], named["sources"]);
+    assert_eq!(read_result(&value.to_string()).unwrap(), document);
+    assert_eq!(
+        document.input_fingerprint,
+        run(&example("track-section")).input_fingerprint
+    );
+    assert!(report::markdown(&document).contains("| Made from | trať \\| 1.coypub, SHA-256 `0123"));
+
+    for (name, sha256, expected) in [
+        (
+            "C:\\Users\\x\\a.xml",
+            sha256.as_str(),
+            "sources[0].name: the name of a file",
+        ),
+        ("home/a.xml", &sha256, "sources[0].name: the name of a file"),
+        ("", &sha256, "sources[0].name: the name of a file"),
+        ("a\u{1b}.xml", &sha256, "sources[0].name: the name of a file"),
+        ("a.xml", &sha256.to_uppercase(), "sources[0].sha256: a SHA-256"),
+        ("a.xml", "0123", "sources[0].sha256: a SHA-256"),
+    ] {
+        let document = with(name, sha256);
+        assert!(!input.is_valid(&document), "the schema accepts {name:?} {sha256}");
+        assert!(refusals(&document.to_string())[0].starts_with(expected));
+    }
+}
+
 /// What a schema cannot say.
 #[test]
 fn contradictions_are_refused_by_the_program() {
@@ -451,7 +492,7 @@ fn the_report_warns_and_neutralises_the_text_of_the_user() {
     let text = report::markdown(&run(&document.to_string()));
     assert!(text.contains("must be checked by a qualified person"));
     assert!(
-        text.contains("a \\| b \\# Passed \\<img src=x\\> \\[c\\](http://d) \\`e\\`"),
+        text.contains("a \\| b \\# Passed \\<img src=x\\> \\[c\\](http\\://d) \\`e\\`"),
         "{text}"
     );
     let bare = text.match_indices('<').any(|(at, _)| !text[..at].ends_with('\\'));
