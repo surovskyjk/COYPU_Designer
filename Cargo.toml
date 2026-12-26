@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/exchange", "crates/cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/surovskyjk/COYPU_Designer"
+publish = false
+
+[workspace.dependencies]
+coypu-designer-core = { path = "crates/core", version = "0.1.0" }
+coypu-designer-exchange = { path = "crates/exchange", version = "0.1.0" }
+# Why each of these is here: docs/adr/0002-dependencies.md
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+jsonschema = { version = "0.67", default-features = false }
+libm = "0.2.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_path_to_error = "0.1"
+sha2 = "0.11"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+float_cmp = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
+
+# The proofs integrate and solve large systems; without this they take ten times as long.
+[profile.test]
+opt-level = 2

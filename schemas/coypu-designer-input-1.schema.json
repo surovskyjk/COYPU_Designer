@@ -1,0 +1,932 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "coypu-designer-input",
+  "description": "What COYPU Designer calculates. Validity ranges, unique keys and ordered stations are checked by the program, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "project",
+    "elements"
+  ],
+  "properties": {
+    "format": {
+      "const": "coypu-designer-input"
+    },
+    "version": {
+      "const": 1
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/element"
+      }
+    }
+  },
+  "$defs": {
+    "length": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "m",
+            "cm",
+            "mm"
+          ]
+        }
+      }
+    },
+    "area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "m2",
+            "cm2",
+            "mm2"
+          ]
+        }
+      }
+    },
+    "section_modulus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "m3",
+            "cm3",
+            "mm3"
+          ]
+        }
+      }
+    },
+    "second_moment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "m4",
+            "cm4",
+            "mm4"
+          ]
+        }
+      }
+    },
+    "force": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "N",
+            "kN",
+            "MN"
+          ]
+        }
+      }
+    },
+    "pressure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "Pa",
+            "kPa",
+            "MPa",
+            "GPa",
+            "N/mm2"
+          ]
+        }
+      }
+    },
+    "line_force": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "N/m",
+            "kN/m",
+            "N/mm"
+          ]
+        }
+      }
+    },
+    "stiffness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "N/m",
+            "kN/mm",
+            "MN/m"
+          ]
+        }
+      }
+    },
+    "track_modulus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "N/m2",
+            "MN/m2",
+            "N/mm2"
+          ]
+        }
+      }
+    },
+    "bedding_modulus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "N/m3",
+            "MN/m3",
+            "N/mm3"
+          ]
+        }
+      }
+    },
+    "speed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "m/s",
+            "km/h"
+          ]
+        }
+      }
+    },
+    "temperature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "degC"
+          ]
+        }
+      }
+    },
+    "thermal_expansion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "1/K"
+          ]
+        }
+      }
+    },
+    "angle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "rad",
+            "deg"
+          ]
+        }
+      }
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Builder's permanent id: a UUID as 32 lowercase hexadecimal characters, without dashes"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "For the reader only; not part of the fingerprint"
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/entity_id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "station_start_m",
+        "station_end_m"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/entity_id"
+        },
+        "station_start_m": {
+          "type": "number",
+          "minimum": -10000000.0,
+          "maximum": 10000000.0,
+          "description": "Absolute station in metres, below station_end_m"
+        },
+        "station_end_m": {
+          "type": "number",
+          "minimum": -10000000.0,
+          "maximum": 10000000.0
+        }
+      }
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "kind",
+        "limit"
+      ],
+      "properties": {
+        "result": {
+          "type": "string",
+          "description": "Key of a result, for example track.rail_foot_stress"
+        },
+        "kind": {
+          "enum": [
+            "max",
+            "min"
+          ]
+        },
+        "limit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "description": "A unit of the result's dimension"
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Short reference to where the limit comes from, never a quotation"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "substructure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "plate_diameter",
+        "subgrade_modulus",
+        "layers_from_bottom"
+      ],
+      "properties": {
+        "method": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "correction_factor",
+                "poisson_ratio"
+              ],
+              "properties": {
+                "type": {
+                  "const": "odemark"
+                },
+                "correction_factor": {
+                  "type": "number"
+                },
+                "poisson_ratio": {
+                  "type": "number"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "ivanov"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "poisson_ratio"
+              ],
+              "properties": {
+                "type": {
+                  "const": "layered_elastic"
+                },
+                "poisson_ratio": {
+                  "type": "number"
+                }
+              }
+            }
+          ]
+        },
+        "plate_diameter": {
+          "$ref": "#/$defs/length"
+        },
+        "subgrade_modulus": {
+          "$ref": "#/$defs/pressure"
+        },
+        "layers_from_bottom": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "thickness",
+              "modulus"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                "description": "Unique in the element; the result is substructure.equivalent_modulus.<key>"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "thickness": {
+                "$ref": "#/$defs/length"
+              },
+              "modulus": {
+                "$ref": "#/$defs/pressure"
+              }
+            }
+          }
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rail",
+        "foundation",
+        "sleeper_spacing",
+        "contact_width",
+        "contact_length",
+        "rail_distance",
+        "ballast_thickness",
+        "under_ballast",
+        "wheels",
+        "dynamic"
+      ],
+      "properties": {
+        "rail": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "elasticity",
+            "second_moment",
+            "section_modulus_foot"
+          ],
+          "properties": {
+            "elasticity": {
+              "$ref": "#/$defs/pressure"
+            },
+            "second_moment": {
+              "$ref": "#/$defs/second_moment"
+            },
+            "section_modulus_foot": {
+              "$ref": "#/$defs/section_modulus"
+            },
+            "section_modulus_head": {
+              "$ref": "#/$defs/section_modulus"
+            }
+          }
+        },
+        "foundation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "modulus"
+              ],
+              "properties": {
+                "type": {
+                  "const": "track_modulus"
+                },
+                "modulus": {
+                  "$ref": "#/$defs/track_modulus"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "stiffness"
+              ],
+              "properties": {
+                "type": {
+                  "const": "support_stiffness"
+                },
+                "stiffness": {
+                  "$ref": "#/$defs/stiffness"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "modulus"
+              ],
+              "properties": {
+                "type": {
+                  "const": "bedding_modulus"
+                },
+                "modulus": {
+                  "$ref": "#/$defs/bedding_modulus"
+                }
+              }
+            }
+          ],
+          "description": "All for one rail"
+        },
+        "sleeper_spacing": {
+          "$ref": "#/$defs/length"
+        },
+        "contact_width": {
+          "$ref": "#/$defs/length",
+          "description": "Width of the sleeper's underside, along the track"
+        },
+        "contact_length": {
+          "$ref": "#/$defs/length",
+          "description": "Length of the loaded area under one rail, across the track"
+        },
+        "rail_distance": {
+          "$ref": "#/$defs/length",
+          "description": "Distance between the middles of the two rails"
+        },
+        "ballast_thickness": {
+          "$ref": "#/$defs/length",
+          "description": "Under the sleeper"
+        },
+        "under_ballast": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "angle"
+              ],
+              "properties": {
+                "type": {
+                  "const": "load_spread"
+                },
+                "angle": {
+                  "$ref": "#/$defs/angle",
+                  "description": "From the vertical"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "boussinesq"
+                }
+              }
+            }
+          ]
+        },
+        "wheels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "position",
+              "load"
+            ],
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/length"
+              },
+              "load": {
+                "$ref": "#/$defs/force",
+                "description": "Static load of one wheel, half the axle load"
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "speed",
+                "track_condition",
+                "certainty_rail",
+                "certainty_ballast"
+              ],
+              "properties": {
+                "type": {
+                  "const": "eisenmann"
+                },
+                "speed": {
+                  "$ref": "#/$defs/speed"
+                },
+                "track_condition": {
+                  "type": "number"
+                },
+                "certainty_rail": {
+                  "type": "number"
+                },
+                "certainty_ballast": {
+                  "type": "number"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "rail",
+                "ballast"
+              ],
+              "properties": {
+                "type": {
+                  "const": "given"
+                },
+                "rail": {
+                  "type": "number"
+                },
+                "ballast": {
+                  "type": "number"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "welded_rail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rail",
+        "neutral",
+        "lowest_temperature",
+        "highest_temperature",
+        "resistance",
+        "rail_length"
+      ],
+      "properties": {
+        "rail": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "elasticity",
+            "area",
+            "expansion"
+          ],
+          "properties": {
+            "elasticity": {
+              "$ref": "#/$defs/pressure"
+            },
+            "area": {
+              "$ref": "#/$defs/area"
+            },
+            "expansion": {
+              "$ref": "#/$defs/thermal_expansion"
+            }
+          }
+        },
+        "neutral": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "temperature"
+              ],
+              "properties": {
+                "type": {
+                  "const": "given"
+                },
+                "temperature": {
+                  "$ref": "#/$defs/temperature"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "rail_temperature",
+                "freed_length",
+                "extension"
+              ],
+              "properties": {
+                "type": {
+                  "const": "tensioning"
+                },
+                "rail_temperature": {
+                  "$ref": "#/$defs/temperature"
+                },
+                "freed_length": {
+                  "$ref": "#/$defs/length"
+                },
+                "extension": {
+                  "$ref": "#/$defs/length"
+                }
+              }
+            }
+          ]
+        },
+        "lowest_temperature": {
+          "$ref": "#/$defs/temperature"
+        },
+        "highest_temperature": {
+          "$ref": "#/$defs/temperature"
+        },
+        "resistance": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "resistance"
+              ],
+              "properties": {
+                "type": {
+                  "const": "constant"
+                },
+                "resistance": {
+                  "$ref": "#/$defs/line_force"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "resistance",
+                "elastic_displacement"
+              ],
+              "properties": {
+                "type": {
+                  "const": "elastic_plastic"
+                },
+                "resistance": {
+                  "$ref": "#/$defs/line_force"
+                },
+                "elastic_displacement": {
+                  "$ref": "#/$defs/length"
+                }
+              }
+            }
+          ],
+          "description": "Longitudinal resistance for one rail"
+        },
+        "rail_length": {
+          "$ref": "#/$defs/length"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "alignment"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/entity_id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "alignment": {
+          "$ref": "#/$defs/alignment"
+        },
+        "substructure": {
+          "$ref": "#/$defs/substructure"
+        },
+        "track": {
+          "$ref": "#/$defs/track"
+        },
+        "welded_rail": {
+          "$ref": "#/$defs/welded_rail"
+        },
+        "limits": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/limit"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "substructure"
+          ]
+        },
+        {
+          "required": [
+            "track"
+          ]
+        },
+        {
+          "required": [
+            "welded_rail"
+          ]
+        }
+      ]
+    }
+  }
+}
