@@ -31,6 +31,7 @@ coypu-designer validate input.json
 coypu-designer compare input.json result.json     # which results are out of date?
 coypu-designer methods                            # formulas, sources, validity ranges
 coypu-designer schema input
+coypu-designer --version --json                   # documents this version reads and writes
 ```
 
 Exit codes: 0 done, 1 a limit is not kept, 2 the input is refused, 3 a result is out of date.

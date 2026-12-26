@@ -1,7 +1,7 @@
 //! `coypu-designer`: reads an input document, calculates it, and writes the design review.
 //!
 //! Exit codes: 0 done and no limit broken, 1 a limit is not kept, 2 the input or the command is refused, 3 a result
-//! is out of date.
+//! is out of date. In every later command 0 and 2 keep their meaning.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use coypu_designer_exchange::{
     compare, evaluate, read_input, read_result, report, schema, ElementState, Refusal, State, Status,
+    FORMAT_VERSION, INPUT_FORMAT, RESULT_FORMAT,
 };
 
 /// Larger files are refused before they are read into memory.
@@ -24,10 +25,22 @@ const OUT_OF_DATE: u8 = 3;
 ///
 /// The results must be checked by a qualified person.
 #[derive(Parser)]
-#[command(name = "coypu-designer", version)]
+#[command(
+    name = "coypu-designer",
+    version,
+    disable_version_flag = true,
+    arg_required_else_help = true
+)]
+#[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
 struct Arguments {
+    /// Print the version
+    #[arg(short = 'V', long, required = true)]
+    version: bool,
+    /// With --version: as JSON, with the documents this program reads and writes
+    #[arg(long, requires = "version")]
+    json: bool,
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -83,7 +96,12 @@ impl From<Vec<Refusal>> for Stop {
 }
 
 fn main() -> ExitCode {
-    match run(Arguments::parse().command) {
+    let arguments = Arguments::parse();
+    let done = match arguments.command {
+        Some(command) => run(command),
+        None => version(arguments.json).map(|()| 0),
+    };
+    match done {
         Ok(code) => ExitCode::from(code),
         Err(Stop(messages)) => {
             // Nothing can be done when standard error is closed as well.
@@ -94,6 +112,23 @@ fn main() -> ExitCode {
             ExitCode::from(REFUSED)
         }
     }
+}
+
+/// Another program asks this to learn whether it can work with the installed version.
+fn version(json: bool) -> Result<(), Stop> {
+    let (name, version) = (env!("CARGO_BIN_NAME"), env!("CARGO_PKG_VERSION"));
+    if !json {
+        return print(&format!("{name} {version}\n"));
+    }
+    let input = format!("{INPUT_FORMAT}/{FORMAT_VERSION}");
+    let result = format!("{RESULT_FORMAT}/{FORMAT_VERSION}");
+    let answer = serde_json::json!({
+        "name": name,
+        "version": version,
+        "reads": [input, result],
+        "writes": [result],
+    });
+    print(&format!("{answer}\n"))
 }
 
 fn run(command: Command) -> Result<u8, Stop> {

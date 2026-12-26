@@ -145,3 +145,26 @@ fn the_other_commands_answer() {
         );
     }
 }
+
+#[test]
+fn the_version_tells_other_programs_what_can_be_exchanged() {
+    let plain = run(&["--version"]);
+    assert_eq!(code(&plain), 0);
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(plain.stdout, format!("coypu-designer {version}\n").into_bytes());
+
+    let output = run(&["--version", "--json"]);
+    assert_eq!(code(&output), 0);
+    let answer: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let expected = serde_json::json!({
+        "name": "coypu-designer",
+        "version": version,
+        "reads": ["coypu-designer-input/1", "coypu-designer-result/1"],
+        "writes": ["coypu-designer-result/1"],
+    });
+    assert_eq!(answer, expected);
+
+    for refused in [&["--json"][..], &[], &["--version", "methods"]] {
+        assert_eq!(code(&run(refused)), 2, "{refused:?}");
+    }
+}

@@ -16,6 +16,25 @@ Status: accepted (2026-12-26). The format is in [exchange.md](../data-contracts/
    language of Builder's backend, is in `tools/fingerprint.py`, and CI compares the two.
 6. **Strict reading.** Unknown, repeated and `null` fields are refused, so that a misspelt field cannot be overlooked.
 7. **Results hold no time of day.** The same input gives the same file.
+8. **Another subject gets its own pair of documents**, with its own name, version, ids and way to tell a result out of date. This pair
+   is not stretched to hold it. `coypu-designer --version --json` lists the documents that the installed program reads and writes.
+
+## Drainage comes as such a pair
+
+Builder proposes `coypu/drainage_request/1` and `coypu/drainage_result/1` (its ADR 0033, not accepted yet). They can stand beside this pair:
+
+| | This pair | Drainage as proposed |
+|---|---|---|
+| Name and version | `format` and `version` | `schema` |
+| Out of date | both programs compute the fingerprint of an element | Builder writes a token for each drainage system; Designer copies it and never computes one |
+| Ids | 32 hexadecimal characters | as Builder writes them, copied |
+| Units | beside each value | metres, seconds and cubic metres throughout |
+
+Kept free for it: the commands `drainage` and `open`. Exit codes 0 (done) and 2 (refused) mean the same in every command; 1 and 3
+belong to the command.
+
+A drainage result names the calculation file of Designer by an id and a SHA-256. The input document here has no id of its own and is
+not that file. The app's own file, with a permanent id, is decided with the interface.
 
 ## Open
 
