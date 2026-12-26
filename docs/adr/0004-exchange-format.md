@@ -27,14 +27,19 @@ Builder proposes `coypu/drainage_request/1` and `coypu/drainage_result/1` (its A
 |---|---|---|
 | Name and version | `format` and `version` | `schema` |
 | Out of date | both programs compute the fingerprint of an element | Builder writes a token for each drainage system; Designer copies it and never computes one |
-| Ids | 32 hexadecimal characters | as Builder writes them, copied |
+| Ids | 32 hexadecimal characters; an element in pieces repeats its id with another station range | opaque text, copied unchanged; a ditch in pieces has ids such as `<id>#1`, and `<id>@1` for the joint between two |
+| Unknown fields | refused | ignored |
 | Units | beside each value | metres, seconds and cubic metres throughout |
+
+So the id type of this pair must not be used to read drainage documents. Builder writes a project's id with dashes there and without
+them here: compare the two without dashes.
 
 Kept free for it: the commands `drainage` and `open`. Exit codes 0 (done) and 2 (refused) mean the same in every command; 1 and 3
 belong to the command.
 
-A drainage result names the calculation file of Designer by an id and a SHA-256. The input document here has no id of its own and is
-not that file. The app's own file, with a permanent id, is decided with the interface.
+A drainage result names the calculation file of Designer by an id that stays the same for the life of the file, and by the SHA-256
+of the file as saved. The input document here has no id of its own and is not that file. The app's own file, with a permanent id, is
+decided with the interface.
 
 ## Open
 
