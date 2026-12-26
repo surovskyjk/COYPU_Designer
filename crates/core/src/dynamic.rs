@@ -2,7 +2,7 @@
 
 use alloc::vec::Vec;
 
-use crate::error::{InputError, ValidRange};
+use crate::error::{InputError, ValidRange, OWN_BOUND};
 use crate::method::Method as MethodInfo;
 use crate::units::{Quantity, Speed};
 
@@ -13,10 +13,11 @@ pub const EISENMANN: MethodInfo = MethodInfo {
     formula:
         "1 + t·φ for V < 60 km/h; 1 + t·φ·[1 + (V − 60)/140] for 60 ≤ V ≤ 200 km/h, with V in km/h, φ for \
               the condition of the track and t for the statistical certainty, both without unit.",
-    source: "J. Eisenmann (1972), Germans gain a better understanding of track structure, Railway Gazette \
-             International 128(8); restated in the Railway Engineering Compendium, chapter 1, \
-             railwayengineering.no",
-    validity: "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (poor track), t from 0 to 3.",
+    source: "C. Esveld, Modern Railway Track, digital edition 4.1, section 5.6.2, eq. (5.59), and 5.8.3 for the \
+             formation; A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+    validity: "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (bad track), t from 0 to 3. For t, Esveld \
+               takes 3 for the rail and its supports, 2 for the ballast and 1 for the formation; the Compendium \
+               takes 2 for the ground as well.",
 };
 
 /// A dynamic factor that the user gives.
@@ -58,11 +59,12 @@ pub const GIVEN_FACTOR: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 1.0,
     max: 5.0,
-    reason: "plausible for running trains",
+    reason: OWN_BOUND,
 };
 
-/// How the dynamic factors are found. The rail and the sleeper take one factor, the ballast another, because a
-/// rail must be safe against rarer loads than a bed that yields slowly.
+/// How the dynamic factors are found. The rail and the sleeper, the ballast, and the formation take a factor each:
+/// a rail must be safe against rarer loads than a bed that yields slowly, and the neighbouring sleepers that load the
+/// formation are not all struck at once (Esveld, section 5.8.3).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Dynamic {
     /// See [`EISENMANN`].
@@ -73,25 +75,31 @@ pub enum Dynamic {
         track_condition: f64,
         /// `t` for the rail and the sleeper.
         certainty_rail: f64,
-        /// `t` for the ballast and what lies below it.
+        /// `t` for the pressure between the sleeper and the ballast.
         certainty_ballast: f64,
+        /// `t` for the pressure under the ballast.
+        certainty_formation: f64,
     },
     /// See [`GIVEN`].
     Given {
         /// Factor for the rail and the sleeper.
         rail: f64,
-        /// Factor for the ballast and what lies below it.
+        /// Factor for the pressure between the sleeper and the ballast.
         ballast: f64,
+        /// Factor for the pressure under the ballast.
+        formation: f64,
     },
 }
 
-/// The two factors.
+/// The three factors.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Factors {
     /// For the rail and the sleeper.
     pub rail: f64,
-    /// For the ballast and what lies below it.
+    /// For the pressure between the sleeper and the ballast.
     pub ballast: f64,
+    /// For the pressure under the ballast.
+    pub formation: f64,
 }
 
 impl Dynamic {
@@ -111,15 +119,22 @@ impl Dynamic {
                 track_condition,
                 certainty_rail,
                 certainty_ballast,
+                certainty_formation,
             } => {
                 EISENMANN_SPEED.check("dynamic.speed", speed, errors);
                 TRACK_CONDITION.check_si("dynamic.track_condition", track_condition, errors);
                 CERTAINTY.check_si("dynamic.certainty_rail", certainty_rail, errors);
                 CERTAINTY.check_si("dynamic.certainty_ballast", certainty_ballast, errors);
+                CERTAINTY.check_si("dynamic.certainty_formation", certainty_formation, errors);
             }
-            Self::Given { rail, ballast } => {
+            Self::Given {
+                rail,
+                ballast,
+                formation,
+            } => {
                 GIVEN_FACTOR.check_si("dynamic.rail", rail, errors);
                 GIVEN_FACTOR.check_si("dynamic.ballast", ballast, errors);
+                GIVEN_FACTOR.check_si("dynamic.formation", formation, errors);
             }
         }
     }
@@ -131,6 +146,7 @@ impl Dynamic {
                 track_condition,
                 certainty_rail,
                 certainty_ballast,
+                certainty_formation,
             } => {
                 let kmh = speed.si() * 3.6;
                 let growth = 1.0 + (kmh - 60.0).max(0.0) / 140.0;
@@ -138,9 +154,18 @@ impl Dynamic {
                 Factors {
                     rail: factor(certainty_rail),
                     ballast: factor(certainty_ballast),
+                    formation: factor(certainty_formation),
                 }
             }
-            Self::Given { rail, ballast } => Factors { rail, ballast },
+            Self::Given {
+                rail,
+                ballast,
+                formation,
+            } => Factors {
+                rail,
+                ballast,
+                formation,
+            },
         }
     }
 }

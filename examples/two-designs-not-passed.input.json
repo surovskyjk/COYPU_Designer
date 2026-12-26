@@ -29,7 +29,7 @@
           "unit": "mm"
         },
         "subgrade_modulus": {
-          "value": 8,
+          "value": 10,
           "unit": "MPa"
         },
         "layers_from_bottom": [
@@ -37,11 +37,11 @@
             "key": "sub_ballast",
             "name": "Sub-ballast",
             "thickness": {
-              "value": 250,
+              "value": 300,
               "unit": "mm"
             },
             "modulus": {
-              "value": 80,
+              "value": 110,
               "unit": "MPa"
             }
           }
@@ -52,10 +52,10 @@
           "result": "substructure.equivalent_modulus.sub_ballast",
           "kind": "min",
           "limit": {
-            "value": 40,
+            "value": 50,
             "unit": "MPa"
           },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called moderate"
         }
       ]
     },
@@ -76,31 +76,31 @@
           "unit": "mm"
         },
         "subgrade_modulus": {
-          "value": 20,
+          "value": 10,
           "unit": "MPa"
         },
         "layers_from_bottom": [
           {
-            "key": "treated_soil",
-            "name": "Treated soil",
+            "key": "lower_layer",
+            "name": "Crushed stone, lower layer",
             "thickness": {
               "value": 0.4,
               "unit": "m"
             },
             "modulus": {
-              "value": 45,
+              "value": 110,
               "unit": "MPa"
             }
           },
           {
-            "key": "sub_ballast",
-            "name": "Sub-ballast",
+            "key": "upper_layer",
+            "name": "Crushed stone, upper layer",
             "thickness": {
               "value": 250,
               "unit": "mm"
             },
             "modulus": {
-              "value": 80,
+              "value": 110,
               "unit": "MPa"
             }
           }
@@ -109,7 +109,7 @@
     },
     {
       "id": "77e6d5c4b3a2491887f6e5d4c3b2a190",
-      "name": "Siding, rail tensioned at 10 °C",
+      "name": "Siding, rail tensioned at 1 °C",
       "alignment": {
         "id": "0a1b2c3d4e5f40718293a4b5c6d7e8f9",
         "station_start_m": 0.0,
@@ -122,15 +122,15 @@
             "unit": "GPa"
           },
           "second_moment": {
-            "value": 3000,
+            "value": 3055,
             "unit": "cm4"
           },
           "section_modulus_foot": {
-            "value": 370,
+            "value": 377,
             "unit": "cm3"
           },
           "section_modulus_head": {
-            "value": 330,
+            "value": 336,
             "unit": "cm3"
           }
         },
@@ -146,7 +146,7 @@
           "unit": "mm"
         },
         "contact_width": {
-          "value": 0.28,
+          "value": 0.3,
           "unit": "m"
         },
         "contact_length": {
@@ -175,25 +175,26 @@
               "unit": "m"
             },
             "load": {
-              "value": 110,
+              "value": 125,
               "unit": "kN"
             }
           },
           {
             "position": {
-              "value": 1.8,
+              "value": 2.5,
               "unit": "m"
             },
             "load": {
-              "value": 110,
+              "value": 125,
               "unit": "kN"
             }
           }
         ],
         "dynamic": {
           "type": "given",
-          "rail": 1.5,
-          "ballast": 1.3
+          "rail": 1.77,
+          "ballast": 1.51,
+          "formation": 1.26
         }
       },
       "welded_rail": {
@@ -203,7 +204,7 @@
             "unit": "GPa"
           },
           "area": {
-            "value": 76,
+            "value": 76.9,
             "unit": "cm2"
           },
           "expansion": {
@@ -214,15 +215,15 @@
         "neutral": {
           "type": "tensioning",
           "rail_temperature": {
-            "value": 10,
+            "value": 1,
             "unit": "degC"
           },
           "freed_length": {
-            "value": 240,
+            "value": 350,
             "unit": "m"
           },
           "extension": {
-            "value": 30,
+            "value": 88.55,
             "unit": "mm"
           }
         },
@@ -237,7 +238,7 @@
         "resistance": {
           "type": "constant",
           "resistance": {
-            "value": 7,
+            "value": 10,
             "unit": "kN/m"
           }
         },
@@ -251,19 +252,19 @@
           "result": "track.rail_foot_stress",
           "kind": "max",
           "limit": {
-            "value": 150,
+            "value": 220,
             "unit": "MPa"
           },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, repeated loading, steel of 900 N/mm²"
         },
         {
-          "result": "welded_rail.compressive_force",
+          "result": "welded_rail.compressive_stress",
           "kind": "max",
           "limit": {
-            "value": 900,
-            "unit": "kN"
+            "value": 100,
+            "unit": "MPa"
           },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, temperature stress of welded rail"
         }
       ]
     }

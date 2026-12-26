@@ -11,12 +11,12 @@
     "name": "Example line",
     "revision": 7
   },
-  "input_fingerprint": "80a990781d54dbdf6b964e395203b271b0b5eb8b1e285715d2ffdb0c6465d752",
+  "input_fingerprint": "2427619442e3d51057476252b9ed413e1be5e838a186424a32feab9fe3b2bd93",
   "summary": {
     "status": "not_passed",
     "elements": 1,
-    "checks": 7,
-    "passed": 5,
+    "checks": 5,
+    "passed": 3,
     "not_passed": 2
   },
   "elements": [
@@ -28,7 +28,7 @@
         "station_start_m": 1200.0,
         "station_end_m": 1450.0
       },
-      "input_fingerprint": "d866f2d79694fb90c96064f8733f2591ebc1ee209a46f9cd4eafc30e9566ee24",
+      "input_fingerprint": "6ed4a9521973fc5bd6e4d15fa0c73314aabd6a3996c6d3f10a00fbf6d0c1203c",
       "status": "not_passed",
       "calculations": [
         {
@@ -38,30 +38,30 @@
               "id": "odemark",
               "title": "Method of equivalent thickness (Odemark, with Boussinesq's settlements)",
               "formula": "h_e = f·h·(E1/E0)^(1/3); E_e = 2(1−ν²)·p·a / (w1 + w0), where w1 is the settlement of a half-space of modulus E1 between the depths 0 and h, and w0 that of a half-space of modulus E0 below the depth h_e. Settlement below the depth z under the centre of a uniform load p on a circle of radius a: w(z) = (1+ν)·p·a/E·[1/√(1+(z/a)²) + (1−2ν)·(√(1+(z/a)²) − z/a)]. Units: E, p in Pa; h, a, z, w in m; f, ν without unit.",
-              "source": "N. Odemark (1949), Undersökning av elastiska egenskaperna hos olika jordarter samt teori för beräkning av beläggningar enligt elasticitetsteorin, Statens Väginstitut, Meddelande 77; the factor f as in D. F. E. Stolle and F. W. Jung (1992), Transportation Research Record 1355",
-              "validity": "Linear elasticity, one Poisson's ratio for all layers, bonded layers. Refused where a layer is softer than the equivalent modulus below it. An approximation that takes everything below a layer as one homogeneous half-space: with several layers it overstates the modulus against layered_elastic."
+              "source": "Equivalent thickness: C. Esveld, Modern Railway Track, digital edition 4.1, eq. (5.84), with f = 0.9; B. Indraratna, W. Salim and C. Rujikiatkamjorn (2011), Advanced Rail Geotechnology – Ballasted Track, eq. (2.31), without a factor. The step from the thickness to the modulus is derived here from the settlement of a half-space (docs/verification.md)",
+              "validity": "Linear elasticity, one Poisson's ratio for all layers, bonded layers. Refused where a layer is softer than the equivalent modulus below it. An approximation that takes everything below a layer as one homogeneous half-space: several layers can overstate the modulus against layered_elastic."
             }
           ],
           "results": [
             {
-              "key": "substructure.equivalent_modulus.treated_soil",
-              "label": "Equivalent deformation modulus on top of Treated soil",
+              "key": "substructure.equivalent_modulus.sub_ballast",
+              "label": "Equivalent deformation modulus on top of Sub-ballast",
               "value": {
-                "value": 34.80035507747178,
+                "value": 90.17691708508457,
                 "unit": "MPa"
               }
             },
             {
-              "key": "substructure.equivalent_modulus.sub_ballast",
-              "label": "Equivalent deformation modulus on top of Sub-ballast",
+              "key": "substructure.equivalent_modulus.ballast",
+              "label": "Equivalent deformation modulus on top of Ballast",
               "value": {
-                "value": 54.64505298571493,
+                "value": 176.84245303174563,
                 "unit": "MPa"
               }
             }
           ],
           "notes": [
-            "For comparison, the exact elastic solution (layered_elastic, Poisson's ratio 0.35) gives treated_soil: 35.6 MPa (+2 %); sub_ballast: 52.1 MPa (-5 %).",
+            "For comparison, the exact elastic solution (layered_elastic, Poisson's ratio 0.35) gives sub_ballast: 93.1 MPa (+3 %); ballast: 172.7 MPa (-2 %).",
             "The moduli are those of the input: whether the ground and the compacted layers reach them must be shown by tests on site. Frost, water and settlement over time are not covered."
           ]
         },
@@ -72,22 +72,22 @@
               "id": "zimmermann",
               "title": "Infinite beam on an elastic foundation (Winkler, Zimmermann)",
               "formula": "Λ = (4EI/k)^(1/4); with ξ = |x|/Λ, η = e^(−ξ)(cos ξ + sin ξ) and μ = e^(−ξ)(cos ξ − sin ξ), summed over the wheels Q: deflection w = Σ Q·η/(2kΛ), bending moment M = Σ Q·Λ·μ/4, sleeper load per rail S = k·a·w, rail stress σ = M/W, contact pressure S/(b·l). The track modulus is k as given, or c/a from the stiffness c of one support, or C·b·l/a from the bedding modulus C. Units: E in Pa; I in m⁴; W in m³; k in N/m²; c in N/m; C in N/m³; Q, S in N; M in N·m; Λ, a, b, l, x, w in m.",
-              "source": "E. Winkler (1867), Die Lehre von der Elasticität und Festigkeit; H. Zimmermann (1888), Die Berechnung des Eisenbahn-Oberbaues; M. Hetényi (1946), Beams on elastic foundation",
-              "validity": "Linear and evenly spread support, sleeper spacing up to 1.0·Λ. Shear deformation, the track's own weight, lateral forces and thermal stress are left out. Negative support reactions are kept in the sum; the report gives the greatest uplift."
+              "source": "C. Esveld, Modern Railway Track, digital edition 4.1, sections 5.2, 5.3 and 5.8.2 (eq. 5.10, 5.17 to 5.28, 5.43, 5.76, 5.80), which names Winkler and Zimmermann; the same beam in D. Li et al. (2016), Railway Geotechnics, eq. (4.1) to (4.10)",
+              "validity": "Linear and evenly spread support, sleeper spacing up to 1.0·Λ (the program's own bound). Shear deformation, the track's own weight, lateral forces and thermal stress are left out. Negative support reactions are kept in the sum; the report gives the greatest uplift."
             },
             {
               "id": "eisenmann",
               "title": "Dynamic factor from speed and track condition (Eisenmann)",
               "formula": "1 + t·φ for V < 60 km/h; 1 + t·φ·[1 + (V − 60)/140] for 60 ≤ V ≤ 200 km/h, with V in km/h, φ for the condition of the track and t for the statistical certainty, both without unit.",
-              "source": "J. Eisenmann (1972), Germans gain a better understanding of track structure, Railway Gazette International 128(8); restated in the Railway Engineering Compendium, chapter 1, railwayengineering.no",
-              "validity": "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (poor track), t from 0 to 3."
+              "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 5.6.2, eq. (5.59), and 5.8.3 for the formation; A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+              "validity": "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (bad track), t from 0 to 3. For t, Esveld takes 3 for the rail and its supports, 2 for the ballast and 1 for the formation; the Compendium takes 2 for the ground as well."
             },
             {
               "id": "boussinesq",
-              "title": "Elastic half-space under the loaded areas of all sleepers (Boussinesq, integrated by Newmark)",
+              "title": "Elastic half-space under the loaded areas of all sleepers (Boussinesq, integrated over rectangles)",
               "formula": "Under the corner of a rectangle B × L with uniform pressure p, at the depth z, with m = B/z and n = L/z: σ = p/(2π)·[ m·n/√(1+m²+n²)·(1/(1+m²) + 1/(1+n²)) + arctan(m·n/√(1+m²+n²)) ]. The rectangles of both rails and of the neighbouring sleepers are added. Units: p, σ in Pa; B, L, z in m.",
-              "source": "J. Boussinesq (1885), Application des potentiels à l'étude de l'équilibre et du mouvement des solides élastiques; N. M. Newmark (1935), Simplified computation of vertical pressures in elastic foundations, University of Illinois, Engineering Experiment Station, Circular 24",
-              "validity": "Ballast and ground as one homogeneous elastic half-space, uniform pressure under the sleeper, pressure at the point below the middle of the most loaded area. Ballast from 0.1 m to 1 m."
+              "source": "Boussinesq's point load as in D. Li, J. Hyslip, T. Sussmann and S. Chrismer (2016), Railway Geotechnics, eq. (4.14). Its integral over a rectangle is derived here and proven in the tests. The sum over the sleepers as in C. Esveld, Modern Railway Track, digital edition 4.1, section 5.8.3",
+              "validity": "Ballast and ground as one homogeneous elastic half-space, uniform pressure under the sleeper, pressure at the point below the middle of the most loaded area."
             }
           ],
           "results": [
@@ -95,29 +95,29 @@
               "key": "track.rail_deflection",
               "label": "Greatest deflection of the rail",
               "value": {
-                "value": 2.431274682073637,
+                "value": 2.0580534224352096,
                 "unit": "mm"
               },
               "position": {
-                "along_rail_m": 1.7033957084537512
+                "along_rail_m": 0.0
               }
             },
             {
               "key": "track.rail_uplift",
               "label": "Greatest uplift of the rail beside the wheels",
               "value": {
-                "value": 0.10491201595805806,
+                "value": 0.08893703608527315,
                 "unit": "mm"
               },
               "position": {
-                "along_rail_m": -2.4721300298731714
+                "along_rail_m": -2.4590737017079944
               }
             },
             {
               "key": "track.rail_moment_sagging",
               "label": "Greatest bending moment with tension in the rail foot",
               "value": {
-                "value": 38.34575558270169,
+                "value": 33.30111072336613,
                 "unit": "kN.m"
               },
               "position": {
@@ -128,18 +128,18 @@
               "key": "track.rail_moment_hogging",
               "label": "Greatest bending moment with tension in the rail head",
               "value": {
-                "value": 13.448557832177565,
+                "value": 14.390853557408608,
                 "unit": "kN.m"
               },
               "position": {
-                "along_rail_m": 0.9
+                "along_rail_m": 1.25
               }
             },
             {
               "key": "track.rail_foot_stress",
               "label": "Bending stress in the rail foot",
               "value": {
-                "value": 103.63717725054511,
+                "value": 106.39332499477996,
                 "unit": "MPa"
               },
               "position": {
@@ -150,7 +150,7 @@
               "key": "track.rail_head_stress",
               "label": "Bending stress in the rail head",
               "value": {
-                "value": 116.19925934152027,
+                "value": 119.35881979701122,
                 "unit": "MPa"
               }
             },
@@ -158,18 +158,18 @@
               "key": "track.sleeper_load",
               "label": "Greatest load of a sleeper from one rail",
               "value": {
-                "value": 85.09461387257728,
+                "value": 65.01545115479507,
                 "unit": "kN"
               },
               "position": {
-                "along_rail_m": 1.7033957084537512
+                "along_rail_m": 0.0
               }
             },
             {
               "key": "track.contact_pressure",
               "label": "Pressure between the sleeper and the ballast",
               "value": {
-                "value": 265.8361865128699,
+                "value": 263.89555981225664,
                 "unit": "kPa"
               }
             },
@@ -177,7 +177,7 @@
               "key": "track.pressure_under_ballast",
               "label": "Vertical pressure under the ballast",
               "value": {
-                "value": 128.5529121024605,
+                "value": 113.700001863456,
                 "unit": "kPa"
               }
             },
@@ -185,7 +185,7 @@
               "key": "track.characteristic_length",
               "label": "Characteristic length of the rail on its support",
               "value": {
-                "value": 0.8107200928842206,
+                "value": 0.7821672935256103,
                 "unit": "m"
               }
             },
@@ -193,7 +193,7 @@
               "key": "track.track_modulus",
               "label": "Track modulus for one rail",
               "value": {
-                "value": 58.333333333333336,
+                "value": 52.65124999999999,
                 "unit": "MN/m2"
               }
             },
@@ -201,21 +201,29 @@
               "key": "track.dynamic_factor_rail",
               "label": "Dynamic factor for rail and sleeper",
               "value": {
-                "value": 2.0285714285714285,
+                "value": 1.7714285714285714,
                 "unit": "1"
               }
             },
             {
               "key": "track.dynamic_factor_ballast",
-              "label": "Dynamic factor for the ballast",
+              "label": "Dynamic factor for the pressure on the ballast",
               "value": {
-                "value": 1.685714285714286,
+                "value": 1.5142857142857142,
+                "unit": "1"
+              }
+            },
+            {
+              "key": "track.dynamic_factor_formation",
+              "label": "Dynamic factor for the pressure under the ballast",
+              "value": {
+                "value": 1.2571428571428571,
                 "unit": "1"
               }
             }
           ],
           "notes": [
-            "The support is taken as evenly spread. On separate sleepers the moment is up to 3 %, 6 % and 9 % greater at a spacing of 0.6, 0.8 and 1.0 characteristic lengths, when a wheel stands midway between two sleepers; here the spacing is 0.74.",
+            "The support is taken as evenly spread. On separate sleepers the moment is up to 3 %, 6 % and 9 % greater at a spacing of 0.6, 0.8 and 1.0 characteristic lengths, when a wheel stands midway between two sleepers; here the spacing is 0.77.",
             "The stresses are from vertical bending only: thermal stress, residual stress, lateral bending and the contact of wheel and rail are not added."
           ]
         },
@@ -226,7 +234,7 @@
               "id": "thermal_force",
               "title": "Thermal force of a fully restrained rail",
               "formula": "N = E·A·α·|T_n − T|, σ = N/A: tension below the neutral temperature T_n, compression above it. Units: E, σ in Pa; A in m²; α in 1/K; T in °C; N in N.",
-              "source": "Hooke's law with thermal strain; for rails for example A. D. Kerr (1978), Analysis of thermal track buckling in the lateral plane, Acta Mechanica 30; Railway Engineering Compendium, chapter 11, railwayengineering.no",
+              "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.55); A. Lau, Railway Engineering Compendium, chapter 11, eq. (11.3), railwayengineering.no",
               "validity": "Elastic steel, straight track, no movement of the rail in the middle, no creep and no braking force."
             },
             {
@@ -240,7 +248,7 @@
               "id": "elastic_plastic",
               "title": "Elastic-plastic longitudinal resistance (bilinear)",
               "formula": "The resistance grows as r·u/u0 up to the displacement u0 and stays r beyond it. β = √(r/(u0·E·A)). Where N ≤ E·A·β·u0: u = N/(E·A·β). Otherwise the sliding length is L_s = (N − E·A·β·u0)/r and u = u0 + β·u0·L_s + r·L_s²/(2·E·A). Gap after a break g = 2u. The breathing length reaches to where 99 % of N acts: L_s plus the elastic part. Units as in constant; u0 in m; β in 1/m.",
-              "source": "Bar on an elastic-plastic foundation; the bilinear law as in track-bridge interaction analyses, for example J. Vendel et al. (2022), Comprehensive verification of the behavior of the continuous welded rail on the bridge, Acta Polytechnica CTU Proceedings",
+              "source": "The bilinear law: EN 1991-2, 6.5.4.4; J. Vendel et al. (2022), Comprehensive verification of the behavior of the continuous welded rail on the bridge, Acta Polytechnica CTU Proceedings 35. The elastic and the plastic part each: C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.56) to (7.64). The two are joined here where sliding begins, which the tests prove",
               "validity": "Loading in one direction only: the path back after a change of temperature is not followed. Otherwise as in constant."
             }
           ],
@@ -249,7 +257,7 @@
               "key": "welded_rail.neutral_temperature",
               "label": "Neutral temperature",
               "value": {
-                "value": 22.0,
+                "value": 25.0,
                 "unit": "degC"
               }
             },
@@ -257,7 +265,7 @@
               "key": "welded_rail.tensile_force",
               "label": "Greatest tensile thermal force in one rail",
               "value": {
-                "value": 954.408,
+                "value": 920.47725,
                 "unit": "kN"
               }
             },
@@ -265,7 +273,7 @@
               "key": "welded_rail.compressive_force",
               "label": "Greatest compressive thermal force in one rail",
               "value": {
-                "value": 697.452,
+                "value": 585.75825,
                 "unit": "kN"
               }
             },
@@ -273,7 +281,7 @@
               "key": "welded_rail.tensile_stress",
               "label": "Greatest tensile thermal stress",
               "value": {
-                "value": 125.58,
+                "value": 132.82500000000002,
                 "unit": "MPa"
               }
             },
@@ -281,7 +289,7 @@
               "key": "welded_rail.compressive_stress",
               "label": "Greatest compressive thermal stress",
               "value": {
-                "value": 91.77,
+                "value": 84.525,
                 "unit": "MPa"
               }
             },
@@ -289,7 +297,7 @@
               "key": "welded_rail.breathing_length",
               "label": "Breathing length at a free end",
               "value": {
-                "value": 155.6155451912819,
+                "value": 124.79749638726229,
                 "unit": "m"
               }
             },
@@ -297,7 +305,7 @@
               "key": "welded_rail.end_movement",
               "label": "Greatest movement of a free end",
               "value": {
-                "value": 36.670999,
+                "value": 30.110093031249992,
                 "unit": "mm"
               }
             },
@@ -305,7 +313,7 @@
               "key": "welded_rail.break_gap",
               "label": "Gap after a rail break at the lowest temperature",
               "value": {
-                "value": 73.341998,
+                "value": 60.220186062499984,
                 "unit": "mm"
               }
             }
@@ -317,78 +325,60 @@
       ],
       "checks": [
         {
-          "result": "substructure.equivalent_modulus.treated_soil",
-          "kind": "min",
-          "value": 34.80035507747178,
-          "limit": 30.0,
-          "unit": "MPa",
-          "utilisation": 0.8620601695935189,
-          "status": "passed",
-          "source": "Example value, not from a standard"
-        },
-        {
           "result": "substructure.equivalent_modulus.sub_ballast",
           "kind": "min",
-          "value": 54.64505298571493,
-          "limit": 45.0,
+          "value": 90.17691708508457,
+          "limit": 80.0,
           "unit": "MPa",
-          "utilisation": 0.8234963192690782,
+          "utilisation": 0.8871449877191704,
           "status": "passed",
-          "source": "Example value, not from a standard"
-        },
-        {
-          "result": "track.rail_deflection",
-          "kind": "max",
-          "value": 2.431274682073637,
-          "limit": 2.5,
-          "unit": "mm",
-          "utilisation": 0.9725098728294548,
-          "status": "passed",
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good"
         },
         {
           "result": "track.rail_foot_stress",
           "kind": "max",
-          "value": 103.63717725054511,
-          "limit": 160.0,
+          "value": 106.39332499477996,
+          "limit": 220.0,
           "unit": "MPa",
-          "utilisation": 0.647732357815907,
+          "utilisation": 0.48360602270354525,
           "status": "passed",
-          "source": "Example value, not from a standard",
-          "note": "Bending alone, without thermal stress"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, repeated loading, steel of 900 N/mm²",
+          "note": "Bending alone; the source has already taken off thermal and residual stress"
         },
         {
           "result": "track.contact_pressure",
           "kind": "max",
-          "value": 265.8361865128699,
+          "value": 263.89555981225664,
           "limit": 300.0,
           "unit": "kPa",
-          "utilisation": 0.8861206217095663,
+          "utilisation": 0.8796518660408555,
           "status": "passed",
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4"
         },
         {
           "result": "track.pressure_under_ballast",
           "kind": "max",
-          "value": 128.5529121024605,
-          "limit": 120.0,
+          "value": 113.700001863456,
+          "limit": 89.0,
           "unit": "kPa",
-          "utilisation": 1.0712742675205043,
+          "utilisation": 1.2775281108253482,
           "status": "not_passed",
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, for a modulus of 80 N/mm² and 2 million cycles"
         },
         {
           "result": "welded_rail.break_gap",
           "kind": "max",
-          "value": 73.341998,
-          "limit": 50.0,
+          "value": 60.220186062499984,
+          "limit": 19.0,
           "unit": "mm",
-          "utilisation": 1.46683996,
+          "utilisation": 3.1694834769736837,
           "status": "not_passed",
-          "source": "Example value, not from a standard"
+          "source": "J. Holzfeind et al. (eds., 2026), Handbook Railway Infrastructure, section 2.2.2, joint gap"
         }
       ],
       "without_limit": [
+        "substructure.equivalent_modulus.ballast",
+        "track.rail_deflection",
         "track.rail_uplift",
         "track.rail_moment_sagging",
         "track.rail_moment_hogging",
@@ -398,6 +388,7 @@
         "track.track_modulus",
         "track.dynamic_factor_rail",
         "track.dynamic_factor_ballast",
+        "track.dynamic_factor_formation",
         "welded_rail.neutral_temperature",
         "welded_rail.tensile_force",
         "welded_rail.compressive_force",

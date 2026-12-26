@@ -83,6 +83,10 @@ pub struct ValidRange {
     pub reason: &'static str,
 }
 
+/// The reason of every range that no source gives. It catches slips such as a wrong unit and says nothing about
+/// good design.
+pub const OWN_BOUND: &str = "the program's own bound against slips, from no source";
+
 /// Room for the rounding of a unit conversion, so that 200 mm is inside a range that ends at 0.2 m.
 const ROUNDING: f64 = 1e-12;
 

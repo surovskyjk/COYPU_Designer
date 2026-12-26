@@ -5,7 +5,7 @@ use alloc::format;
 use alloc::vec::Vec;
 
 use crate::dynamic::{Dynamic, Factors};
-use crate::error::{finish, InputError, ValidRange};
+use crate::error::{finish, InputError, ValidRange, OWN_BOUND};
 use crate::method::Method as MethodInfo;
 use crate::numeric::{greatest, Extreme};
 use crate::under_ballast::{self, Geometry};
@@ -23,9 +23,10 @@ pub const ZIMMERMANN: MethodInfo = MethodInfo {
               S = k·a·w, rail stress σ = M/W, contact pressure S/(b·l). The track modulus is k as given, or c/a \
               from the stiffness c of one support, or C·b·l/a from the bedding modulus C. Units: E in Pa; I in m⁴; \
               W in m³; k in N/m²; c in N/m; C in N/m³; Q, S in N; M in N·m; Λ, a, b, l, x, w in m.",
-    source: "E. Winkler (1867), Die Lehre von der Elasticität und Festigkeit; H. Zimmermann (1888), Die Berechnung \
-             des Eisenbahn-Oberbaues; M. Hetényi (1946), Beams on elastic foundation",
-    validity: "Linear and evenly spread support, sleeper spacing up to 1.0·Λ. Shear deformation, the track's own \
+    source: "C. Esveld, Modern Railway Track, digital edition 4.1, sections 5.2, 5.3 and 5.8.2 (eq. 5.10, 5.17 to 5.28, \
+             5.43, 5.76, 5.80), which names Winkler and Zimmermann; the same beam in D. Li et al. (2016), Railway \
+             Geotechnics, eq. (4.1) to (4.10)",
+    validity: "Linear and evenly spread support, sleeper spacing up to 1.0·Λ (the program's own bound). Shear deformation, the track's own \
                weight, lateral forces and thermal stress are left out. Negative support reactions are kept in the \
                sum; the report gives the greatest uplift.",
 };
@@ -36,7 +37,7 @@ pub const RAIL_ELASTICITY: ValidRange = ValidRange {
     si_per_unit: 1e9,
     min: 190.0,
     max: 220.0,
-    reason: "rail steel",
+    reason: OWN_BOUND,
 };
 /// Accepted second moment of area of the rail.
 pub const RAIL_SECOND_MOMENT: ValidRange = ValidRange {
@@ -44,7 +45,7 @@ pub const RAIL_SECOND_MOMENT: ValidRange = ValidRange {
     si_per_unit: 1e-8,
     min: 100.0,
     max: 10_000.0,
-    reason: "rails in use",
+    reason: OWN_BOUND,
 };
 /// Accepted section modulus of the rail.
 pub const RAIL_SECTION_MODULUS: ValidRange = ValidRange {
@@ -52,7 +53,7 @@ pub const RAIL_SECTION_MODULUS: ValidRange = ValidRange {
     si_per_unit: 1e-6,
     min: 20.0,
     max: 1000.0,
-    reason: "rails in use",
+    reason: OWN_BOUND,
 };
 /// Accepted sleeper spacing.
 pub const SLEEPER_SPACING: ValidRange = ValidRange {
@@ -60,7 +61,7 @@ pub const SLEEPER_SPACING: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.4,
     max: 1.2,
-    reason: "sleeper spacings in use",
+    reason: OWN_BOUND,
 };
 /// Accepted track modulus for one rail.
 pub const TRACK_MODULUS: ValidRange = ValidRange {
@@ -68,7 +69,7 @@ pub const TRACK_MODULUS: ValidRange = ValidRange {
     si_per_unit: 1e6,
     min: 1.0,
     max: 500.0,
-    reason: "tracks in use, for one rail",
+    reason: OWN_BOUND,
 };
 /// Accepted wheel load.
 pub const WHEEL_LOAD: ValidRange = ValidRange {
@@ -76,7 +77,7 @@ pub const WHEEL_LOAD: ValidRange = ValidRange {
     si_per_unit: 1e3,
     min: 1.0,
     max: 250.0,
-    reason: "railway vehicles in use",
+    reason: OWN_BOUND,
 };
 /// Accepted position of a wheel.
 pub const WHEEL_POSITION: ValidRange = ValidRange {
@@ -84,7 +85,7 @@ pub const WHEEL_POSITION: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: -1000.0,
     max: 1000.0,
-    reason: "length of a train",
+    reason: OWN_BOUND,
 };
 /// Accepted width of the sleeper's underside.
 pub const CONTACT_WIDTH: ValidRange = ValidRange {
@@ -92,7 +93,7 @@ pub const CONTACT_WIDTH: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.1,
     max: 0.6,
-    reason: "sleepers in use",
+    reason: OWN_BOUND,
 };
 /// Accepted length of the loaded area under one rail.
 pub const CONTACT_LENGTH: ValidRange = ValidRange {
@@ -100,7 +101,7 @@ pub const CONTACT_LENGTH: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.2,
     max: 1.5,
-    reason: "sleepers in use",
+    reason: OWN_BOUND,
 };
 /// Accepted distance between the middles of the two rails.
 pub const RAIL_DISTANCE: ValidRange = ValidRange {
@@ -108,7 +109,7 @@ pub const RAIL_DISTANCE: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.6,
     max: 1.8,
-    reason: "track gauges in use",
+    reason: OWN_BOUND,
 };
 /// Greatest number of wheels on one rail.
 pub const MAX_WHEELS: usize = 200;
@@ -303,6 +304,7 @@ pub fn calculate(input: &Track) -> Result<TrackResult, Vec<InputError>> {
     let (modulus, length) = elasticity(input)?;
     let factors = input.dynamic.factors();
     let ballast_over_rail = factors.ballast / factors.rail;
+    let formation_over_rail = factors.formation / factors.rail;
 
     let deflection_at = |x: Length| {
         let sum = input.wheels.iter().fold(Force::new(0.0), |sum, wheel| {
@@ -344,11 +346,11 @@ pub fn calculate(input: &Track) -> Result<TrackResult, Vec<InputError>> {
     };
     let pressure_under_ballast = match input.under_ballast {
         under_ballast::Method::LoadSpread { angle } => {
-            under_ballast::load_spread(sleeper_load * ballast_over_rail, &geometry, angle)
+            under_ballast::load_spread(sleeper_load * formation_over_rail, &geometry, angle)
         }
         under_ballast::Method::Boussinesq => {
             let load_of = |j: i32| {
-                let load = load_at(sleeper + input.sleeper_spacing * f64::from(j)) * ballast_over_rail;
+                let load = load_at(sleeper + input.sleeper_spacing * f64::from(j)) * formation_over_rail;
                 Force::new(load.si().max(0.0))
             };
             under_ballast::boussinesq(load_of, &geometry)

@@ -11,7 +11,7 @@ use coypu_designer_core::under_ballast::Method;
 use coypu_designer_core::units::*;
 use support::{beam, close, simpson, Support};
 
-/// The rail and the support of the worked example in the Railway Engineering Compendium, chapter 1.
+/// The rail and the support of the worked example in A. Lau, Railway Engineering Compendium, chapter 1.
 fn track(wheels: &[(f64, f64)]) -> Track {
     Track {
         rail: Rail {
@@ -39,6 +39,7 @@ fn track(wheels: &[(f64, f64)]) -> Track {
         dynamic: Dynamic::Given {
             rail: 1.0,
             ballast: 1.0,
+            formation: 1.0,
         },
     }
 }
@@ -74,6 +75,7 @@ fn the_dynamic_factor_meets_the_published_example() {
         track_condition: 0.2,
         certainty_rail: 3.0,
         certainty_ballast: 2.0,
+        certainty_formation: 1.0,
     };
     input.dynamic = at(120.0);
     let fast = run(&input);
@@ -104,6 +106,110 @@ fn two_wheels_meet_the_published_example() {
         close("moment", result.sagging_moment.value.si(), moment, 2e-3);
         close("stress", result.foot_stress.si(), stress, 2e-3);
     }
+}
+
+/// C. Esveld, Modern Railway Track, digital edition 4.1, section 5.3.2: two wheels at a distance of πL/2 give 0.79 of
+/// the moment of one, three wheels at 1.12·L give 0.70.
+#[test]
+fn neighbouring_wheels_smooth_the_moment_as_published() {
+    let length = run(&track(&[(0.0, 100.0)])).characteristic_length.si();
+    let one = run(&track(&[(0.0, 100.0)])).sagging_moment.value.si();
+    let two = run(&track(&[(0.0, 100.0), (PI / 2.0 * length, 100.0)]));
+    close("two", two.sagging_moment.value.si() / one, 0.79, 5e-3);
+    let three = run(&track(&[
+        (0.0, 100.0),
+        (1.12 * length, 100.0),
+        (2.24 * length, 100.0),
+    ]));
+    close("three", three.sagging_moment.value.si() / one, 0.70, 5e-3);
+}
+
+/// The same book, section 5.3.3: two wheels of 125 kN at 2.5 m on a characteristic length of 1 m. Printed: 0.32 cm
+/// under one wheel; 2766 kN·cm under a wheel and −1125 kN·cm in the middle of both.
+#[test]
+fn a_bogie_meets_the_published_example() {
+    let bending = 210e9 * 2346e-8;
+    let on = |wheels: &[(f64, f64)]| {
+        let mut input = track(wheels);
+        input.foundation = Foundation::TrackModulus(TrackModulus::new(4.0 * bending));
+        run(&input)
+    };
+    close(
+        "deflection",
+        on(&[(0.0, 125.0)]).deflection.value.si(),
+        3.2e-3,
+        1e-2,
+    );
+    let bogie = on(&[(0.0, 125.0), (2.5, 125.0)]);
+    close("under a wheel", bogie.sagging_moment.value.si(), 27.66e3, 1e-3);
+    close("in the middle", bogie.hogging_moment.value.si(), 11.25e3, 1e-2);
+    close("place", bogie.hogging_moment.position.si(), 1.25, 1e-6);
+}
+
+/// The same book, table 5.6: 170 kN on three rails, 100 N/cm³, 0.60 m, 2850 cm². Printed: a characteristic length of
+/// 857 mm for the first rail, 97, 110 and 137 N/mm² in the foot, 0.21, 0.22 and 0.25 N/mm² on the ballast.
+/// The formula and the input of the book give 109 N/mm² for the second rail, as does its own ratio of 13 %.
+#[test]
+fn three_rails_meet_the_published_table() {
+    for (second_moment, section_modulus, stress, pressure) in [
+        (3055.0, 377.0, 97e6, 0.21e6),
+        (2346.0, 313.0, 110e6, 0.22e6),
+        (1605.0, 228.0, 137e6, 0.25e6),
+    ] {
+        let mut input = track(&[(0.0, 170.0)]);
+        input.rail.second_moment = SecondMoment::new(second_moment * 1e-8);
+        input.rail.section_modulus_foot = SectionModulus::new(section_modulus * 1e-6);
+        input.foundation = Foundation::BeddingModulus(BeddingModulus::new(100e6));
+        // Only the area is printed; its sides do not matter for these results.
+        (input.contact_width, input.contact_length) = (Length::new(0.30), Length::new(0.95));
+        let result = run(&input);
+        if second_moment > 3000.0 {
+            close("length", result.characteristic_length.si(), 0.857, 1e-3);
+        }
+        let (found, on_ballast) = (result.foot_stress.si(), result.contact_pressure.si());
+        close("stress", found, stress, 1e-2);
+        assert!(
+            (on_ballast - pressure).abs() < 0.005e6,
+            "{on_ballast} Pa, printed {pressure} Pa"
+        );
+    }
+}
+
+/// The same book, exercises 5.9.1, 5.9.3 and 5.9.4 with their answers, and the example of section 5.7 (95 kN).
+#[test]
+fn the_dynamic_results_meet_the_published_exercises() {
+    let eisenmann = |kmh: f64| Dynamic::Eisenmann {
+        speed: Speed::new(kmh / 3.6),
+        track_condition: 0.2,
+        certainty_rail: 3.0,
+        certainty_ballast: 2.0,
+        certainty_formation: 1.0,
+    };
+    let mut rail = track(&[(0.0, 1.2 * 100.0)]);
+    rail.rail.section_modulus_foot = SectionModulus::new(313e-6);
+    rail.dynamic = eisenmann(140.0);
+    let result = run(&rail);
+    close("5.9.1, length", result.characteristic_length.si(), 0.996, 1e-3);
+    close("5.9.1, factor", result.factors.rail, 1.94, 2e-3);
+    close("5.9.1, stress", result.foot_stress.si(), 185e6, 3e-3);
+
+    for (length, load) in [(0.90, 73.8e3), (0.70, 95e3)] {
+        let mut sleeper = track(&[(0.0, 125.0)]);
+        let modulus = 4.0 * 210e9 * 2346e-8 / f64::powi(length, 4);
+        sleeper.foundation = Foundation::TrackModulus(TrackModulus::new(modulus));
+        sleeper.dynamic = eisenmann(100.0);
+        close("5.9.3 and 5.7", run(&sleeper).sleeper_load.si(), load, 2e-3);
+    }
+
+    let mut ballast = track(&[(0.0, 100.0)]);
+    ballast.foundation = Foundation::BeddingModulus(BeddingModulus::new(150e6));
+    // Half a sleeper of 0.73 m between 0.307 m and 0.27 m wide.
+    (ballast.contact_width, ballast.contact_length) = (Length::new(0.2885), Length::new(0.73));
+    ballast.dynamic = eisenmann(100.0);
+    let result = run(&ballast);
+    close("5.9.4, length", result.characteristic_length.si(), 0.782, 1e-3);
+    close("5.9.4, factor", result.factors.ballast, 1.51, 3e-3);
+    close("5.9.4, pressure", result.contact_pressure.si(), 0.275e6, 3e-3);
 }
 
 // ----------------------------------------------------------------------------------- finite elements
@@ -324,7 +430,7 @@ fn point_loads(input: &Track, result: &TrackResult) -> f64 {
                 w.load.si() * a / (2.0 * length) * (-xi).exp() * (xi.cos() + xi.sin())
             })
             .sum();
-        let pressure = load.max(0.0) * result.factors.ballast / (b * l);
+        let pressure = load.max(0.0) * result.factors.formation / (b * l);
         for y in [0.0, s] {
             let inner = |v: f64| {
                 simpson(
@@ -351,6 +457,7 @@ fn boussinesq_equals_the_sum_of_point_loads() {
             input.dynamic = Dynamic::Given {
                 rail: 1.8,
                 ballast: 1.4,
+                formation: 1.2,
             };
             let result = run(&input);
             let found = result.pressure_under_ballast.si();
@@ -362,6 +469,53 @@ fn boussinesq_equals_the_sum_of_point_loads() {
             );
         }
     }
+}
+
+/// The three factors reach the results they are for, and no others. The place of the greatest deflection is found to
+/// about 1e-8 m, and the loads of the neighbouring sleepers change with it.
+#[test]
+fn each_result_takes_its_own_dynamic_factor() {
+    for method in [
+        Method::Boussinesq,
+        Method::LoadSpread {
+            angle: Angle::new(PI / 6.0),
+        },
+    ] {
+        let results = |rail: f64, ballast: f64, formation: f64| {
+            let mut input = track(&[(0.0, 100.0), (1.8, 100.0)]);
+            input.under_ballast = method;
+            input.dynamic = Dynamic::Given {
+                rail,
+                ballast,
+                formation,
+            };
+            let result = run(&input);
+            [
+                result.foot_stress.si(),
+                result.sleeper_load.si(),
+                result.contact_pressure.si(),
+                result.pressure_under_ballast.si(),
+            ]
+        };
+        let (resting, moving) = (results(1.0, 1.0, 1.0), results(1.8, 1.4, 1.2));
+        for ((moving, resting), factor) in moving.iter().zip(&resting).zip([1.8, 1.8, 1.4, 1.2]) {
+            close("factor", moving / resting, factor, 1e-9);
+        }
+    }
+}
+
+/// B. Indraratna et al. (2011), eq. (2.41): with tan θ = 1/2 the load of one sleeper spreads over (b + h)·(l + h).
+#[test]
+fn the_load_spread_meets_the_published_formula() {
+    let mut input = track(&[(0.0, 175.0)]);
+    (input.contact_width, input.contact_length) = (Length::new(0.26), Length::new(2.5 / 3.0));
+    input.ballast_thickness = Length::new(0.15);
+    input.under_ballast = Method::LoadSpread {
+        angle: Angle::new(0.5_f64.atan()),
+    };
+    let result = run(&input);
+    let expected = result.sleeper_load.si() / ((0.26 + 0.15) * (2.5 / 3.0 + 0.15));
+    close("2:1", result.pressure_under_ballast.si(), expected, 1e-12);
 }
 
 #[test]
@@ -443,6 +597,7 @@ fn input_outside_the_validity_range_is_refused() {
                 track_condition: 0.2,
                 certainty_rail: 3.0,
                 certainty_ballast: 2.0,
+                certainty_formation: 1.0,
             }
         },
         "km/h is outside the valid range 0 to 200 km/h",

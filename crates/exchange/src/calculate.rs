@@ -399,13 +399,23 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
             track_condition,
             certainty_rail,
             certainty_ballast,
+            certainty_formation,
         } => Dynamic::Eisenmann {
             speed: speed.0,
             track_condition,
             certainty_rail,
             certainty_ballast,
+            certainty_formation,
         },
-        DynamicInput::Given { rail, ballast } => Dynamic::Given { rail, ballast },
+        DynamicInput::Given {
+            rail,
+            ballast,
+            formation,
+        } => Dynamic::Given {
+            rail,
+            ballast,
+            formation,
+        },
     };
     let under_ballast = match input.under_ballast {
         UnderBallastInput::LoadSpread { angle } => under_ballast::Method::LoadSpread { angle: angle.0 },
@@ -529,8 +539,14 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
         .without_limit(),
         Found::number(
             "track.dynamic_factor_ballast",
-            "Dynamic factor for the ballast",
+            "Dynamic factor for the pressure on the ballast",
             result.factors.ballast,
+        )
+        .without_limit(),
+        Found::number(
+            "track.dynamic_factor_formation",
+            "Dynamic factor for the pressure under the ballast",
+            result.factors.formation,
         )
         .without_limit(),
     ]);

@@ -32,7 +32,7 @@ fn run(input: &WeldedRail) -> WeldedRailResult {
 
 // ------------------------------------------------------------------------------- published examples
 
-/// Railway Engineering Compendium, chapter 11, with α = 1.15·10⁻⁵ 1/K and E = 210 000 N/mm².
+/// A. Lau, Railway Engineering Compendium, chapter 11, with α = 1.15·10⁻⁵ 1/K and E = 210 000 N/mm².
 #[test]
 fn the_forces_meet_the_published_examples() {
     // 7686 mm², 25 K: 461 kN is the printed product with a rounded factor of 2.4 N/(mm²·K); exactly it is 464 kN.
@@ -61,37 +61,47 @@ fn the_forces_meet_the_published_examples() {
         48.0,
         0.01,
     );
-}
-
-/// The same source: 100 m of rail need 8.1 mm to raise the neutral temperature from 14 °C to 21 °C.
-#[test]
-fn the_neutral_temperature_after_tensioning_meets_the_published_example() {
-    let mut input = rail(6297.0, 0.0, 30.0, 10.0);
-    input.neutral = Neutral::Tensioning {
-        rail_temperature: Temperature::new(14.0),
-        freed_length: Length::new(100.0),
-        extension: Length::new(8.05e-3),
-    };
+    // C. Esveld, Modern Railway Track, digital edition 4.1, fig. 7.26: 580 kN for 6000 mm² and 40 K.
     close(
-        "neutral temperature",
-        run(&input).neutral_temperature.si(),
-        21.0,
-        1e-12,
+        "40 K",
+        run(&rail(6000.0, -20.0, 20.0, 10.0)).tensile_force.si(),
+        580e3,
+        1e-3,
     );
 }
 
+/// The Compendium: 100 m of rail need 8.1 mm to raise the neutral temperature from 14 °C to 21 °C. SŽ S3/2 (2024),
+/// annex L: 350 m need 88.55 mm from 1 °C to 23 °C.
+#[test]
+fn the_neutral_temperature_after_tensioning_meets_the_published_example() {
+    for (temperature, length, extension, neutral) in
+        [(14.0, 100.0, 8.05e-3, 21.0), (1.0, 350.0, 88.55e-3, 23.0)]
+    {
+        let mut input = rail(6297.0, 0.0, 30.0, 10.0);
+        input.neutral = Neutral::Tensioning {
+            rail_temperature: Temperature::new(temperature),
+            freed_length: Length::new(length),
+            extension: Length::new(extension),
+        };
+        close(
+            "neutral temperature",
+            run(&input).neutral_temperature.si(),
+            neutral,
+            1e-12,
+        );
+    }
+}
+
 /// DOT/FRA/ORD-97/01: a rail cut at 190 kips with a resistance of 16 lb/in opens by 5.6 in and moves over 990 ft on
-/// each side. The report names a 136 lb/yd rail; 13.35 in² and 30·10⁶ psi are the usual values for it, not the
-/// report's.
+/// each side. The report gives the 136 lb/yd rail neither an area nor a modulus: 13.35 in² is from DOT/FRA/ORD-13/16,
+/// fig. 2-10, and 210 GPa from the other sources of this file.
 #[test]
 fn the_gap_meets_a_published_example() {
     const POUND: f64 = 4.448_221_615_260_5;
     const INCH: f64 = 0.0254;
-    let (area, elasticity) = (13.35 * INCH * INCH, 30e6 * POUND / (INCH * INCH));
+    let (area, elasticity) = (13.35 * INCH * INCH, E);
     let fall = 190e3 * POUND / (elasticity * area * ALPHA);
-    let mut input = rail(area * 1e6, 20.0 - fall, 20.0, 16.0 * POUND / INCH / 1e3);
-    input.elasticity = Pressure::new(elasticity);
-    let result = run(&input);
+    let result = run(&rail(area * 1e6, 20.0 - fall, 20.0, 16.0 * POUND / INCH / 1e3));
     close("force", result.tensile_force.si(), 190e3 * POUND, 1e-12);
     close("gap", result.break_gap.si() / INCH, 5.6, 0.01);
     close(

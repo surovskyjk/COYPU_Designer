@@ -246,7 +246,7 @@ fn contradictions_are_refused_by_the_program() {
         ),
         (
             format!("{e}/substructure/layers_from_bottom/1/key"),
-            json!("treated_soil"),
+            json!("sub_ballast"),
             "an earlier layer has the same key",
         ),
         (
@@ -255,8 +255,9 @@ fn contradictions_are_refused_by_the_program() {
             "subgrade_modulus: 20000000 MPa is outside",
         ),
         (
-            format!("{e}/limits/1/result"),
-            json!("substructure.equivalent_modulus.treated_soil"),
+            format!("{e}/limits/1"),
+            json!({"result": "substructure.equivalent_modulus.sub_ballast", "kind": "min",
+                "limit": {"value": 50, "unit": "MPa"}}),
             "limits[1]: an earlier limit",
         ),
         (
@@ -308,7 +309,7 @@ fn text_that_is_not_a_clean_document_is_refused() {
         "{:?}",
         refusals(&doubled)
     );
-    let endless = text.replacen("\"value\": 20,", "\"value\": 1e999,", 1);
+    let endless = text.replacen("\"value\": 70,", "\"value\": 1e999,", 1);
     assert!(endless != text && refusals(&endless)[0].contains("not valid JSON"));
     assert!(
         read_input(&format!("\u{feff}{text}")).is_ok(),
@@ -425,17 +426,17 @@ fn a_limit_kept_only_by_an_approximation_is_marked() {
     let check = |least: f64| {
         let mut document = example_value("track-section");
         document["elements"][0]["limits"] = json!([{
-            "result": "substructure.equivalent_modulus.sub_ballast", "kind": "min",
+            "result": "substructure.equivalent_modulus.ballast", "kind": "min",
             "limit": {"value": least, "unit": "MPa"}
         }]);
         let result = run(&document.to_string());
         (result.elements[0].checks[0].clone(), report::markdown(&result))
     };
-    let (between, text) = check(53.5);
+    let (between, text) = check(175.0);
     assert_eq!(between.status, Status::Passed);
     assert!(between.warning.is_some() && text.contains("Warning on Equivalent deformation modulus"));
-    assert_eq!(check(50.0).0.warning, None);
-    assert_eq!(check(60.0).0.status, Status::NotPassed);
+    assert_eq!(check(170.0).0.warning, None);
+    assert_eq!(check(180.0).0.status, Status::NotPassed);
 }
 
 #[test]

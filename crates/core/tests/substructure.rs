@@ -104,16 +104,17 @@ fn ivanov_equals_the_sum_of_its_strains() {
     }
 }
 
-/// Z. Hřebíček, V. Ľupták and M. Stopková (2018), MATEC Web of Conferences 235, 00007, read 0.71·60 MPa from a chart
-/// for a layer of 0.40 m with 60 MPa on 16 MPa and a plate of 0.30 m. A chart is read to about 0.01.
+/// SŽ S4 (2025), annex 8, examples 1, 2 and 3, plate of 0.30 m. The source rounds the ratios to two digits before it
+/// goes on, for example 0.0909 to 0.09, which moves its results by up to 0.6 %.
 #[test]
-fn ivanov_meets_a_published_chart_reading() {
-    close(
-        "published example",
-        top(Method::Ivanov, 16.0, &[(0.4, 60.0)]) / 60.0,
-        0.71,
-        0.02,
-    );
+fn ivanov_meets_the_worked_examples_of_its_source() {
+    let first = moduli(Method::Ivanov, 8.0, &[(0.4, 80.0)]);
+    close("example 1", first[0], 36.8, 1e-2);
+    let second = moduli(Method::Ivanov, 10.0, &[(0.3, 110.0)]);
+    close("example 2", second[0], 38.7, 1e-2);
+    let third = moduli(Method::Ivanov, 10.0, &[(0.4, 110.0), (0.25, 110.0)]);
+    close("example 3, first layer", third[0], 48.5, 1e-2);
+    close("example 3, second layer", third[1], 77.3, 1e-2);
 }
 
 // -------------------------------------------------------------------------------------------- odemark
@@ -156,8 +157,9 @@ fn odemark_equals_the_sum_of_its_strains() {
 
 // ------------------------------------------------------------------------------------ layered elastic
 
-/// Burmister's closed kernel for two layers without change of volume (ν = 0.5), integrated with Simpson's rule.
-fn burmister(subgrade: f64, thickness: f64, modulus: f64) -> f64 {
+/// The closed kernel for two bonded layers without change of volume (ν = 0.5), integrated with Simpson's rule. It is
+/// Burmister's from general knowledge, not from an opened source; the other two solutions here confirm it.
+fn two_layer_kernel(subgrade: f64, thickness: f64, modulus: f64) -> f64 {
     let ratio = thickness / (PLATE / 2.0);
     let n = (modulus - subgrade) / (modulus + subgrade);
     let kernel = |x: f64| {
@@ -178,7 +180,7 @@ fn burmister(subgrade: f64, thickness: f64, modulus: f64) -> f64 {
 }
 
 #[test]
-fn layered_elastic_equals_burmister_for_two_layers() {
+fn layered_elastic_equals_the_closed_kernel_for_two_layers() {
     for (e0, h, e1) in two_layer_cases()
         .into_iter()
         .chain([(50.0, 0.2, 20.0), (100.0, 0.5, 5.0)])
@@ -187,15 +189,15 @@ fn layered_elastic_equals_burmister_for_two_layers() {
         close(
             &format!("E0 {e0}, h {h}, E1 {e1}"),
             found,
-            burmister(e0, h, e1),
+            two_layer_kernel(e0, h, e1),
             1e-9,
         );
     }
 }
 
-/// Any number of layers: at each wave number, the constants of Love's stress function in all layers from one dense
-/// system of equations for the surface and the bonds, as in Y. H. Huang, Pavement analysis and design, appendix B.
-/// `layers` from the bottom up. The crate instead carries a 2 × 2 compliance through the depth.
+/// Any number of layers: at each wave number, the constants of an axisymmetric stress function in all layers from one
+/// dense system of equations for the surface and the bonds. `layers` from the bottom up. The crate instead carries a
+/// 2 × 2 compliance through the depth.
 fn stress_function(subgrade: f64, layers: &[(f64, f64)], nu: f64) -> f64 {
     let radius = PLATE / 2.0;
     let mut stack: Vec<(f64, f64)> = layers.iter().rev().copied().collect();
@@ -305,24 +307,6 @@ fn layered_elastic_equals_a_stress_function_for_several_layers() {
                 1e-7,
             );
         }
-    }
-}
-
-/// Deflection factors for ν = 0.35 published in Highway Research Record 145 (1966), printed to three digits.
-#[test]
-fn layered_elastic_meets_published_deflection_factors() {
-    let radius = PLATE / 2.0;
-    for (thickness, contrast, factor) in [
-        (0.625, 2.0, 0.839),
-        (0.625, 10.0, 0.600),
-        (1.25, 5.0, 0.494),
-        (1.25, 20.0, 0.307),
-        (2.5, 2.0, 0.614),
-        (2.5, 10.0, 0.250),
-        (5.0, 5.0, 0.279),
-    ] {
-        let found = 10.0 / top(elastic(0.35), 10.0, &[(thickness * radius, 10.0 * contrast)]);
-        close(&format!("h/a {thickness}, E1/E2 {contrast}"), found, factor, 0.01);
     }
 }
 

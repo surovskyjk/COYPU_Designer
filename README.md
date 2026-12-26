@@ -37,8 +37,8 @@ coypu-designer --version --json                   # documents this version reads
 Exit codes: 0 done, 1 a limit is not kept, 2 the input is refused, 3 a result is out of date.
 
 Start from [an example](examples/track-section.input.json) and see
-[its report](examples/track-section.report.md). The values in the examples are invented; they are not design values. The
-format is described in [docs/data-contracts/exchange.md](docs/data-contracts/exchange.md).
+[its report](examples/track-section.report.md). The examples are not designs; where their values
+come from is in [examples/README.md](examples/README.md). The format is described in [docs/data-contracts/exchange.md](docs/data-contracts/exchange.md).
 
 ## Build
 

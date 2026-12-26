@@ -704,7 +704,8 @@
                 "speed",
                 "track_condition",
                 "certainty_rail",
-                "certainty_ballast"
+                "certainty_ballast",
+                "certainty_formation"
               ],
               "properties": {
                 "type": {
@@ -721,6 +722,9 @@
                 },
                 "certainty_ballast": {
                   "type": "number"
+                },
+                "certainty_formation": {
+                  "type": "number"
                 }
               }
             },
@@ -730,7 +734,8 @@
               "required": [
                 "type",
                 "rail",
-                "ballast"
+                "ballast",
+                "formation"
               ],
               "properties": {
                 "type": {
@@ -740,6 +745,9 @@
                   "type": "number"
                 },
                 "ballast": {
+                  "type": "number"
+                },
+                "formation": {
                   "type": "number"
                 }
               }

@@ -60,7 +60,7 @@ All for one rail.
 | `ballast_thickness` | under the sleeper |
 | `under_ballast` | `{"type": "load_spread", "angle"}`, from the vertical, or `{"type": "boussinesq"}` |
 | `wheels[]` | `position` along the rail and static `load` of the wheel, half the axle load |
-| `dynamic` | `{"type": "eisenmann", "speed", "track_condition", "certainty_rail", "certainty_ballast"}` or `{"type": "given", "rail", "ballast"}` |
+| `dynamic` | `{"type": "eisenmann", "speed", "track_condition", "certainty_rail", "certainty_ballast", "certainty_formation"}` or `{"type": "given", "rail", "ballast", "formation"}`: for the rail and the sleeper load, for the pressure on the ballast, and for the pressure under it |
 
 ### `welded_rail`
 
@@ -95,7 +95,7 @@ elements have none.
 | `track.sleeper_load` | kN | yes |
 | `track.contact_pressure`, `track.pressure_under_ballast` | kPa | yes |
 | `track.characteristic_length`, `track.track_modulus` | m, MN/m2 | no |
-| `track.dynamic_factor_rail`, `track.dynamic_factor_ballast` | 1 | no |
+| `track.dynamic_factor_rail`, `track.dynamic_factor_ballast`, `track.dynamic_factor_formation` | 1 | no |
 | `welded_rail.neutral_temperature` | degC | no |
 | `welded_rail.tensile_force`, `welded_rail.compressive_force` | kN | yes |
 | `welded_rail.tensile_stress`, `welded_rail.compressive_stress` | MPa | yes |

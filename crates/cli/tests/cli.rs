@@ -119,7 +119,7 @@ fn compare_finds_results_that_are_out_of_date() {
     let edited = folder.join("edited.json");
     let text = fs::read_to_string(&input)
         .unwrap()
-        .replacen("\"value\": 45,", "\"value\": 46,", 1);
+        .replacen("\"value\": 140,", "\"value\": 141,", 1);
     fs::write(&edited, text).unwrap();
     let changed = run(&["compare", edited.to_str().unwrap(), &result]);
     assert_eq!(code(&changed), 3);

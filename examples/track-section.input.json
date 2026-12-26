@@ -30,31 +30,31 @@
           "unit": "mm"
         },
         "subgrade_modulus": {
-          "value": 20,
+          "value": 70,
           "unit": "MPa"
         },
         "layers_from_bottom": [
           {
-            "key": "treated_soil",
-            "name": "Treated soil",
+            "key": "sub_ballast",
+            "name": "Sub-ballast",
             "thickness": {
-              "value": 0.4,
-              "unit": "m"
+              "value": 150,
+              "unit": "mm"
             },
             "modulus": {
-              "value": 45,
+              "value": 140,
               "unit": "MPa"
             }
           },
           {
-            "key": "sub_ballast",
-            "name": "Sub-ballast",
+            "key": "ballast",
+            "name": "Ballast",
             "thickness": {
-              "value": 250,
-              "unit": "mm"
+              "value": 0.3,
+              "unit": "m"
             },
             "modulus": {
-              "value": 80,
+              "value": 280,
               "unit": "MPa"
             }
           }
@@ -67,23 +67,23 @@
             "unit": "GPa"
           },
           "second_moment": {
-            "value": 3000,
+            "value": 2346,
             "unit": "cm4"
           },
           "section_modulus_foot": {
-            "value": 370,
+            "value": 313,
             "unit": "cm3"
           },
           "section_modulus_head": {
-            "value": 330,
+            "value": 279,
             "unit": "cm3"
           }
         },
         "foundation": {
-          "type": "support_stiffness",
-          "stiffness": {
-            "value": 35,
-            "unit": "kN/mm"
+          "type": "bedding_modulus",
+          "modulus": {
+            "value": 0.15,
+            "unit": "N/mm3"
           }
         },
         "sleeper_spacing": {
@@ -91,11 +91,11 @@
           "unit": "mm"
         },
         "contact_width": {
-          "value": 0.28,
+          "value": 0.2885,
           "unit": "m"
         },
         "contact_length": {
-          "value": 0.95,
+          "value": 0.73,
           "unit": "m"
         },
         "rail_distance": {
@@ -103,7 +103,7 @@
           "unit": "m"
         },
         "ballast_thickness": {
-          "value": 0.35,
+          "value": 0.3,
           "unit": "m"
         },
         "under_ballast": {
@@ -116,17 +116,17 @@
               "unit": "m"
             },
             "load": {
-              "value": 110,
+              "value": 100,
               "unit": "kN"
             }
           },
           {
             "position": {
-              "value": 1.8,
+              "value": 2.5,
               "unit": "m"
             },
             "load": {
-              "value": 110,
+              "value": 100,
               "unit": "kN"
             }
           }
@@ -134,12 +134,13 @@
         "dynamic": {
           "type": "eisenmann",
           "speed": {
-            "value": 160,
+            "value": 100,
             "unit": "km/h"
           },
           "track_condition": 0.2,
           "certainty_rail": 3,
-          "certainty_ballast": 2
+          "certainty_ballast": 2,
+          "certainty_formation": 1
         }
       },
       "welded_rail": {
@@ -149,7 +150,7 @@
             "unit": "GPa"
           },
           "area": {
-            "value": 76,
+            "value": 69.3,
             "unit": "cm2"
           },
           "expansion": {
@@ -160,7 +161,7 @@
         "neutral": {
           "type": "given",
           "temperature": {
-            "value": 22,
+            "value": 25,
             "unit": "degC"
           }
         },
@@ -175,7 +176,7 @@
         "resistance": {
           "type": "elastic_plastic",
           "resistance": {
-            "value": 8,
+            "value": 10,
             "unit": "kN/m"
           },
           "elastic_displacement": {
@@ -190,41 +191,23 @@
       },
       "limits": [
         {
-          "result": "substructure.equivalent_modulus.treated_soil",
-          "kind": "min",
-          "limit": {
-            "value": 30,
-            "unit": "MPa"
-          },
-          "source": "Example value, not from a standard"
-        },
-        {
           "result": "substructure.equivalent_modulus.sub_ballast",
           "kind": "min",
           "limit": {
-            "value": 45,
+            "value": 80,
             "unit": "MPa"
           },
-          "source": "Example value, not from a standard"
-        },
-        {
-          "result": "track.rail_deflection",
-          "kind": "max",
-          "limit": {
-            "value": 2.5,
-            "unit": "mm"
-          },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good"
         },
         {
           "result": "track.rail_foot_stress",
           "kind": "max",
           "limit": {
-            "value": 160,
+            "value": 220,
             "unit": "MPa"
           },
-          "source": "Example value, not from a standard",
-          "note": "Bending alone, without thermal stress"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, repeated loading, steel of 900 N/mm²",
+          "note": "Bending alone; the source has already taken off thermal and residual stress"
         },
         {
           "result": "track.contact_pressure",
@@ -233,25 +216,25 @@
             "value": 300,
             "unit": "kPa"
           },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4"
         },
         {
           "result": "track.pressure_under_ballast",
           "kind": "max",
           "limit": {
-            "value": 120,
+            "value": 89,
             "unit": "kPa"
           },
-          "source": "Example value, not from a standard"
+          "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, for a modulus of 80 N/mm² and 2 million cycles"
         },
         {
           "result": "welded_rail.break_gap",
           "kind": "max",
           "limit": {
-            "value": 50,
+            "value": 19,
             "unit": "mm"
           },
-          "source": "Example value, not from a standard"
+          "source": "J. Holzfeind et al. (eds., 2026), Handbook Railway Infrastructure, section 2.2.2, joint gap"
         }
       ]
     }

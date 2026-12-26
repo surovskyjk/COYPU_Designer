@@ -228,10 +228,12 @@ pub(crate) enum DynamicInput {
         track_condition: f64,
         certainty_rail: f64,
         certainty_ballast: f64,
+        certainty_formation: f64,
     },
     Given {
         rail: f64,
         ballast: f64,
+        formation: f64,
     },
 }
 

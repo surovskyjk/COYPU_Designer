@@ -7,7 +7,7 @@ use alloc::format;
 use alloc::vec::Vec;
 
 use crate::elastic::{self, ElasticLayer};
-use crate::error::{finish, InputError, ValidRange};
+use crate::error::{finish, InputError, ValidRange, OWN_BOUND};
 use crate::method::Method as MethodInfo;
 use crate::units::{Length, Pressure, Quantity};
 
@@ -20,26 +20,28 @@ pub const ODEMARK: MethodInfo = MethodInfo {
               h_e. Settlement below the depth z under the centre of a uniform load p on a circle of radius a: \
               w(z) = (1+ν)·p·a/E·[1/√(1+(z/a)²) + (1−2ν)·(√(1+(z/a)²) − z/a)]. Units: E, p in Pa; h, a, z, w in \
               m; f, ν without unit.",
-    source: "N. Odemark (1949), Undersökning av elastiska egenskaperna hos olika jordarter samt teori för \
-             beräkning av beläggningar enligt elasticitetsteorin, Statens Väginstitut, Meddelande 77; the factor \
-             f as in D. F. E. Stolle and F. W. Jung (1992), Transportation Research Record 1355",
+    source: "Equivalent thickness: C. Esveld, Modern Railway Track, digital edition 4.1, eq. (5.84), with f = 0.9; \
+             B. Indraratna, W. Salim and C. Rujikiatkamjorn (2011), Advanced Rail Geotechnology – Ballasted \
+             Track, eq. (2.31), without a factor. The step from the thickness to the modulus is derived here from \
+             the settlement of a half-space (docs/verification.md)",
     validity: "Linear elasticity, one Poisson's ratio for all layers, bonded layers. Refused where a layer is \
                softer than the equivalent modulus below it. An approximation that takes everything below a layer as \
-               one homogeneous half-space: with several layers it overstates the modulus against layered_elastic.",
+               one homogeneous half-space: several layers can overstate the modulus against layered_elastic.",
 };
 
-/// The arctangent formula of Ivanov.
+/// The arctangent formula of SŽ S4, known by the names of Ivanov and DORNII.
 pub const IVANOV: MethodInfo = MethodInfo {
     id: "ivanov",
-    title: "Arctangent formula for two layers, applied from the bottom up (Ivanov)",
+    title: "Arctangent formula for two layers, applied from the bottom up (Ivanov, DORNII method)",
     formula: "n = (E1/E0)^(1/2.5); E_e = E0 / [1 − (2/π)·(1 − n^(−3.5))·arctan(n·h/D)]. Units: E in Pa; h and \
               the plate diameter D in m; n without unit.",
-    source: "N. N. Ivanov (1943), as used by the DORNII method; described in J. Mandula (2010), Contribution to \
-             modelling of sleeper bed, CETRA 2010, and O. Plášek, P. Frantík and N. Svobodová (2020), Track bed \
-             design and evaluation methods, CETRA 2020",
+    source: "SŽ S4 (2025), Železniční spodek, annex 6, art. 12, for D = 0.30 m and without the name of an author. \
+             The name and any other D: O. Plášek, P. Frantík and N. Svobodová (2020), Track bed design and \
+             evaluation methods, CETRA 2020. The bound of h/D: J. Mandula (2010), Contribution to modelling of \
+             sleeper bed, CETRA 2010, whose chart ends at a layer of 0.6 m",
     validity: "Two-layer steps with h/D ≤ 2 and each layer at least as stiff as the equivalent modulus below it. \
                For thick layers the formula rises above the modulus of the layer itself; such a result is refused. \
-               As with odemark, several layers overstate the modulus against layered_elastic.",
+               As with odemark, several layers can overstate the modulus against layered_elastic.",
 };
 
 /// The exact elastic solution for a layered half-space.
@@ -49,8 +51,9 @@ pub const LAYERED_ELASTIC: MethodInfo = MethodInfo {
     formula: "E_e = 2(1−ν²)·p·a / w, where w is the settlement under the centre of a uniform load p on a circle \
               of radius a, from the Hankel transform of the equations of elasticity with full bond between the \
               layers. Units: E, p in Pa; a, w in m; ν without unit.",
-    source: "D. M. Burmister (1943), The theory of stresses and displacements in layered systems and applications \
-             to the design of airport runways, Proceedings of the Highway Research Board 23",
+    source: "The model of elastic layers with full bond on a half-space: D. Li, J. Hyslip, T. Sussmann and S. \
+             Chrismer (2016), Railway Geotechnics, section 4.1.4. The solution is derived here from the equations \
+             of elasticity and proven in the tests (docs/verification.md)",
     validity: "Linear elasticity, one Poisson's ratio for all layers, bonded layers of unlimited width. Layers \
                may be softer or stiffer than those below.",
 };
@@ -58,14 +61,13 @@ pub const LAYERED_ELASTIC: MethodInfo = MethodInfo {
 /// Greatest number of layers.
 pub const MAX_LAYERS: usize = 20;
 
-const PLAUSIBLE: &str = "plausible for soils and track-bed layers";
 /// Accepted modulus of the subgrade.
 pub const SUBGRADE_MODULUS: ValidRange = ValidRange {
     unit: "MPa",
     si_per_unit: 1e6,
     min: 1.0,
     max: 1000.0,
-    reason: PLAUSIBLE,
+    reason: OWN_BOUND,
 };
 /// Accepted modulus of a layer.
 pub const LAYER_MODULUS: ValidRange = ValidRange {
@@ -73,7 +75,7 @@ pub const LAYER_MODULUS: ValidRange = ValidRange {
     si_per_unit: 1e6,
     min: 1.0,
     max: 20_000.0,
-    reason: PLAUSIBLE,
+    reason: OWN_BOUND,
 };
 /// Accepted thickness of a layer.
 pub const LAYER_THICKNESS: ValidRange = ValidRange {
@@ -81,7 +83,7 @@ pub const LAYER_THICKNESS: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.02,
     max: 5.0,
-    reason: PLAUSIBLE,
+    reason: OWN_BOUND,
 };
 /// Accepted diameter of the load plate.
 pub const PLATE_DIAMETER: ValidRange = ValidRange {
@@ -89,7 +91,7 @@ pub const PLATE_DIAMETER: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.1,
     max: 1.2,
-    reason: "load plates in use",
+    reason: OWN_BOUND,
 };
 /// Accepted Poisson's ratio.
 pub const POISSON_RATIO: ValidRange = ValidRange {
@@ -105,9 +107,11 @@ pub const CORRECTION_FACTOR: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 0.8,
     max: 1.0,
-    reason: "published range of the factor f",
+    reason:
+        "around the factors in the sources: 0.83 and 0.9 in EN 16432-2, 0.9 in Esveld, 1.0 without a factor",
 };
-/// Greatest thickness over plate diameter for Ivanov's formula.
+/// Greatest thickness over plate diameter for Ivanov's formula: the chart in Mandula (2010) ends at a layer of 0.6 m,
+/// which is two plates of 0.30 m.
 pub const IVANOV_MAX_THICKNESS_RATIO: f64 = 2.0;
 
 /// One layer above the subgrade.
@@ -124,7 +128,7 @@ pub struct Layer {
 pub enum Method {
     /// See [`ODEMARK`].
     Odemark {
-        /// The factor `f` on the equivalent thickness, often 0.9 for a two-layer system and 1.0 without correction.
+        /// The factor `f` on the equivalent thickness: 0.9 in Esveld, 1.0 without correction.
         correction_factor: f64,
         /// Poisson's ratio of all layers.
         poisson_ratio: f64,

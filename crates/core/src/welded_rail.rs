@@ -4,7 +4,7 @@
 use alloc::format;
 use alloc::vec::Vec;
 
-use crate::error::{finish, InputError, ValidRange};
+use crate::error::{finish, InputError, ValidRange, OWN_BOUND};
 use crate::method::Method as MethodInfo;
 use crate::track::RAIL_ELASTICITY;
 use crate::units::{Area, Force, Length, LineForce, Pressure, Quantity, Temperature, ThermalExpansion};
@@ -15,9 +15,8 @@ pub const THERMAL_FORCE: MethodInfo = MethodInfo {
     title: "Thermal force of a fully restrained rail",
     formula: "N = E·A·α·|T_n − T|, σ = N/A: tension below the neutral temperature T_n, compression above it. Units: \
               E, σ in Pa; A in m²; α in 1/K; T in °C; N in N.",
-    source: "Hooke's law with thermal strain; for rails for example A. D. Kerr (1978), Analysis of thermal track \
-             buckling in the lateral plane, Acta Mechanica 30; Railway Engineering Compendium, chapter 11, \
-             railwayengineering.no",
+    source: "C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.55); A. Lau, Railway \
+             Engineering Compendium, chapter 11, eq. (11.3), railwayengineering.no",
     validity: "Elastic steel, straight track, no movement of the rail in the middle, no creep and no braking force.",
 };
 
@@ -36,7 +35,8 @@ pub const NEUTRAL_TENSIONING: MethodInfo = MethodInfo {
     title: "Neutral temperature from the extension of a freed rail",
     formula: "T_n = T_r + ΔL/(α·L), for a freed length L at the rail temperature T_r that is extended by ΔL. Units: \
               T in °C; L, ΔL in m; α in 1/K.",
-    source: "Free thermal expansion; Railway Engineering Compendium, chapter 11, railwayengineering.no",
+    source: "SŽ S3/2 (2024), Bezstyková kolej, annex L; A. Lau, Railway Engineering Compendium, chapter 11, \
+             railwayengineering.no",
     validity: "The rail lies free of friction over the whole length L and is fixed at both ends of it. The result \
                must lie between −20 °C and 60 °C.",
 };
@@ -47,9 +47,10 @@ pub const CONSTANT_RESISTANCE: MethodInfo = MethodInfo {
     title: "Constant longitudinal resistance (rigid-plastic)",
     formula: "Breathing length L = N/r; movement of a free end u = N²/(2·E·A·r); gap after a break g = N²/(E·A·r), \
               which is twice u. Units: N in N; r in N/m; E in Pa; A in m²; L, u, g in m.",
-    source: "Equilibrium of the rail with a constant resistance r; for the gap: U.S. Federal Railroad \
-             Administration (1997), Investigation on CWR longitudinal restraint behavior in winter rail break and \
-             summer destressing operations, DOT/FRA/ORD-97/01",
+    source: "C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.56) to (7.59) and fig. 7.23. \
+             The gap as twice the movement of an end: J. Holzfeind et al. (eds., 2026), Handbook Railway Infrastructure, \
+             section 2.2.2; G. Samavedam et al. (1997), Investigation on CWR longitudinal restraint behavior in \
+             winter rail break and summer destressing operations, DOT/FRA/ORD-97/01",
     validity: "Quasi-static, one temperature along the rail, the same resistance on both sides, no resistance of a \
                joint. The rail must be at least twice as long as the breathing length.",
 };
@@ -62,9 +63,10 @@ pub const ELASTIC_PLASTIC_RESISTANCE: MethodInfo = MethodInfo {
               Where N ≤ E·A·β·u0: u = N/(E·A·β). Otherwise the sliding length is L_s = (N − E·A·β·u0)/r and \
               u = u0 + β·u0·L_s + r·L_s²/(2·E·A). Gap after a break g = 2u. The breathing length reaches to where \
               99 % of N acts: L_s plus the elastic part. Units as in constant; u0 in m; β in 1/m.",
-    source: "Bar on an elastic-plastic foundation; the bilinear law as in track-bridge interaction analyses, for \
-             example J. Vendel et al. (2022), Comprehensive verification of the behavior of the continuous welded \
-             rail on the bridge, Acta Polytechnica CTU Proceedings",
+    source: "The bilinear law: EN 1991-2, 6.5.4.4; J. Vendel et al. (2022), Comprehensive verification of the \
+             behavior of the continuous welded rail on the bridge, Acta Polytechnica CTU Proceedings 35. The elastic \
+             and the plastic part each: C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. \
+             (7.56) to (7.64). The two are joined here where sliding begins, which the tests prove",
     validity: "Loading in one direction only: the path back after a change of temperature is not followed. Otherwise \
                as in constant.",
 };
@@ -75,7 +77,7 @@ pub const RAIL_AREA: ValidRange = ValidRange {
     si_per_unit: 1e-4,
     min: 20.0,
     max: 120.0,
-    reason: "rails in use",
+    reason: OWN_BOUND,
 };
 /// Accepted thermal expansion of rail steel.
 pub const EXPANSION: ValidRange = ValidRange {
@@ -83,7 +85,7 @@ pub const EXPANSION: ValidRange = ValidRange {
     si_per_unit: 1e-6,
     min: 10.0,
     max: 13.0,
-    reason: "rail steel",
+    reason: OWN_BOUND,
 };
 /// Accepted rail temperature.
 pub const RAIL_TEMPERATURE: ValidRange = ValidRange {
@@ -91,7 +93,7 @@ pub const RAIL_TEMPERATURE: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: -60.0,
     max: 80.0,
-    reason: "climates with railways",
+    reason: OWN_BOUND,
 };
 /// Accepted neutral temperature.
 pub const NEUTRAL_TEMPERATURE: ValidRange = ValidRange {
@@ -99,7 +101,7 @@ pub const NEUTRAL_TEMPERATURE: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: -20.0,
     max: 60.0,
-    reason: "plausible for laid rails",
+    reason: OWN_BOUND,
 };
 /// Accepted longitudinal resistance of one rail.
 pub const RESISTANCE: ValidRange = ValidRange {
@@ -107,7 +109,7 @@ pub const RESISTANCE: ValidRange = ValidRange {
     si_per_unit: 1e3,
     min: 1.0,
     max: 100.0,
-    reason: "tracks in use, for one rail",
+    reason: OWN_BOUND,
 };
 /// Accepted displacement at which the resistance is reached.
 pub const ELASTIC_DISPLACEMENT: ValidRange = ValidRange {
@@ -115,7 +117,7 @@ pub const ELASTIC_DISPLACEMENT: ValidRange = ValidRange {
     si_per_unit: 1e-3,
     min: 0.01,
     max: 10.0,
-    reason: "tracks in use",
+    reason: OWN_BOUND,
 };
 /// Accepted length of the welded rail.
 pub const RAIL_LENGTH: ValidRange = ValidRange {
@@ -123,7 +125,7 @@ pub const RAIL_LENGTH: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 20.0,
     max: 1e6,
-    reason: "welded rails in use",
+    reason: OWN_BOUND,
 };
 /// Accepted length freed for tensioning.
 pub const FREED_LENGTH: ValidRange = ValidRange {
@@ -131,7 +133,7 @@ pub const FREED_LENGTH: ValidRange = ValidRange {
     si_per_unit: 1.0,
     min: 10.0,
     max: 2000.0,
-    reason: "tensioning in use",
+    reason: OWN_BOUND,
 };
 /// Accepted extension.
 pub const EXTENSION: ValidRange = ValidRange {
@@ -139,7 +141,7 @@ pub const EXTENSION: ValidRange = ValidRange {
     si_per_unit: 1e-3,
     min: 0.0,
     max: 2000.0,
-    reason: "tensioning in use",
+    reason: OWN_BOUND,
 };
 
 /// Share of the thermal force at which the breathing length ends in the elastic-plastic model.
