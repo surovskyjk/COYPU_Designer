@@ -1,0 +1,25 @@
+# Checked in CI by cargo-deny: known faults, licences, sources and unwanted crates.
+
+[graph]
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+all-features = true
+
+[advisories]
+# Every advisory fails the check, unmaintained and withdrawn crates too. An exception needs a reason here.
+yanked = "deny"
+ignore = []
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# The program works offline. A crate that brings an HTTP client or TLS is a mistake.
+deny = [{ crate = "reqwest" }, { crate = "hyper" }, { crate = "ureq" }, { crate = "rustls" }, { crate = "openssl" }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
