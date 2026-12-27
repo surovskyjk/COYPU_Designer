@@ -210,6 +210,7 @@ try {
 } catch (error) {
   failed = true;
   console.error(`FAILED: ${error.stack}`);
+  await page?.picture('failed').catch(() => {});
 } finally {
   await page?.close();
   rmSync(folder, { recursive: true, force: true, maxRetries: 10 });

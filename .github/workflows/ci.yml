@@ -125,20 +125,26 @@ jobs:
       - name: Installer (debug build, not published)
         if: runner.os == 'Windows'
         run: npx tauri build --debug --bundles nsis
-      - name: The installer installs, and leaves nothing behind
+      - name: The installer installs and removes the app
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $setup = Get-ChildItem ../target/debug/bundle/nsis/*-setup.exe | Select-Object -First 1
           Start-Process -Wait -FilePath $setup.FullName -ArgumentList '/S'
-          $folder = "$env:LOCALAPPDATA/COYPU Designer"
+          $folder = Join-Path $env:LOCALAPPDATA 'COYPU Designer'
+          $app = Join-Path $folder 'coypu-designer-app.exe'
+          # What Windows starts for a calculation file: the kind of the ending, and the command of the kind.
+          $kind = (Get-Item 'HKCU:\Software\Classes\.coypud').GetValue('')
+          $command = (Get-Item "HKCU:\Software\Classes\$kind\shell\open\command").GetValue('')
           Get-ChildItem $folder | Format-Table Name, Length
-          if (-not (Test-Path "$folder/coypu-designer-app.exe")) { throw 'The app is not installed' }
-          if (-not (Test-Path "$folder/THIRD_PARTY_NOTICES.md")) { throw 'The notices are not installed' }
-          if (-not (Test-Path 'HKCU:/Software/Classes/.coypud')) { throw 'Calculation files do not open with the app' }
-          Start-Process -Wait -FilePath "$folder/uninstall.exe" -ArgumentList '/S', "_?=$folder"
-          if (Test-Path "$folder/coypu-designer-app.exe") { throw 'The app is still there' }
-          if (Test-Path 'HKCU:/Software/Classes/.coypud') { throw 'Calculation files still open with the app' }
+          Write-Output $command
+          if (-not (Test-Path $app)) { throw 'The app is not installed' }
+          if (-not (Test-Path (Join-Path $folder 'THIRD_PARTY_NOTICES.md'))) { throw 'The notices are not installed' }
+          if ($command -ne "`"$app`" `"%1`"") { throw 'Calculation files do not open with the app' }
+          # With "_?=" the uninstaller works in its place, so that the wait is for the work itself. It needs backslashes.
+          Start-Process -Wait -FilePath (Join-Path $folder 'uninstall.exe') -ArgumentList '/S', "_?=$folder"
+          if (Test-Path $app) { throw 'The app is still there' }
+          if (Test-Path "HKCU:\Software\Classes\$kind") { throw 'Calculation files still open with the app' }
       - name: The app with scripted file dialogs
         run: npx tauri build --debug --no-bundle --features scripted-dialogs
       - name: From start to finish in the real window (Linux)
@@ -147,6 +153,10 @@ jobs:
       - name: From start to finish in the real window (Windows)
         if: runner.os == 'Windows'
         run: npm run smoke -- ../pictures
+      - name: Pictures in the log (for one run, to look at Windows)
+        if: always() && runner.os == 'Windows'
+        shell: bash
+        run: for file in ../pictures/*.png; do echo "BEGIN $file"; base64 -w 4000 "$file" || true; echo "END"; done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
