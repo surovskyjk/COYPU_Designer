@@ -82,16 +82,17 @@ class Linux {
   }
 }
 
-/** The Chrome DevTools protocol. */
+const pages = async () => (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+
+/** The Chrome DevTools protocol. The build server tells WebView2 to open the port, see `.github/workflows/ci.yml`. */
 class Windows {
   static async open(app, args, env) {
     const window = new Windows();
     window.answers = new Map();
-    const debugging = { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` };
-    window.app = start(app, args, { ...env, ...debugging }, 'inherit');
+    window.app = start(app, args, env, 'inherit');
     const page = await patiently(async () => {
-      const pages = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-      return pages.find(({ type, url }) => type === 'page' && !url.startsWith('about:'));
+      if (window.app.exitCode !== null) throw new Error(`the app has ended with ${window.app.exitCode}`);
+      return (await pages()).find(({ type, url }) => type === 'page' && !url.startsWith('about:'));
     }, 'the debugging port');
     window.socket = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((done, failed) => {
@@ -159,6 +160,8 @@ class Windows {
     this.socket.close();
     this.app.kill();
     await gone;
+    // The web view ends a moment after its app; until then the port shows the old page.
+    await patiently(() => pages().then(() => false, () => true), 'the web view does not end');
   }
 }
 

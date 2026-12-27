@@ -152,7 +152,14 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1600x1000x24' npm run smoke -- ../pictures
       - name: From start to finish in the real window (Windows)
         if: runner.os == 'Windows'
-        run: npm run smoke -- ../pictures
+        shell: pwsh
+        run: |
+          # The test steers the web view through this port. A program with administrator rights, as here, takes the setting
+          # only from this place.
+          $key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          Set-ItemProperty -Path $key -Name 'coypu-designer-app.exe' -Value '--remote-debugging-port=4460'
+          npm run smoke -- ../pictures
       - name: Pictures in the log (for one run, to look at Windows)
         if: always() && runner.os == 'Windows'
         shell: bash
