@@ -31,13 +31,14 @@ export function command(label: string, name: IconName, onclick: () => void, more
 
 /** The same on every page: the work can be saved wherever the user is. */
 export function fileGroup(frame: Frame): HTMLElement {
-  const renewed = (action: () => Promise<boolean>) => async () => {
-    if (await action()) frame.renew();
+  // Another calculation is shown from its beginning, as after the keys.
+  const begin = (action: () => Promise<boolean>) => async () => {
+    if (await action()) frame.go('calculation');
   };
   return group(
     t('file'),
-    command(t('new'), 'new', () => void renewed(startNew)(), { title: `${t('new')} (Ctrl+N)` }),
-    command(t('open'), 'open', () => void renewed(openFile)(), { title: `${t('open')} (Ctrl+O)` }),
+    command(t('new'), 'new', () => void begin(startNew)(), { title: `${t('new')} (Ctrl+N)` }),
+    command(t('open'), 'open', () => void begin(openFile)(), { title: `${t('open')} (Ctrl+O)` }),
     command(t('save'), 'save', () => void save(false), { title: `${t('save')} (Ctrl+S)` }),
     command(t('saveAs'), 'saveAs', () => void save(true), { title: `${t('saveAs')} (Ctrl+Shift+S)` }),
   );
