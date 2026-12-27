@@ -78,7 +78,9 @@ class Linux {
 
   async close() {
     await this.send('DELETE', this.path).catch(() => {});
+    const gone = new Promise((done) => this.driver.once('exit', done));
     this.driver.kill();
+    await gone;
   }
 }
 

@@ -24,6 +24,8 @@ const env = {
   XDG_CONFIG_HOME: join(folder, 'config'),
   XDG_DATA_HOME: join(folder, 'data'),
   XDG_CACHE_HOME: join(folder, 'cache'),
+  // Its files would be written after the window has closed.
+  MESA_SHADER_CACHE_DISABLE: 'true',
   LANG: 'en_GB.UTF-8',
   LANGUAGE: 'en',
 };
@@ -62,11 +64,11 @@ class Page {
     return this.until(`"${text}"`, found, text, within);
   }
 
-  /** Presses the button with this text or label, as the user would. */
+  /** Presses the button with this name, as the user would. In a small window some show only their icon. */
   async press(name) {
     const find = (name) =>
-      [...document.querySelectorAll('button')].find(
-        (button) => button.innerText.trim() === name || button.getAttribute('aria-label') === name,
+      [...document.querySelectorAll('button')].find((button) =>
+        [button.innerText.trim(), button.ariaLabel, button.title].includes(name),
       ) ?? null;
     if (!(await this.window.click(find, name))) throw new Error(`no button "${name}"`);
   }
@@ -93,6 +95,18 @@ class Page {
 
 const answer = (...lines) => writeFileSync(answers, `${lines.join('\n')}\n`);
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+/** The web view still writes into its cache while it ends. */
+async function remove(folder) {
+  for (let i = 0; i < 50; i += 1) {
+    try {
+      return rmSync(folder, { recursive: true, force: true });
+    } catch {
+      await wait(100);
+    }
+  }
+  console.log(`left behind: ${folder}`);
+}
 
 let page = null;
 
@@ -213,6 +227,6 @@ try {
   await page?.picture('failed').catch(() => {});
 } finally {
   await page?.close();
-  rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
+  await remove(folder);
 }
 process.exit(failed ? 1 : 0);
