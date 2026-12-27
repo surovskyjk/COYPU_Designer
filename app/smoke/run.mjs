@@ -1,22 +1,32 @@
 // Runs the real app from start to finish: its window, its page, its commands and its files. Only the file dialogs are
-// answered by this script, which the feature "scripted-dialogs" makes possible. Linux only: WebKitWebDriver steers the
-// web view that the app uses there.
+// answered by this script, which the feature "scripted-dialogs" makes possible.
 //
 //   npx tauri build --debug --no-bundle --features scripted-dialogs
 //   xvfb-run -a npm run smoke -- [folder for pictures]
-import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { open } from './window.mjs';
+
+const windows = process.platform === 'win32';
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const app = join(root, 'target', 'debug', 'coypu-designer-app');
+const app = join(root, 'target', 'debug', `coypu-designer-app${windows ? '.exe' : ''}`);
 const pictures = process.argv[2];
 const folder = mkdtempSync(join(tmpdir(), 'coypu-designer-smoke-'));
 const answers = join(folder, 'answers');
 const calculation = join(folder, 'line.coypud');
-const PORT = 4460;
+// The settings of whoever runs this stay as they are.
+const env = {
+  ...process.env,
+  COYPU_DESIGNER_ANSWERS: answers,
+  XDG_CONFIG_HOME: join(folder, 'config'),
+  XDG_DATA_HOME: join(folder, 'data'),
+  XDG_CACHE_HOME: join(folder, 'cache'),
+  LANG: 'en_GB.UTF-8',
+  LANGUAGE: 'en',
+};
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -25,59 +35,16 @@ function check(condition, message) {
   console.log(`ok  ${message}`);
 }
 
-const driver = spawn('WebKitWebDriver', [`--port=${PORT}`, '--host=127.0.0.1'], {
-  stdio: ['ignore', 'inherit', 'inherit'],
-  env: {
-    ...process.env,
-    TAURI_AUTOMATION: 'true',
-    TAURI_WEBVIEW_AUTOMATION: 'true',
-    COYPU_DESIGNER_ANSWERS: answers,
-    // The settings of whoever runs this stay as they are.
-    XDG_CONFIG_HOME: join(folder, 'config'),
-    XDG_DATA_HOME: join(folder, 'data'),
-    XDG_CACHE_HOME: join(folder, 'cache'),
-    LANG: 'en_GB.UTF-8',
-    LANGUAGE: 'en',
-  },
-});
-
-async function send(method, path, body) {
-  const response = await fetch(`http://127.0.0.1:${PORT}${path}`, {
-    method,
-    ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-  });
-  const { value } = await response.json();
-  if (!response.ok) throw new Error(`${value.error}: ${value.message}`);
-  return value;
-}
-
-/** The driver needs a moment to listen. */
-async function listening() {
-  for (let i = 0; i < 50; i += 1) {
-    try {
-      if ((await send('GET', '/status')).ready) return;
-    } catch {
-      await wait(100);
-    }
-  }
-  throw new Error('WebKitWebDriver does not answer');
-}
-
 class Page {
-  constructor(session) {
-    this.path = `/session/${session}`;
-  }
-
   static async open(args) {
-    const options = { 'webkitgtk:browserOptions': { binary: app, args } };
-    const { sessionId } = await send('POST', '/session', { capabilities: { alwaysMatch: options } });
-    const page = new Page(sessionId);
+    const page = new Page();
+    page.window = await open(app, args, env);
     await page.until('the page is there', () => document.querySelector('.view') !== null);
     return page;
   }
 
   run(script, ...args) {
-    return send('POST', `${this.path}/execute/sync`, { script: `return (${script}).apply(null, arguments)`, args });
+    return this.window.run(script, ...args);
   }
 
   async until(message, script, ...args) {
@@ -98,46 +65,43 @@ class Page {
   /** Presses the button with this text or label, as the user would. */
   async press(name) {
     const find = (name) =>
-      [...document.querySelectorAll('button')].find((button) => button.innerText.trim() === name || button.getAttribute('aria-label') === name);
-    const element = await this.run(find, name);
-    if (!element) throw new Error(`no button "${name}"`);
-    await send('POST', `${this.path}/element/${Object.values(element)[0]}/click`, {});
+      [...document.querySelectorAll('button')].find(
+        (button) => button.innerText.trim() === name || button.getAttribute('aria-label') === name,
+      ) ?? null;
+    if (!(await this.window.click(find, name))) throw new Error(`no button "${name}"`);
   }
 
   /** Types into the field with this label. */
   async type(label, text) {
     const find = (label) => {
       const found = [...document.querySelectorAll('label')].find((element) => element.innerText.trim() === label);
-      return found && document.getElementById(found.htmlFor);
+      return found ? document.getElementById(found.htmlFor) : null;
     };
-    const element = await this.run(find, label);
-    if (!element) throw new Error(`no field "${label}"`);
-    const path = `${this.path}/element/${Object.values(element)[0]}`;
-    await send('POST', `${path}/clear`, {});
-    await send('POST', `${path}/value`, { text });
+    if (!(await this.window.write(find, label, text))) throw new Error(`no field "${label}"`);
   }
 
   async picture(name) {
     if (!pictures) return;
     mkdirSync(pictures, { recursive: true });
-    writeFileSync(join(pictures, `${name}.png`), Buffer.from(await send('GET', `${this.path}/screenshot`), 'base64'));
+    writeFileSync(join(pictures, `${name}.png`), await this.window.picture());
   }
 
   close() {
-    return send('DELETE', this.path);
+    return this.window.close();
   }
 }
 
 const answer = (...lines) => writeFileSync(answers, `${lines.join('\n')}\n`);
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
+let page = null;
+
 async function main() {
-  await listening();
   copyFileSync(join(root, 'examples', 'track-section.coypud'), calculation);
   const { id } = read(calculation);
 
   // The program starts with a calculation, as when a user opens it from a folder.
-  let page = await Page.open([calculation]);
+  page = await Page.open([calculation]);
   await page.sees('line.coypud');
   await page.sees('106.4 MPa', '.result.active');
   const formulas = await page.run(() => ({
@@ -218,10 +182,13 @@ async function main() {
   page = await Page.open([]);
   await page.sees('Posouzení');
   await page.sees('Zatím není v souboru');
-  await page.close();
   check(!existsSync(join(folder, 'calculation.coypud')), 'nothing was written without a place');
 }
 
+if (windows && !process.env.CI) {
+  console.error('On Windows this test would change the settings of the app on this computer. It is for the build server.');
+  process.exit(1);
+}
 let failed = false;
 try {
   await main();
@@ -230,7 +197,7 @@ try {
   failed = true;
   console.error(`FAILED: ${error.stack}`);
 } finally {
-  driver.kill();
-  rmSync(folder, { recursive: true, force: true });
+  await page?.close();
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
 }
 process.exit(failed ? 1 : 0);
