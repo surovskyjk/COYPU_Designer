@@ -17,7 +17,7 @@ Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má p
 
 - Výpočet má libovolný počet **položek**, například „Kolej 1, širá trať“ a „Výhybka“. Každá položka může mít vrstvy spodku, kolejnici s pražci a
   kolejovým ložem, bezstykovou kolej a mezní hodnoty.
-- Desetinnou značkou může být čárka i tečka. Tisíce neoddělujte.
+- Desetinnou značkou může být čárka i tečka. Tisíce neoddělujte: číslo jako 1.234, které by mohlo znamenat tisíce, program odmítne.
 - Změna jednotky nemění číslo, které jste zadali.
 - **Mezní hodnoty** zadáváte vy podle norem a požadavků projektu. Program žádné neobsahuje. K mezi napište její zdroj, objeví se v každém dokumentu.
 - Hodnotu mimo rozsah metody program odmítne a uvede rozsah i důvod. Klepnutím na hlášení se dostanete k poli.
@@ -54,7 +54,8 @@ Soubor LaTeX lze bez úprav přeložit pomocí pdfLaTeX, XeLaTeX nebo LuaLaTeX.
 ## Soubory
 
 Výpočet se ukládá jako soubor `.coypud`. Obsahuje, co jste zadali, bez výsledků a bez názvů složek. Může být nedokončený. Má trvalé id, podle kterého ho COYPU
-Builder znovu najde; **Uložit jako** do jiného souboru vytvoří samostatný výpočet s vlastním id.
+Builder znovu najde; **Uložit jako** do jiného souboru vytvoří samostatný výpočet s vlastním id. Použijte to
+pro variantu a soubor nekopírujte ve složce: oba soubory by měly stejné id.
 
 Aplikace otevře také vstupní dokument z programu COYPU Builder (`.input.designer.json`). Jeho prvky se stanou položkami a ponechají si id z Builderu. Položky, které
 přidáte sami, se do Builderu nevracejí.

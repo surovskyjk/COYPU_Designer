@@ -124,7 +124,21 @@ async function main() {
   await page.until('another stress', () => !document.querySelector('.result.active')?.innerText.includes('106.4 MPa'));
   await page.type('Second moment of area', '3038x');
   await page.sees('“3038x” is not a number.');
+  await page.type('Second moment of area', '3,038');
+  await page.sees('“3,038” can be read in two ways. Write 3038 or 3.038.');
   await page.type('Second moment of area', '3038.3');
+
+  // The web view must not load the page anew and drop the work.
+  const kept = await page.run(() => {
+    const always = { bubbles: true, cancelable: true };
+    const events = [
+      new KeyboardEvent('keydown', { ...always, key: 'F5' }),
+      new KeyboardEvent('keydown', { ...always, key: 'r', ctrlKey: true }),
+      new MouseEvent('contextmenu', always),
+    ];
+    return events.every((event) => !document.body.dispatchEvent(event));
+  });
+  check(kept, 'the page cannot be loaded anew');
 
   // Saving keeps the id; a copy gets its own.
   await page.press('Save');

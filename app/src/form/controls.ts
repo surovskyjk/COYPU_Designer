@@ -80,15 +80,22 @@ export function numberInput(
 }
 
 export function typed(text: string): Typed {
-  const parsed = parseNumber(text);
+  const parsed = parseNumber(text, decimalMark());
   if ('value' in parsed) return parsed;
   return parsed.problem === 'empty' ? { empty: true } : { text, problem: problemOf(text) };
 }
 
 /** Why a text is not a number. */
 export function problemOf(text: string): string {
-  const parsed = parseNumber(text);
-  return 'problem' in parsed && parsed.problem === 'both' ? t('bothSeparators') : t('notANumber', text.trim());
+  const parsed = parseNumber(text, decimalMark());
+  const problem = 'problem' in parsed ? parsed.problem : 'two_ways';
+  if (problem === 'both') return t('bothSeparators');
+  // A text that was refused in one language and is a number in the other one still has to be looked at.
+  if (problem === 'two_ways') {
+    const plain = text.trim();
+    return t('twoWays', plain, plain.replace(/[.,]/, ''), plain.replace(/[.,]/, decimalMark()));
+  }
+  return t('notANumber', text.trim());
 }
 
 /** A number with the choice of its unit. */

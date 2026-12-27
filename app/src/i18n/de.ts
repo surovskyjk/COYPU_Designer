@@ -73,6 +73,7 @@ export const de: Texts = {
   optional: 'optional',
   notANumber: '„{}“ ist keine Zahl.',
   bothSeparators: 'Verwenden Sie für die Dezimalstellen ein Komma oder einen Punkt, nicht beides.',
+  twoWays: '„{}“ lässt sich auf zwei Arten lesen. Schreiben Sie {} oder {}.',
   unitOf: 'Einheit: {}',
   moveUp: 'Nach oben',
   moveDown: 'Nach unten',

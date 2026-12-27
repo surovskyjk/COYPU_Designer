@@ -84,7 +84,7 @@ export async function save(elsewhere: boolean): Promise<boolean> {
     isSaved(saved, before.edits);
     const name = saved.file_name ?? '';
     const copy = before.id !== saved.calculation.id;
-    const left = before.texts.map((text) => `“${text}”`).join(', ');
+    const left = before.texts.join('; ');
     toast(t(copy ? 'savedCopy' : 'saved', name) + (left ? `\n${t('badNumbersSaved', left)}` : ''));
     return true;
   }, false);
@@ -100,6 +100,8 @@ export async function exportAs(kind: ExportKind): Promise<void> {
 }
 
 export async function closeWindow(): Promise<void> {
+  // A question is open already: its answer comes first.
+  if (document.querySelector('dialog[open]')) return;
   if (!(await mayLeave())) return;
   await api.closeWindow().catch(tell);
 }

@@ -77,6 +77,7 @@ export const en = {
   optional: 'optional',
   notANumber: '“{}” is not a number.',
   bothSeparators: 'Use a comma or a point for the decimals, not both.',
+  twoWays: '“{}” can be read in two ways. Write {} or {}.',
   unitOf: 'Unit: {}',
   moveUp: 'Move up',
   moveDown: 'Move down',

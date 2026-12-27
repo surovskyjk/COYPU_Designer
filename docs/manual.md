@@ -17,7 +17,7 @@ To begin with an empty form, choose **New** and then what to calculate. The form
 
 - One calculation has any number of **items**, for example "Track 1, open line" and "Turnout". Each item can have substructure layers, a rail with
   sleepers and ballast, a welded rail, and limits.
-- A comma and a point are both a decimal mark. Do not separate thousands.
+- A comma and a point are both a decimal mark. Do not separate thousands: a number such as 1,234, which could be meant as thousands, is refused.
 - A new unit does not change the number that you typed.
 - **Limits** are yours: take them from the standards and requirements of your project. The program contains none. Write the source beside the limit, and it
   appears in every document.
@@ -55,7 +55,8 @@ The LaTeX file compiles as it is with pdfLaTeX, XeLaTeX or LuaLaTeX.
 ## Files
 
 A calculation is saved as a `.coypud` file. It holds what you entered, no results and no folder names. It can be unfinished. It has a permanent id, by which COYPU
-Builder can find it again; **Save as** into another file makes a separate calculation with an id of its own.
+Builder can find it again; **Save as** into another file makes a separate calculation with an id of its own. Do this for a
+variant, and do not copy the file in its folder: both files would then have one id.
 
 The app also opens an input document from COYPU Builder (`.input.designer.json`). Its elements become items and keep Builder's ids. Items that you
 add yourself do not go back to Builder.

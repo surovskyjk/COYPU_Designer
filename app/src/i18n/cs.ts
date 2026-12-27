@@ -73,6 +73,7 @@ export const cs: Texts = {
   optional: 'nepovinné',
   notANumber: '„{}“ není číslo.',
   bothSeparators: 'Pro desetinná místa použijte čárku, nebo tečku, ne obojí.',
+  twoWays: '„{}“ lze číst dvojím způsobem. Napište {}, nebo {}.',
   unitOf: 'Jednotka: {}',
   moveUp: 'Posunout nahoru',
   moveDown: 'Posunout dolů',

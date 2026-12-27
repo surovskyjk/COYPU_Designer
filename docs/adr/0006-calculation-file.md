@@ -28,6 +28,10 @@ needs a file that can be unfinished, and Builder needs something lasting that a 
 
 `calculation` is a new member of version 1 of the result. That is allowed until the first release.
 
+## Consequence
+
+A file that is copied outside the app keeps its id. The app cannot see that; the manual tells the user to choose "Save as".
+
 ## Alternatives rejected
 
 - **The input document as the file.** Its ids are Builder's, and a calculation that starts in Designer has none.

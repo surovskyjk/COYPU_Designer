@@ -125,6 +125,15 @@ function shortcut(event: KeyboardEvent): void {
   }
 }
 
+/** The web view can load the page anew, by a key and by its menu. That would drop the user's work, so both are off. */
+function stay(event: KeyboardEvent | MouseEvent): void {
+  const reload =
+    event instanceof KeyboardEvent
+      ? event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')
+      : !(event.target as Element).closest('input') && !getSelection()?.toString();
+  if (reload) event.preventDefault();
+}
+
 async function start(): Promise<void> {
   const { version, settings, opened, failure } = await api.start();
   setLanguage(settings.language ?? systemLanguage(navigator.languages));
@@ -141,6 +150,8 @@ async function start(): Promise<void> {
     () => view?.head?.(),
   );
   document.addEventListener('keydown', shortcut);
+  document.addEventListener('keydown', stay);
+  document.addEventListener('contextmenu', stay);
   await api.onCloseRequested(() => void closeWindow());
   showShell();
   void calculate();
