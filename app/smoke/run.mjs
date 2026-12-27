@@ -208,7 +208,7 @@ async function main() {
   await page.picture('czech');
   await page.close();
   page = await Page.open([]);
-  await page.sees('Posouzení');
+  await page.sees('Metody zvolte sami');
   await page.sees('Zatím není v souboru');
   check(!existsSync(join(folder, 'calculation.coypud')), 'nothing was written without a place');
 }

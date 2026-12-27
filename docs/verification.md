@@ -102,7 +102,7 @@ They show that the installed program calculates as intended. They do not replace
   methods above use it too, but in other formulas.
 - **What is found by numbers has no formula to work out again:** the place of a greatest value, and the integral of `layered_elastic`. The steps say so. Their proof
   is the comparison with the second methods above.
-- **How a formula looks** on the screen was checked by eye, not by a test. So were the printed pages.
+- **How a formula looks** on the screen was checked by eye on Windows and Linux, not by a test. So were the printed pages, on Linux only.
 - **The file dialogs of the system and the question before closing** are answered by the tests, not opened.
 - **No comparison with measurements on a real track, and none with another program.** The proofs show that the formulas are calculated correctly, not that
   a formula fits a given track.
