@@ -1,0 +1,15 @@
+[package]
+name = "coypu-designer-core"
+description = "Pure calculations for railway track and substructure: no file access, no network, no unsafe code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm.workspace = true
+
+[lints]
+workspace = true
