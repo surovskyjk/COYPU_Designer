@@ -64,7 +64,7 @@ The support is evenly spread. Finite elements with a separate spring under each 
 ## The program
 
 - The committed results of the examples come out identical to the last digit on Windows and Linux (CI).
-- A file is written whole or not at all, and an output never replaces the input or the other output.
+- A result or report is never left cut off under its name; a program that is killed can leave an empty file. An output never replaces the input or the other output.
 - The program and the JSON Schema refuse the same malformed documents, and every example and result matches its schema.
 - The fingerprints agree with a second implementation in another language.
 

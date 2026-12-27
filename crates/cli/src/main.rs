@@ -300,7 +300,8 @@ fn print(text: &str) -> Result<(), Stop> {
         .map_err(|error| Stop(vec![format!("standard output: {error}")]))
 }
 
-/// Writes a whole file or none: a file beside the target gets the text and takes the target's name at the end.
+/// Never leaves a cut-off file under the target's name: a file beside it gets the text and takes the name at the end.
+/// A program that is killed in between can leave an empty file.
 fn write(path: &Path, text: &str, overwrite: bool) -> Result<(), Stop> {
     if is_standard(path) {
         return print(text);

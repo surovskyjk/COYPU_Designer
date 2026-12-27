@@ -279,8 +279,9 @@ pub fn one_line(text: &str) -> String {
         .collect()
 }
 
-/// Text of the user as plain text: one line, nothing that Markdown or HTML could take for markup, and no address that
-/// GitHub would turn into a link.
+/// Text of the user as plain text: one line, nothing that Markdown or HTML could take for markup, and no web
+/// address that GitHub would turn into a link. E-mail addresses still become links there: nothing but an invisible
+/// character in the text would stop it.
 fn escape(text: &str) -> String {
     let text = one_line(text);
     let mut out = String::with_capacity(text.len());

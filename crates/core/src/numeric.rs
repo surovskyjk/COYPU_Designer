@@ -59,8 +59,11 @@ pub(crate) fn greatest(f: &impl Fn(f64) -> f64, kinks: &[f64], scale: f64) -> Op
         at: first,
         value: f(first),
     };
+    // The search for a peak ends some 1e-9 beside it, where rounding can make the last bits greater than at the peak
+    // itself. Only a real gain moves the place.
+    const GAIN: f64 = 1e-12;
     let mut offer = |at: f64, value: f64| {
-        if value > best.value {
+        if value - best.value > GAIN * best.value.abs() {
             best = Extreme { at, value };
         }
     };
@@ -68,11 +71,6 @@ pub(crate) fn greatest(f: &impl Fn(f64) -> f64, kinks: &[f64], scale: f64) -> Op
         let steps = libm::ceil((to - from) / scale * STEPS_PER_SCALE).max(4.0);
         let step = (to - from) / steps;
         let place = |i: f64| if i >= steps { to } else { from + i * step };
-        // A peak close to a kink has no lower sample between itself and the kink, so the loop below cannot bracket it.
-        for end in [0.0, steps - 1.0] {
-            let peak = golden_section(f, place(end), place(end + 1.0));
-            offer(peak.at, peak.value);
-        }
         let (mut before, mut here) = (f(place(0.0)), f(place(1.0)));
         offer(place(0.0), before);
         let mut i = 1.0;
@@ -87,6 +85,11 @@ pub(crate) fn greatest(f: &impl Fn(f64) -> f64, kinks: &[f64], scale: f64) -> Op
             i += 1.0;
         }
         offer(to, here);
+        // A peak close to a kink has no lower sample between itself and the kink, so the loop above cannot bracket it.
+        for end in [0.0, steps - 1.0] {
+            let peak = golden_section(f, place(end), place(end + 1.0));
+            offer(peak.at, peak.value);
+        }
     }
     Some(best)
 }
@@ -140,6 +143,17 @@ mod tests {
         let peak = greatest(&f, &[0.0, 5.0], 1.0).unwrap();
         assert!((peak.at - 3.299).abs() < 2e-3);
         assert!(peak.value >= f(3.299) && peak.value >= f(3.3));
+    }
+
+    #[test]
+    fn a_peak_at_a_kink_is_given_exactly_there() {
+        for at in [0.0, 1.0, 10.0, -7.3] {
+            let f = |x: f64| {
+                let xi = (x - at).abs() / 0.7;
+                libm::exp(-xi) * (libm::cos(xi) + libm::sin(xi))
+            };
+            assert_eq!(greatest(&f, &[at], 0.7), Some(Extreme { at, value: 1.0 }));
+        }
     }
 
     #[test]
