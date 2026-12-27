@@ -27,6 +27,9 @@
     "sources": {
       "$ref": "#/$defs/sources"
     },
+    "calculation": {
+      "$ref": "#/$defs/calculation_reference"
+    },
     "notice": {
       "type": "string"
     },
@@ -394,6 +397,39 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "calculation_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "The calculation file that the result was made with, so that another program can link to it",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "The permanent id of the calculation; an opaque text for a reader"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "file_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^/\\\\:\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "description": "The file's name, without a folder; left out for a calculation that was not saved"
+        },
+        "file_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the file's bytes; left out for a calculation that was not saved or was changed since"
         }
       }
     }

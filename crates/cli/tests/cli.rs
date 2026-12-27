@@ -221,12 +221,69 @@ fn the_version_tells_other_programs_what_can_be_exchanged() {
     let expected = serde_json::json!({
         "name": "coypu-designer",
         "version": version,
-        "reads": ["coypu-designer-input/1", "coypu-designer-result/1"],
+        "reads": ["coypu-designer-input/1", "coypu-designer-result/1", "coypu-designer-calculation/1"],
         "writes": ["coypu-designer-result/1"],
     });
     assert_eq!(answer, expected);
 
     for refused in [&["--json"][..], &[], &["--version", "methods"]] {
         assert_eq!(code(&run(refused)), 2, "{refused:?}");
+    }
+}
+
+// ------------------------------------------------------------------------------- formulas and known results
+
+/// The sheet of an input document and of a calculation file, in the form that was asked for.
+#[test]
+fn a_sheet_shows_the_formulas() {
+    let folder = folder("sheet");
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_owned();
+    let (latex, markdown) = (path("sheet.tex"), path("sheet.md"));
+    let file = example("track-section.coypud");
+    let output = run(&["sheet", &file, "--latex", &latex, "--markdown", &markdown]);
+    assert_eq!(code(&output), 0, "{}", error(&output));
+    for (written, committed) in [
+        (&latex, "track-section.sheet.tex"),
+        (&markdown, "track-section.sheet.md"),
+    ] {
+        let same = fs::read(written).unwrap() == fs::read(example(committed)).unwrap();
+        assert!(same, "{written} differs from {committed}");
+    }
+    assert_eq!(
+        code(&run(&["sheet", &file, "--latex", &latex])),
+        2,
+        "nothing is replaced unasked"
+    );
+
+    let output = run(&["sheet", &example("track-section.input.json"), "--language", "cs"]);
+    assert_eq!(code(&output), 0, "{}", error(&output));
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.starts_with("# Výpočetní list") && text.contains("$$"));
+}
+
+/// An unfinished calculation is refused with the names of the missing fields.
+#[test]
+fn an_unfinished_calculation_has_no_sheet() {
+    let folder = folder("unfinished");
+    let path = folder.join("unfinished.coypud").to_str().unwrap().to_owned();
+    let text = fs::read_to_string(example("track-section.coypud")).unwrap();
+    let mut file: serde_json::Value = serde_json::from_str(&text).unwrap();
+    file["items"][0]["track"]
+        .as_object_mut()
+        .unwrap()
+        .remove("wheels");
+    fs::write(&path, file.to_string()).unwrap();
+    let output = run(&["sheet", &path]);
+    assert_eq!(code(&output), 2);
+    assert_eq!(error(&output), "error: items[0].track.wheels: missing\n");
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
+fn the_examples_come_out() {
+    for language in ["en", "cs", "de"] {
+        let output = run(&["examples", "--language", language]);
+        assert_eq!(code(&output), 0);
+        assert!(String::from_utf8(output.stdout).unwrap().contains("28"));
     }
 }

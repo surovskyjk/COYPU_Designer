@@ -7,6 +7,7 @@ use coypu_designer_core::units::{
     Angle, Area, BeddingModulus, Force, Length, LineForce, Pressure, SecondMoment, SectionModulus, Speed,
     Stiffness, Temperature, ThermalExpansion, TrackModulus,
 };
+use coypu_designer_sheet::language::Language;
 use serde::de::{Deserializer, Error as _};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -15,11 +16,11 @@ use crate::measure::{Measure, RawMeasure};
 use crate::{fingerprint, FORMAT_VERSION, INPUT_FORMAT};
 
 /// Greatest number of elements in a document.
-const MAX_ELEMENTS: usize = 10_000;
+pub(crate) const MAX_ELEMENTS: usize = 10_000;
 /// Greatest number of limits of an element.
-const MAX_LIMITS: usize = 200;
+pub(crate) const MAX_LIMITS: usize = 200;
 /// Greatest length of a name or a source, as in Builder's definitions.
-const MAX_NAME: usize = 200;
+pub(crate) const MAX_NAME: usize = 200;
 /// Greatest number of source files.
 const MAX_SOURCES: usize = 200;
 /// Greatest length of a note.
@@ -28,7 +29,7 @@ const MAX_NOTE: usize = 500;
 const MAX_STATION: f64 = 1e7;
 
 /// One reason why a document is refused, with the path of the field.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Refusal {
     /// For example `elements[0].substructure.subgrade_modulus`; empty for the document as a whole.
     pub path: String,
@@ -130,15 +131,22 @@ pub struct Alignment {
 
 /// One element of the design with what is to be calculated for it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(from = "FlatElement")]
 pub struct Element {
     /// Builder's permanent id.
     pub id: EntityId,
     /// A name, for the reader only.
-    #[serde(default)]
     pub name: Option<String>,
     /// Where the element lies.
     pub alignment: Alignment,
+    /// What is calculated, and the limits.
+    pub work: Work,
+}
+
+/// The calculations of one part of the design with the user's limits.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Work {
     /// The layers under the track.
     #[serde(default)]
     pub(crate) substructure: Option<SubstructureInput>,
@@ -151,6 +159,40 @@ pub struct Element {
     /// The user's limits.
     #[serde(default)]
     pub limits: Vec<Limit>,
+}
+
+/// An element as the document writes it: everything beside each other.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FlatElement {
+    id: EntityId,
+    #[serde(default)]
+    name: Option<String>,
+    alignment: Alignment,
+    #[serde(default)]
+    substructure: Option<SubstructureInput>,
+    #[serde(default)]
+    track: Option<TrackInput>,
+    #[serde(default)]
+    welded_rail: Option<WeldedRailInput>,
+    #[serde(default)]
+    limits: Vec<Limit>,
+}
+
+impl From<FlatElement> for Element {
+    fn from(flat: FlatElement) -> Self {
+        Self {
+            id: flat.id,
+            name: flat.name,
+            alignment: flat.alignment,
+            work: Work {
+                substructure: flat.substructure,
+                track: flat.track,
+                welded_rail: flat.welded_rail,
+                limits: flat.limits,
+            },
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -359,7 +401,7 @@ pub struct Input {
 /// The reasons why the document is refused. Unknown fields, `null` and duplicate fields are refused, so that a
 /// misspelt field never goes unnoticed.
 pub fn read_input(text: &str) -> Result<Input, Vec<Refusal>> {
-    let (value, document) = read::<InputDocument>(text, INPUT_FORMAT)?;
+    let (value, document) = read::<InputDocument>(text, INPUT_FORMAT, Language::English)?;
     let refusals = check(&document);
     if !refusals.is_empty() {
         return Err(refusals);
@@ -373,53 +415,80 @@ pub fn read_input(text: &str) -> Result<Input, Vec<Refusal>> {
     })
 }
 
+/// The `format` that a text names, so that a reader can tell the documents apart.
+#[must_use]
+pub fn format_of(text: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Named {
+        format: String,
+    }
+    let named = serde_json::from_str::<Named>(text.trim_start_matches('\u{feff}'));
+    named.ok().map(|named| named.format)
+}
+
 /// Parses a document of the given format: first its kind and version, then all of it.
 pub(crate) fn read<T: serde::de::DeserializeOwned>(
     text: &str,
     format: &str,
+    language: Language,
 ) -> Result<(Value, T), Vec<Refusal>> {
     // A byte order mark is legal in a file from Windows tools and means nothing.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let one = |path: &str, message: String| Vec::from([Refusal::new(path, message)]);
-    let value: Value =
-        serde_json::from_str(text).map_err(|e| one("", format!("this is not valid JSON: {e}")))?;
+    let value: Value = serde_json::from_str(text)
+        .map_err(|e| one("", language.fill("this is not valid JSON: {}", &[&e.to_string()])))?;
     match value.get("format").and_then(Value::as_str) {
         Some(found) if found == format => {}
         Some(found) => {
             return Err(one(
                 "format",
-                format!("\"{found}\" given where \"{format}\" is expected"),
+                language.fill("\"{}\" given where \"{}\" is expected", &[found, format]),
             ))
         }
         None => {
             return Err(one(
                 "format",
-                format!("missing; a document of this kind begins with \"{format}\""),
+                language.fill("missing; a document of this kind has \"{}\" here", &[format]),
             ))
         }
     }
     match value.get("version").map(|version| (version, version.as_u64())) {
         Some((_, Some(FORMAT_VERSION))) => {}
         Some((found, _)) => {
-            let message = format!("this program reads version {FORMAT_VERSION}, the document has {found}");
+            let versions = [&*FORMAT_VERSION.to_string(), &*found.to_string()];
+            let message = language.fill("this program reads version {}, the document has {}", &versions);
             return Err(one("version", message));
         }
-        None => return Err(one("version", "missing".to_owned())),
+        None => return Err(one("version", language.text("missing").to_owned())),
     }
     if let Some(path) = null_in(&value, String::new()) {
-        return Err(one(&path, "null is not accepted; leave the field out".to_owned()));
+        return Err(one(
+            &path,
+            language
+                .text("null is not accepted; leave the field out")
+                .to_owned(),
+        ));
     }
     // Parsed from the text again, because a `Value` has already lost duplicate fields.
-    let mut deserializer = serde_json::Deserializer::from_str(text);
-    let document = serde_path_to_error::deserialize(&mut deserializer).map_err(|error| {
-        let path = error.path().to_string();
-        let path = if path == "." { String::new() } else { path };
-        one(&path, error.into_inner().to_string())
-    })?;
+    let document = strictly(&mut serde_json::Deserializer::from_str(text))?;
     Ok((value, document))
 }
 
-fn null_in(value: &Value, path: String) -> Option<String> {
+/// Parses and names the field where it fails.
+pub(crate) fn strictly<'de, T, D>(deserializer: D) -> Result<T, Vec<Refusal>>
+where
+    T: Deserialize<'de>,
+    D: Deserializer<'de>,
+    D::Error: fmt::Display,
+{
+    serde_path_to_error::deserialize(deserializer).map_err(|error| {
+        let path = error.path().to_string();
+        let path = if path == "." { "" } else { path.as_str() };
+        Vec::from([Refusal::new(path, error.inner().to_string())])
+    })
+}
+
+pub(crate) fn null_in(value: &Value, path: String) -> Option<String> {
     match value {
         Value::Null => Some(path),
         Value::Array(items) => items
@@ -441,14 +510,11 @@ fn null_in(value: &Value, path: String) -> Option<String> {
 }
 
 fn check(document: &InputDocument) -> Vec<Refusal> {
+    let english = Language::English;
     let mut refusals = Vec::new();
-    check_text(
-        "project.name",
-        document.project.name.as_deref(),
-        MAX_NAME,
-        &mut refusals,
-    );
-    check_sources(&document.sources, &mut refusals);
+    let project = document.project.name.as_deref();
+    check_text("project.name", project, MAX_NAME, english, &mut refusals);
+    check_sources(&document.sources, english, &mut refusals);
     if document.elements.is_empty() || document.elements.len() > MAX_ELEMENTS {
         let message = format!(
             "{} elements given; 1 to {MAX_ELEMENTS} are accepted",
@@ -459,114 +525,153 @@ fn check(document: &InputDocument) -> Vec<Refusal> {
     let mut places = HashSet::new();
     for (i, element) in document.elements.iter().enumerate() {
         let path = format!("elements[{i}]");
-        let alignment = &element.alignment;
-        let (start, end) = (alignment.station_start_m, alignment.station_end_m);
-        if !(start.abs() <= MAX_STATION && end.abs() <= MAX_STATION && start < end) {
-            let message = format!(
-                "the stations {start} m to {end} m are refused: the first must be below the last, and both within \
-                 ±{MAX_STATION} m"
-            );
-            refusals.push(Refusal::new(format!("{path}.alignment"), message));
-        }
-        // Zero has two signs in f64 and one meaning.
-        let place = (
-            element.id.clone(),
-            alignment.id.clone(),
-            (start + 0.0).to_bits(),
-            (end + 0.0).to_bits(),
+        check_alignment(
+            &element.alignment,
+            &format!("{path}.alignment"),
+            english,
+            &mut refusals,
         );
-        if !places.insert(place) {
+        if !places.insert(place_of(&element.id, &element.alignment)) {
             let message = "an earlier element has the same id and the same station range";
             refusals.push(Refusal::new(path.clone(), message));
         }
-        check_element(element, &path, &mut refusals);
+        check_text(
+            &format!("{path}.name"),
+            element.name.as_deref(),
+            MAX_NAME,
+            english,
+            &mut refusals,
+        );
+        check_work(&element.work, &path, english, &mut refusals);
     }
     refusals
 }
 
-fn check_sources(sources: &[Source], refusals: &mut Vec<Refusal>) {
-    if sources.len() > MAX_SOURCES {
-        let message = format!("{} files given; up to {MAX_SOURCES} are accepted", sources.len());
-        refusals.push(Refusal::new("sources", message));
-    }
-    for (i, Source { name, sha256 }) in sources.iter().enumerate() {
-        // A folder can hold the name of a person, and a result travels further than the file.
-        if name.is_empty() || name.contains(|c: char| matches!(c, '/' | '\\' | ':') || c.is_control()) {
-            let message = "the name of a file without its folder is expected";
-            refusals.push(Refusal::new(format!("sources[{i}].name"), message));
-        }
-        check_text(&format!("sources[{i}].name"), Some(name), MAX_NAME, refusals);
-        if !is_hexadecimal(sha256, 64) {
-            let message = "a SHA-256 is 64 lowercase hexadecimal characters";
-            refusals.push(Refusal::new(format!("sources[{i}].sha256"), message));
-        }
-    }
+/// What tells two elements apart: the same id may stand on another range.
+pub(crate) fn place_of(id: &EntityId, alignment: &Alignment) -> (EntityId, EntityId, u64, u64) {
+    // Zero has two signs in f64 and one meaning.
+    let station = |metres: f64| (metres + 0.0).to_bits();
+    (
+        id.clone(),
+        alignment.id.clone(),
+        station(alignment.station_start_m),
+        station(alignment.station_end_m),
+    )
 }
 
-fn check_element(element: &Element, path: &str, refusals: &mut Vec<Refusal>) {
-    check_text(
-        &format!("{path}.name"),
-        element.name.as_deref(),
-        MAX_NAME,
-        refusals,
-    );
-    if element.substructure.is_none() && element.track.is_none() && element.welded_rail.is_none() {
-        let message = "nothing to calculate: give substructure, track or welded_rail";
-        refusals.push(Refusal::new(path, message));
-    }
-    if let Some(substructure) = &element.substructure {
-        let mut keys = HashSet::new();
-        for (i, layer) in substructure.layers_from_bottom.iter().enumerate() {
-            let path = format!("{path}.substructure.layers_from_bottom[{i}]");
-            if !is_key(&layer.key) {
-                let message = "a key begins with a letter and has at most 40 of a-z, 0-9 and _";
-                refusals.push(Refusal::new(format!("{path}.key"), message));
-            } else if !keys.insert(layer.key.as_str()) {
-                refusals.push(Refusal::new(
-                    format!("{path}.key"),
-                    "an earlier layer has the same key",
-                ));
-            }
-            check_text(&format!("{path}.name"), layer.name.as_deref(), MAX_NAME, refusals);
-        }
-    }
-    if element.limits.len() > MAX_LIMITS {
-        let message = format!(
-            "{} limits given; up to {MAX_LIMITS} are accepted",
-            element.limits.len()
-        );
-        refusals.push(Refusal::new(format!("{path}.limits"), message));
-    }
-    let mut limits = HashSet::new();
-    for (i, limit) in element.limits.iter().enumerate() {
-        let path = format!("{path}.limits[{i}]");
-        if !limits.insert((limit.result.as_str(), limit.kind)) {
-            refusals.push(Refusal::new(
-                path.clone(),
-                "an earlier limit has the same result and kind",
-            ));
-        }
-        check_text(
-            &format!("{path}.source"),
-            limit.source.as_deref(),
-            MAX_NAME,
-            refusals,
-        );
-        check_text(&format!("{path}.note"), limit.note.as_deref(), MAX_NOTE, refusals);
-    }
-}
-
-fn check_text(path: &str, text: Option<&str>, longest: usize, refusals: &mut Vec<Refusal>) {
-    let length = text.map_or(0, |text| text.chars().count());
-    if length > longest {
+pub(crate) fn check_alignment(
+    alignment: &Alignment,
+    path: &str,
+    language: Language,
+    refusals: &mut Vec<Refusal>,
+) {
+    let (start, end) = (alignment.station_start_m, alignment.station_end_m);
+    if !(start.abs() <= MAX_STATION && end.abs() <= MAX_STATION && start < end) {
+        let text =
+            "the stations {} m to {} m are refused: the first must be below the last, and both within ±{} m";
+        let numbers = [start, end, MAX_STATION].map(|metres| language.number(&metres.to_string()));
         refusals.push(Refusal::new(
             path,
-            format!("{length} characters; up to {longest} are accepted"),
+            language.fill(text, &numbers.each_ref().map(String::as_str)),
         ));
     }
 }
 
-fn is_hexadecimal(text: &str, length: usize) -> bool {
+pub(crate) fn check_sources(sources: &[Source], language: Language, refusals: &mut Vec<Refusal>) {
+    if sources.len() > MAX_SOURCES {
+        let numbers = [&*sources.len().to_string(), &*MAX_SOURCES.to_string()];
+        let message = language.fill("{} files given; up to {} are accepted", &numbers);
+        refusals.push(Refusal::new("sources", message));
+    }
+    for (i, Source { name, sha256 }) in sources.iter().enumerate() {
+        let path = format!("sources[{i}].name");
+        // A folder can hold the name of a person, and a result travels further than the file.
+        if name.is_empty() || name.contains(|c: char| matches!(c, '/' | '\\' | ':') || c.is_control()) {
+            let text = "the name of a file without its folder is expected";
+            refusals.push(Refusal::new(&*path, language.text(text)));
+        }
+        check_text(&path, Some(name), MAX_NAME, language, refusals);
+        if !is_hexadecimal(sha256, 64) {
+            let text = "a SHA-256 is 64 lowercase hexadecimal characters";
+            refusals.push(Refusal::new(format!("sources[{i}].sha256"), language.text(text)));
+        }
+    }
+}
+
+/// The path of a member of an object, which has no path itself where it is the whole document.
+pub(crate) fn member(path: &str, name: &str) -> String {
+    if path.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{path}.{name}")
+    }
+}
+
+pub(crate) fn check_work(work: &Work, path: &str, language: Language, refusals: &mut Vec<Refusal>) {
+    let mut refuse = |path: String, text| refusals.push(Refusal::new(path, language.text(text)));
+    if work.substructure.is_none() && work.track.is_none() && work.welded_rail.is_none() {
+        refuse(
+            path.to_owned(),
+            "nothing to calculate: give substructure, track or welded_rail",
+        );
+    }
+    let layers = work
+        .substructure
+        .iter()
+        .flat_map(|input| &input.layers_from_bottom);
+    let layer_path = |i: usize| member(path, &format!("substructure.layers_from_bottom[{i}]"));
+    let mut keys = HashSet::new();
+    for (i, layer) in layers.clone().enumerate() {
+        if !is_key(&layer.key) {
+            let text = "a key begins with a letter and has at most 40 of a-z, 0-9 and _";
+            refuse(format!("{}.key", layer_path(i)), text);
+        } else if !keys.insert(layer.key.as_str()) {
+            refuse(
+                format!("{}.key", layer_path(i)),
+                "an earlier layer has the same key",
+            );
+        }
+    }
+    let limit_path = |i: usize| member(path, &format!("limits[{i}]"));
+    let mut limits = HashSet::new();
+    for (i, limit) in work.limits.iter().enumerate() {
+        if !limits.insert((limit.result.as_str(), limit.kind)) {
+            refuse(limit_path(i), "an earlier limit has the same result and kind");
+        }
+    }
+    for (i, layer) in layers.enumerate() {
+        let path = format!("{}.name", layer_path(i));
+        check_text(&path, layer.name.as_deref(), MAX_NAME, language, refusals);
+    }
+    if work.limits.len() > MAX_LIMITS {
+        let numbers = [&*work.limits.len().to_string(), &*MAX_LIMITS.to_string()];
+        let message = language.fill("{} limits given; up to {} are accepted", &numbers);
+        refusals.push(Refusal::new(member(path, "limits"), message));
+    }
+    for (i, limit) in work.limits.iter().enumerate() {
+        let path = limit_path(i);
+        let (source, note) = (limit.source.as_deref(), limit.note.as_deref());
+        check_text(&format!("{path}.source"), source, MAX_NAME, language, refusals);
+        check_text(&format!("{path}.note"), note, MAX_NOTE, language, refusals);
+    }
+}
+
+pub(crate) fn check_text(
+    path: &str,
+    text: Option<&str>,
+    longest: usize,
+    language: Language,
+    refusals: &mut Vec<Refusal>,
+) {
+    let length = text.map_or(0, |text| text.chars().count());
+    if length > longest {
+        let numbers = [&*length.to_string(), &*longest.to_string()];
+        let message = language.fill("{} characters; up to {} are accepted", &numbers);
+        refusals.push(Refusal::new(path, message));
+    }
+}
+
+pub(crate) fn is_hexadecimal(text: &str, length: usize) -> bool {
     text.len() == length && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 

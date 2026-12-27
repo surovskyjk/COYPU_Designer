@@ -1,15 +1,18 @@
 //! From an input document to a result document.
 
 use coypu_designer_core::dynamic::Dynamic;
-use coypu_designer_core::error::InputError;
+use coypu_designer_core::error::{InputError, Problem};
 use coypu_designer_core::method::Method;
 use coypu_designer_core::review;
 use coypu_designer_core::units::{Length, Quantity, Temperature, TrackModulus as CoreTrackModulus};
 use coypu_designer_core::{substructure, track, under_ballast, welded_rail};
+use coypu_designer_sheet::language::Language;
+use coypu_designer_sheet::methods;
 
 use crate::input::{
-    Application, DynamicInput, Element, FoundationInput, Input, Limit, LimitKind, NeutralInput, Refusal,
-    ResistanceInput, SubstructureInput, SubstructureMethod, TrackInput, UnderBallastInput, WeldedRailInput,
+    member, Application, DynamicInput, Element, FoundationInput, Input, Limit, LimitKind, NeutralInput,
+    Refusal, ResistanceInput, SubstructureInput, SubstructureMethod, TrackInput, UnderBallastInput,
+    WeldedRailInput, Work,
 };
 use crate::measure::{Dimension, Measurable, PURE_NUMBER};
 use crate::result::{
@@ -19,7 +22,7 @@ use crate::result::{
 use crate::{FORMAT_VERSION, NOTICE, RESULT_FORMAT};
 
 /// One result before it is written, with what a comparison needs.
-struct Found {
+pub(crate) struct Found {
     item: ResultItem,
     dimension: Dimension,
     si: f64,
@@ -79,7 +82,7 @@ impl Found {
 }
 
 /// A calculation before it is written.
-struct Calculated {
+pub(crate) struct Calculated {
     kind: &'static str,
     methods: Vec<&'static Method>,
     found: Vec<Found>,
@@ -93,6 +96,15 @@ struct Calculated {
 /// Every reason why an element is refused. There are no partial results: a document with one refused element gives
 /// none, so that nobody takes a part for the whole.
 pub fn evaluate(input: &Input) -> Result<ResultDocument, Vec<Refusal>> {
+    evaluate_in(input, Language::English)
+}
+
+/// The same with labels and notes in a language, for the screen. A result file is always English.
+///
+/// # Errors
+///
+/// As [`evaluate`].
+pub fn evaluate_in(input: &Input, language: Language) -> Result<ResultDocument, Vec<Refusal>> {
     let document = &input.document;
     let mut refusals = Vec::new();
     let mut elements = Vec::with_capacity(document.elements.len());
@@ -102,7 +114,7 @@ pub fn evaluate(input: &Input) -> Result<ResultDocument, Vec<Refusal>> {
         .zip(&input.element_fingerprints)
         .enumerate()
     {
-        match evaluate_element(element, fingerprint, &format!("elements[{i}]")) {
+        match evaluate_element(element, fingerprint, &format!("elements[{i}]"), language) {
             Ok(result) => elements.push(result),
             Err(mut reasons) => refusals.append(&mut reasons),
         }
@@ -118,6 +130,7 @@ pub fn evaluate(input: &Input) -> Result<ResultDocument, Vec<Refusal>> {
             version: env!("CARGO_PKG_VERSION").to_owned(),
         },
         sources: document.sources.clone(),
+        calculation: None,
         notice: NOTICE.to_owned(),
         project: document.project.clone(),
         input_fingerprint: input.fingerprint.clone(),
@@ -152,64 +165,66 @@ fn summarise(elements: &[ElementResult]) -> Summary {
     }
 }
 
-fn evaluate_element(element: &Element, fingerprint: &str, path: &str) -> Result<ElementResult, Vec<Refusal>> {
-    let mut refusals = Vec::new();
-    let mut calculated = Vec::new();
-    let mut take = |name: &str, outcome: Result<Calculated, Vec<InputError>>| match outcome {
-        Ok(done) => calculated.push(done),
-        Err(errors) => refusals.extend(errors.into_iter().map(|error| {
-            let text = error.to_string();
-            let message = text.strip_prefix(&format!("{}: ", error.field)).unwrap_or(&text);
-            Refusal::new(format!("{path}.{name}.{}", error.field), message)
-        })),
-    };
-    if let Some(input) = &element.substructure {
-        take("substructure", calculate_substructure(input));
-    }
-    if let Some(input) = &element.track {
-        take("track", calculate_track(input));
-    }
-    if let Some(input) = &element.welded_rail {
-        take("welded_rail", calculate_welded_rail(input));
-    }
-    if !refusals.is_empty() {
-        return Err(refusals);
-    }
-
-    let mut checks = Vec::new();
-    for (i, limit) in element.limits.iter().enumerate() {
-        match check_limit(limit, &calculated) {
-            Ok(check) => checks.push(check),
-            Err(message) => refusals.push(Refusal::new(format!("{path}.limits[{i}]"), message)),
+/// A refusal of the core with its place in the document.
+pub(crate) fn refused(error: &InputError, path: &str, language: Language) -> Refusal {
+    let message = match &error.problem {
+        Problem::OutOfRange {
+            value,
+            unit,
+            min,
+            max,
+            reason,
+        } => {
+            let unit = if unit.is_empty() {
+                String::new()
+            } else {
+                format!(" {unit}")
+            };
+            let number = |x: &f64| language.number(&x.to_string());
+            language.fill(
+                "{} is outside the valid range {} to {} ({})",
+                &[
+                    &(number(value) + &unit),
+                    &number(min),
+                    &(number(max) + &unit),
+                    language.text(reason),
+                ],
+            )
         }
-    }
-    if !refusals.is_empty() {
-        return Err(refusals);
-    }
-
-    let status = if checks.is_empty() {
-        Status::NotChecked
-    } else if checks.iter().all(|check| check.status == Status::Passed) {
-        Status::Passed
-    } else {
-        Status::NotPassed
+        Problem::Invalid { text, values } => {
+            let values: Vec<String> = values.iter().map(|value| language.number(value)).collect();
+            let values: Vec<&str> = values.iter().map(String::as_str).collect();
+            language.fill(text, &values)
+        }
     };
-    let without_limit = calculated
-        .iter()
-        .flat_map(|calculation| &calculation.found)
-        .map(|found| &found.item.key)
-        .filter(|key| !checks.iter().any(|check| check.result == **key))
-        .cloned()
-        .collect();
-    let calculations = calculated
-        .into_iter()
-        .map(|done| Calculation {
-            kind: done.kind.to_owned(),
-            methods: done.methods.into_iter().map(describe).collect(),
-            results: done.found.into_iter().map(|found| found.item).collect(),
-            notes: done.notes,
-        })
-        .collect();
+    Refusal::new(format!("{path}.{}", error.field), message)
+}
+
+/// What came out for one part of the design.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Outcome {
+    /// The outcome of the comparisons.
+    pub status: Status,
+    /// The calculations.
+    pub calculations: Vec<Calculation>,
+    /// The comparisons with the limits.
+    pub checks: Vec<Check>,
+    /// Keys of the results that have no limit.
+    pub without_limit: Vec<String>,
+}
+
+fn evaluate_element(
+    element: &Element,
+    fingerprint: &str,
+    path: &str,
+    language: Language,
+) -> Result<ElementResult, Vec<Refusal>> {
+    let Outcome {
+        status,
+        calculations,
+        checks,
+        without_limit,
+    } = work_out(&element.work, path, language)?;
     Ok(ElementResult {
         id: element.id.clone(),
         name: element.name.clone(),
@@ -222,62 +237,160 @@ fn evaluate_element(element: &Element, fingerprint: &str, path: &str) -> Result<
     })
 }
 
+/// Calculates one part of the design, which needs no element of Builder, and compares the results with its limits.
+///
+/// # Errors
+///
+/// Every reason why it is refused.
+pub fn evaluate_work(work: &Work, language: Language) -> Result<Outcome, Vec<Refusal>> {
+    work_out(work, "", language)
+}
+
+/// The same with a path that stands before the paths of the refusals.
+pub(crate) fn work_out(work: &Work, path: &str, language: Language) -> Result<Outcome, Vec<Refusal>> {
+    let calculated = calculated(work, path, language)?;
+    let (checks, refusals) = compare_limits(&work.limits, &calculated, &member(path, "limits"), language);
+    if refusals.is_empty() {
+        let checks: Vec<Check> = checks.into_iter().map(|(_, check)| check).collect();
+        Ok(Outcome {
+            status: status_of(&checks),
+            calculations: calculated.iter().map(|done| written(done, language)).collect(),
+            without_limit: without_limit(&calculated, &checks),
+            checks,
+        })
+    } else {
+        Err(refusals)
+    }
+}
+
+/// Every calculation of a part of the design, or every reason why one of them is refused.
+pub(crate) fn calculated(
+    work: &Work,
+    path: &str,
+    language: Language,
+) -> Result<Vec<Calculated>, Vec<Refusal>> {
+    let mut refusals = Vec::new();
+    let mut calculated = Vec::new();
+    let mut take = |name: &str, outcome: Result<Calculated, Vec<InputError>>| match outcome {
+        Ok(done) => calculated.push(done),
+        Err(errors) => {
+            let path = member(path, name);
+            refusals.extend(errors.iter().map(|error| refused(error, &path, language)));
+        }
+    };
+    if let Some(input) = &work.substructure {
+        take("substructure", calculate_substructure(input, language));
+    }
+    if let Some(input) = &work.track {
+        take("track", calculate_track(input, language));
+    }
+    if let Some(input) = &work.welded_rail {
+        take("welded_rail", calculate_welded_rail(input, language));
+    }
+    if refusals.is_empty() {
+        Ok(calculated)
+    } else {
+        Err(refusals)
+    }
+}
+
+/// Compares the results with the limits. Each comparison has the number of its limit.
+pub(crate) fn compare_limits(
+    limits: &[Limit],
+    calculated: &[Calculated],
+    path: &str,
+    language: Language,
+) -> (Vec<(usize, Check)>, Vec<Refusal>) {
+    let mut checks = Vec::new();
+    let mut refusals = Vec::new();
+    for (i, limit) in limits.iter().enumerate() {
+        match check_limit(limit, calculated, language) {
+            Ok(check) => checks.push((i, check)),
+            Err(message) => refusals.push(Refusal::new(format!("{path}[{i}]"), message)),
+        }
+    }
+    (checks, refusals)
+}
+
+/// The outcome of the comparisons of one part of the design.
+pub(crate) fn status_of(checks: &[Check]) -> Status {
+    if checks.is_empty() {
+        Status::NotChecked
+    } else if checks.iter().all(|check| check.status == Status::Passed) {
+        Status::Passed
+    } else {
+        Status::NotPassed
+    }
+}
+
+/// Keys of the results that nothing was compared with.
+pub(crate) fn without_limit(calculated: &[Calculated], checks: &[Check]) -> Vec<String> {
+    let found = calculated.iter().flat_map(|calculation| &calculation.found);
+    let keys = found.map(|found| &found.item.key);
+    keys.filter(|key| !checks.iter().any(|check| check.result == **key))
+        .cloned()
+        .collect()
+}
+
+/// A calculation as the result document has it.
+pub(crate) fn written(done: &Calculated, language: Language) -> Calculation {
+    let items = done.found.iter().map(|found| found.item.clone());
+    Calculation {
+        kind: done.kind.to_owned(),
+        methods: done.methods.iter().copied().map(describe).collect(),
+        results: items.map(|item| translated(item, language)).collect(),
+        notes: done.notes.clone(),
+    }
+}
+
+/// The label of a result in a language. The one of a layer holds its name and is already made in it.
+fn translated(mut item: ResultItem, language: Language) -> ResultItem {
+    if let Some(label) = language.find(&item.label) {
+        label.clone_into(&mut item.label);
+    }
+    item
+}
+
 fn describe(method: &Method) -> MethodUsed {
     MethodUsed {
         id: method.id.to_owned(),
         title: method.title.to_owned(),
-        formula: method.formula.to_owned(),
+        formula: methods::on_one_line(method),
         source: method.source.to_owned(),
         validity: method.validity.to_owned(),
     }
 }
 
-/// A result or a limit in SI units, once their dimensions are known to agree.
-#[derive(Clone, Copy)]
-struct Si(f64);
-
-impl Quantity for Si {
-    const SI_UNIT: &'static str = "";
-    fn from_si(value: f64) -> Self {
-        Self(value)
-    }
-    fn si(self) -> f64 {
-        self.0
-    }
-}
-
-fn check_limit(limit: &Limit, calculated: &[Calculated]) -> Result<Check, String> {
+fn check_limit(limit: &Limit, calculated: &[Calculated], language: Language) -> Result<Check, String> {
     let all = || calculated.iter().flat_map(|calculation| &calculation.found);
     let Some(found) = all().find(|found| found.item.key == limit.result) else {
         let known: Vec<&str> = all()
             .filter(|found| found.can_have_limit)
             .map(|found| found.item.key.as_str())
             .collect();
-        return Err(format!(
+        return Err(language.fill(
             "\"{}\" is not a result of this element; it has {}",
-            limit.result,
-            known.join(", ")
+            &[&limit.result, &known.join(", ")],
         ));
     };
     if !found.can_have_limit {
-        return Err(format!(
+        return Err(language.fill(
             "\"{}\" cannot have a limit, because a share of it has no meaning",
-            limit.result
+            &[&limit.result],
         ));
     }
     let unit = limit.limit.unit.as_str();
     let allowed = found.dimension.to_si(limit.limit.value, unit)?;
     if !(allowed.is_finite() && allowed > 0.0) {
-        return Err(format!(
-            "the limit {} {unit} must be above zero",
-            limit.limit.value
-        ));
+        let value = language.number(&limit.limit.value.to_string());
+        return Err(language.fill("the limit {} {} must be above zero", &[&value, unit]));
     }
     let kind = match limit.kind {
         LimitKind::Max => review::LimitKind::Max,
         LimitKind::Min => review::LimitKind::Min,
     };
-    let compare = |si: f64| review::compare(Si(si), Si(allowed), kind);
+    // Both are in SI units, and their dimensions agree.
+    let compare = |si: f64| review::compare(si, allowed, kind);
     let outcome = compare(found.si).ok_or_else(|| {
         format!(
             "\"{}\" has no usable value; please report this as a fault",
@@ -289,8 +402,9 @@ fn check_limit(limit: &Limit, calculated: &[Calculated]) -> Result<Check, String
         .and_then(compare)
         .is_some_and(|exact| !exact.passed);
     let warning = (outcome.passed && exact_fails).then(|| {
-        "Kept only with the approximate method: the exact elastic solution (layered_elastic) does not keep this limit."
-            .to_owned()
+        let text =
+            "Kept only with the approximate method: the exact elastic solution (layered_elastic) does not keep this limit.";
+        language.text(text).to_owned()
     });
     Ok(Check {
         result: limit.result.clone(),
@@ -312,8 +426,9 @@ fn check_limit(limit: &Limit, calculated: &[Calculated]) -> Result<Check, String
 
 // ------------------------------------------------------------------------------------- the three calculations
 
-fn calculate_substructure(input: &SubstructureInput) -> Result<Calculated, Vec<InputError>> {
-    let ground = substructure::Substructure {
+/// The ground as the core needs it.
+pub(crate) fn ground(input: &SubstructureInput) -> substructure::Substructure {
+    substructure::Substructure {
         subgrade_modulus: input.subgrade_modulus.0,
         layers: input
             .layers_from_bottom
@@ -337,7 +452,14 @@ fn calculate_substructure(input: &SubstructureInput) -> Result<Calculated, Vec<I
                 substructure::Method::LayeredElastic { poisson_ratio }
             }
         },
-    };
+    }
+}
+
+fn calculate_substructure(
+    input: &SubstructureInput,
+    language: Language,
+) -> Result<Calculated, Vec<InputError>> {
+    let ground = ground(input);
     let moduli = substructure::equivalent_moduli(&ground)?;
     let approximate = !matches!(ground.method, substructure::Method::LayeredElastic { .. });
     let exact = if approximate {
@@ -353,16 +475,16 @@ fn calculate_substructure(input: &SubstructureInput) -> Result<Calculated, Vec<I
         let exact = exact.as_ref().and_then(|exact| exact.get(i)).copied();
         if let Some(exact) = exact {
             distances.push(format!(
-                "{}: {:.1} MPa ({:+.0} %)",
+                "{}: {} MPa ({:+.0} %)",
                 layer.key,
-                exact.si() / 1e6,
+                language.number(&format!("{:.1}", exact.si() / 1e6)),
                 (exact / *modulus - 1.0) * 100.0
             ));
         }
         found.push(
             Found::of(
                 format!("substructure.equivalent_modulus.{}", layer.key),
-                format!("Equivalent deformation modulus on top of {name}"),
+                language.fill("Equivalent deformation modulus on top of {}", &[name]),
                 *modulus,
                 "MPa",
             )
@@ -375,16 +497,14 @@ fn calculate_substructure(input: &SubstructureInput) -> Result<Calculated, Vec<I
             SubstructureMethod::Odemark { poisson_ratio, .. } => poisson_ratio,
             _ => substructure::COMPARISON_POISSON_RATIO,
         };
-        notes.push(format!(
-            "For comparison, the exact elastic solution (layered_elastic, Poisson's ratio {nu}) gives {}.",
-            distances.join("; ")
+        notes.push(language.fill(
+            "For comparison, the exact elastic solution (layered_elastic, Poisson's ratio {}) gives {}.",
+            &[&language.number(&nu.to_string()), &distances.join("; ")],
         ));
     }
-    notes.push(
-        "The moduli are those of the input: whether the ground and the compacted layers reach them must be shown by \
-         tests on site. Frost, water and settlement over time are not covered."
-            .to_owned(),
-    );
+    let note = "The moduli are those of the input: whether the ground and the compacted layers reach them must be shown \
+                by tests on site. Frost, water and settlement over time are not covered.";
+    notes.push(language.text(note).to_owned());
     Ok(Calculated {
         kind: "substructure",
         methods: vec![ground.method.info()],
@@ -393,7 +513,8 @@ fn calculate_substructure(input: &SubstructureInput) -> Result<Calculated, Vec<I
     })
 }
 
-fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
+/// The track as the core needs it.
+pub(crate) fn track_of(input: &TrackInput) -> track::Track {
     let dynamic = match input.dynamic {
         DynamicInput::Eisenmann {
             speed,
@@ -422,7 +543,7 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
         UnderBallastInput::LoadSpread { angle } => under_ballast::Method::LoadSpread { angle: angle.0 },
         UnderBallastInput::Boussinesq {} => under_ballast::Method::Boussinesq,
     };
-    let track = track::Track {
+    track::Track {
         rail: track::Rail {
             elasticity: input.rail.elasticity.0,
             second_moment: input.rail.second_moment.0,
@@ -451,7 +572,11 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
             })
             .collect(),
         dynamic,
-    };
+    }
+}
+
+fn calculate_track(input: &TrackInput, language: Language) -> Result<Calculated, Vec<InputError>> {
+    let track = track_of(input);
     let result = track::calculate(&track)?;
     let mut found = vec![
         Found::of(
@@ -552,17 +677,23 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
         .without_limit(),
     ]);
     let ratio = track.sleeper_spacing / result.characteristic_length;
+    let bending_only =
+        "The stresses are from vertical bending only: thermal stress, residual stress, lateral bending and \
+                        the contact of wheel and rail are not added.";
     let notes = vec![
-        format!(
+        language.fill(
             "The support is taken as evenly spread. On separate sleepers the moment is up to 3 %, 6 % and 9 % greater at \
              a spacing of 0.6, 0.8 and 1.0 characteristic lengths, when a wheel stands midway between two sleepers; \
-             here the spacing is {ratio:.2}."
+             here the spacing is {}.",
+            &[&language.number(&format!("{ratio:.2}"))],
         ),
-        "The stresses are from vertical bending only: thermal stress, residual stress, lateral bending and the contact \
-         of wheel and rail are not added."
-            .to_owned(),
+        language.text(bending_only).to_owned(),
     ];
-    let methods = vec![&track::ZIMMERMANN, dynamic.info(), under_ballast.info()];
+    let methods = vec![
+        &track::ZIMMERMANN,
+        track.dynamic.info(),
+        track.under_ballast.info(),
+    ];
     Ok(Calculated {
         kind: "track",
         methods,
@@ -571,7 +702,8 @@ fn calculate_track(input: &TrackInput) -> Result<Calculated, Vec<InputError>> {
     })
 }
 
-fn calculate_welded_rail(input: &WeldedRailInput) -> Result<Calculated, Vec<InputError>> {
+/// The welded rail as the core needs it.
+pub(crate) fn welded_rail_of(input: &WeldedRailInput) -> welded_rail::WeldedRail {
     let neutral = match input.neutral {
         NeutralInput::Given { temperature } => welded_rail::Neutral::Given(temperature.0),
         NeutralInput::Tensioning {
@@ -596,7 +728,7 @@ fn calculate_welded_rail(input: &WeldedRailInput) -> Result<Calculated, Vec<Inpu
             elastic_displacement: elastic_displacement.0,
         },
     };
-    let rail = welded_rail::WeldedRail {
+    welded_rail::WeldedRail {
         elasticity: input.rail.elasticity.0,
         area: input.rail.area.0,
         expansion: input.rail.expansion.0,
@@ -605,7 +737,11 @@ fn calculate_welded_rail(input: &WeldedRailInput) -> Result<Calculated, Vec<Inpu
         highest_temperature: input.highest_temperature.0,
         resistance,
         rail_length: input.rail_length.0,
-    };
+    }
+}
+
+fn calculate_welded_rail(input: &WeldedRailInput, language: Language) -> Result<Calculated, Vec<InputError>> {
+    let rail = welded_rail_of(input);
     let result = welded_rail::calculate(&rail)?;
     let found = vec![
         Found::of::<Temperature>(
@@ -658,21 +794,45 @@ fn calculate_welded_rail(input: &WeldedRailInput) -> Result<Calculated, Vec<Inpu
             "mm",
         ),
     ];
-    let mut notes = vec![
-        "The compressive force says nothing about buckling: the lateral stability of the track is not calculated."
-            .to_owned(),
-    ];
+    let mut notes =
+        vec!["The compressive force says nothing about buckling: the lateral stability of the track is not calculated."];
     if !result.full_break_gap {
-        notes.push(
-            "The rail is shorter than four breathing lengths, so the gap after a break is at most the one given."
-                .to_owned(),
-        );
+        notes.push("The rail is shorter than four breathing lengths, so the gap after a break is at most the one given.");
     }
-    let methods = vec![&welded_rail::THERMAL_FORCE, neutral.info(), resistance.info()];
+    let notes = notes
+        .into_iter()
+        .map(|note| language.text(note).to_owned())
+        .collect();
+    let methods = vec![
+        &welded_rail::THERMAL_FORCE,
+        rail.neutral.info(),
+        rail.resistance.info(),
+    ];
     Ok(Calculated {
         kind: "welded_rail",
         methods,
         found,
         notes,
     })
+}
+
+/// The keys of the results with the bits of their numbers in SI units, before they are written in another unit.
+#[cfg(test)]
+pub(crate) fn si_of_every_result(work: &Work) -> Vec<(String, u64)> {
+    let english = Language::English;
+    let calculated = [
+        work.substructure
+            .as_ref()
+            .map(|input| calculate_substructure(input, english)),
+        work.track.as_ref().map(|input| calculate_track(input, english)),
+        work.welded_rail
+            .as_ref()
+            .map(|input| calculate_welded_rail(input, english)),
+    ];
+    let found = calculated
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|done| done.found);
+    found.map(|found| (found.item.key, found.si.to_bits())).collect()
 }

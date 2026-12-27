@@ -1,0 +1,1415 @@
+{
+  "examples": [
+    {
+      "id": "easy_one_wheel",
+      "group": "easy",
+      "title": {
+        "en": "One wheel on a rail",
+        "cs": "Jedno kolo na kolejnici",
+        "de": "Ein Rad auf der Schiene"
+      },
+      "hint": {
+        "en": "E·I is 5 MN·m² and the track modulus is 20 MN/m², so the characteristic length is the fourth root of 4 · 5 / 20, exactly 1 m. Then the deflection is 100 kN / (2 · 20 MN/m² · 1 m) = 2.5 mm, the moment 100 kN · 1 m / 4 = 25 kN·m and the sleeper load 20 MN/m² · 0.6 m · 2.5 mm = 30 kN. It stands on 0.2 m², and 0.1 m deeper on 0.4 m · 1.2 m.",
+        "cs": "E·I je 5 MN·m² a modul podloží 20 MN/m², charakteristická délka je tedy čtvrtá odmocnina z 4 · 5 / 20, přesně 1 m. Průhyb je pak 100 kN / (2 · 20 MN/m² · 1 m) = 2,5 mm, moment 100 kN · 1 m / 4 = 25 kN·m a zatížení pražce 20 MN/m² · 0,6 m · 2,5 mm = 30 kN. Působí na 0,2 m² a o 0,1 m níže na 0,4 m · 1,2 m.",
+        "de": "E·I ist 5 MN·m² und der Gleismodul 20 MN/m², also ist die charakteristische Länge die vierte Wurzel aus 4 · 5 / 20, genau 1 m. Dann ist die Einsenkung 100 kN / (2 · 20 MN/m² · 1 m) = 2,5 mm, das Moment 100 kN · 1 m / 4 = 25 kN·m und die Schwellenlast 20 MN/m² · 0,6 m · 2,5 mm = 30 kN. Sie steht auf 0,2 m² und 0,1 m tiefer auf 0,4 m · 1,2 m."
+      },
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 200, "unit": "GPa" },
+            "second_moment": { "value": 2500, "unit": "cm4" },
+            "section_modulus_foot": { "value": 250, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 20, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.2, "unit": "m" },
+          "contact_length": { "value": 1.0, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.1, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 100, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.characteristic_length", "value": 1, "unit": "m", "tolerance": 1e-09 },
+        { "result": "track.rail_deflection", "value": 2.5, "unit": "mm", "tolerance": 1e-09 },
+        { "result": "track.rail_moment_sagging", "value": 25, "unit": "kN.m", "tolerance": 1e-09 },
+        { "result": "track.rail_foot_stress", "value": 100, "unit": "MPa", "tolerance": 1e-09 },
+        { "result": "track.sleeper_load", "value": 30, "unit": "kN", "tolerance": 1e-09 },
+        { "result": "track.contact_pressure", "value": 150, "unit": "kPa", "tolerance": 1e-09 },
+        { "result": "track.pressure_under_ballast", "value": 62.5, "unit": "kPa", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_dynamic_factor",
+      "group": "easy",
+      "title": {
+        "en": "The same wheel at 130 km/h",
+        "cs": "Stejné kolo při 130 km/h",
+        "de": "Dasselbe Rad bei 130 km/h"
+      },
+      "hint": {
+        "en": "130 km/h lies half of 140 km/h above 60 km/h, so the speed part of the factor is 1.5. With φ = 0.2 the factors are 1 + 3 · 0.2 · 1.5 = 1.9, 1 + 2 · 0.2 · 1.5 = 1.6 and 1 + 1 · 0.2 · 1.5 = 1.3. They multiply the 100 MPa, 150 kPa and 62.5 kPa of the wheel at rest.",
+        "cs": "130 km/h je o polovinu ze 140 km/h více než 60 km/h, rychlostní část součinitele je tedy 1,5. Pro φ = 0,2 jsou součinitele 1 + 3 · 0,2 · 1,5 = 1,9, 1 + 2 · 0,2 · 1,5 = 1,6 a 1 + 1 · 0,2 · 1,5 = 1,3. Násobí 100 MPa, 150 kPa a 62,5 kPa od stojícího kola.",
+        "de": "130 km/h liegt die Hälfte von 140 km/h über 60 km/h, also ist der Geschwindigkeitsteil des Faktors 1,5. Mit φ = 0,2 sind die Faktoren 1 + 3 · 0,2 · 1,5 = 1,9, 1 + 2 · 0,2 · 1,5 = 1,6 und 1 + 1 · 0,2 · 1,5 = 1,3. Mit ihnen werden die 100 MPa, 150 kPa und 62,5 kPa des stehenden Rads multipliziert."
+      },
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 200, "unit": "GPa" },
+            "second_moment": { "value": 2500, "unit": "cm4" },
+            "section_modulus_foot": { "value": 250, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 20, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.2, "unit": "m" },
+          "contact_length": { "value": 1.0, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.1, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 100, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "eisenmann",
+            "speed": { "value": 130, "unit": "km/h" },
+            "track_condition": 0.2,
+            "certainty_rail": 3,
+            "certainty_ballast": 2,
+            "certainty_formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.dynamic_factor_rail", "value": 1.9, "unit": "1", "tolerance": 1e-09 },
+        { "result": "track.dynamic_factor_ballast", "value": 1.6, "unit": "1", "tolerance": 1e-09 },
+        { "result": "track.dynamic_factor_formation", "value": 1.3, "unit": "1", "tolerance": 1e-09 },
+        { "result": "track.rail_foot_stress", "value": 190, "unit": "MPa", "tolerance": 1e-09 },
+        { "result": "track.contact_pressure", "value": 240, "unit": "kPa", "tolerance": 1e-09 },
+        { "result": "track.pressure_under_ballast", "value": 81.25, "unit": "kPa", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_same_material_elastic",
+      "group": "easy",
+      "title": {
+        "en": "A layer of the same material, elastic solution",
+        "cs": "Vrstva ze stejného materiálu, pružné řešení",
+        "de": "Eine Schicht aus demselben Material, elastische Lösung"
+      },
+      "hint": {
+        "en": "The layer has the modulus of the ground below it. There is nothing to improve, so 50 MPa must come out again.",
+        "cs": "Vrstva má stejný modul jako zemina pod ní. Nic se nezlepší, musí tedy opět vyjít 50 MPa.",
+        "de": "Die Schicht hat den Modul des Bodens darunter. Es gibt nichts zu verbessern, also müssen wieder 50 MPa herauskommen."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "layered_elastic",
+            "poisson_ratio": 0.35
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 50, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.3, "unit": "m" },
+              "modulus": { "value": 50, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 50, "unit": "MPa", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_same_material_ivanov",
+      "group": "easy",
+      "title": {
+        "en": "A layer of the same material, Ivanov",
+        "cs": "Vrstva ze stejného materiálu, Ivanov",
+        "de": "Eine Schicht aus demselben Material, Ivanov"
+      },
+      "hint": {
+        "en": "The layer has the modulus of the ground below it. There is nothing to improve, so 50 MPa must come out again.",
+        "cs": "Vrstva má stejný modul jako zemina pod ní. Nic se nezlepší, musí tedy opět vyjít 50 MPa.",
+        "de": "Die Schicht hat den Modul des Bodens darunter. Es gibt nichts zu verbessern, also müssen wieder 50 MPa herauskommen."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "ivanov"
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 50, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.3, "unit": "m" },
+              "modulus": { "value": 50, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 50, "unit": "MPa", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_same_material_odemark",
+      "group": "easy",
+      "title": {
+        "en": "A layer of the same material, Odemark",
+        "cs": "Vrstva ze stejného materiálu, Odemark",
+        "de": "Eine Schicht aus demselben Material, Odemark"
+      },
+      "hint": {
+        "en": "The layer has the modulus of the ground below it. There is nothing to improve, so 50 MPa must come out again.",
+        "cs": "Vrstva má stejný modul jako zemina pod ní. Nic se nezlepší, musí tedy opět vyjít 50 MPa.",
+        "de": "Die Schicht hat den Modul des Bodens darunter. Es gibt nichts zu verbessern, also müssen wieder 50 MPa herauskommen."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "odemark",
+            "correction_factor": 1,
+            "poisson_ratio": 0.35
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 50, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.3, "unit": "m" },
+              "modulus": { "value": 50, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 50, "unit": "MPa", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_welded_rail",
+      "group": "easy",
+      "title": {
+        "en": "A welded rail in winter and summer",
+        "cs": "Bezstyková kolej v zimě a v létě",
+        "de": "Eine geschweißte Schiene im Winter und im Sommer"
+      },
+      "hint": {
+        "en": "E·A is 1000 MN and α is 0.00001 1/K, so each kelvin gives 10 kN: 50 K of cold give 500 kN, 40 K of heat 400 kN. At 5 kN/m the cold force needs 100 m to build up. The end moves by half of 0.5 mm/m over these 100 m, 25 mm, and a break opens twice as far.",
+        "cs": "E·A je 1000 MN a α je 0,00001 1/K, každý kelvin tedy dává 10 kN: ochlazení o 50 K dá 500 kN, oteplení o 40 K dá 400 kN. Při 5 kN/m naroste síla od chladu na délce 100 m. Konec se na těchto 100 m posune o polovinu z 0,5 mm/m, tedy o 25 mm, a lom se rozevře dvakrát tolik.",
+        "de": "E·A ist 1000 MN und α ist 0,00001 1/K, also ergibt jedes Kelvin 10 kN: 50 K Kälte ergeben 500 kN, 40 K Wärme 400 kN. Bei 5 kN/m braucht die Kraft der Kälte 100 m, um sich aufzubauen. Das Ende bewegt sich auf diesen 100 m um die Hälfte von 0,5 mm/m, 25 mm, und ein Bruch öffnet sich doppelt so weit."
+      },
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 200, "unit": "GPa" },
+            "area": { "value": 5000, "unit": "mm2" },
+            "expansion": { "value": 1e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "given",
+            "temperature": { "value": 20, "unit": "degC" }
+          },
+          "lowest_temperature": { "value": -30, "unit": "degC" },
+          "highest_temperature": { "value": 60, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 5, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 1000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.tensile_force", "value": 500, "unit": "kN", "tolerance": 1e-09 },
+        { "result": "welded_rail.compressive_force", "value": 400, "unit": "kN", "tolerance": 1e-09 },
+        { "result": "welded_rail.tensile_stress", "value": 100, "unit": "MPa", "tolerance": 1e-09 },
+        { "result": "welded_rail.compressive_stress", "value": 80, "unit": "MPa", "tolerance": 1e-09 },
+        { "result": "welded_rail.breathing_length", "value": 100, "unit": "m", "tolerance": 1e-09 },
+        { "result": "welded_rail.end_movement", "value": 25, "unit": "mm", "tolerance": 1e-09 },
+        { "result": "welded_rail.break_gap", "value": 50, "unit": "mm", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "easy_tensioning",
+      "group": "easy",
+      "title": {
+        "en": "Tensioning a rail",
+        "cs": "Napínání kolejnice",
+        "de": "Spannen einer Schiene"
+      },
+      "hint": {
+        "en": "100 m of rail grow by 1 mm for each kelvin when α is 0.00001 1/K. An extension of 10 mm therefore stands for 10 K, on top of the 10 °C at work.",
+        "cs": "Je-li α 0,00001 1/K, prodlouží se 100 m kolejnice o 1 mm na každý kelvin. Prodloužení 10 mm tedy nahradí 10 K navíc k 10 °C při práci.",
+        "de": "100 m Schiene wachsen um 1 mm je Kelvin, wenn α 0,00001 1/K ist. Eine Verlängerung um 10 mm steht also für 10 K zusätzlich zu den 10 °C bei der Arbeit."
+      },
+      "chosen": [
+        "/welded_rail/lowest_temperature",
+        "/welded_rail/highest_temperature",
+        "/welded_rail/resistance/resistance",
+        "/welded_rail/rail/area"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 200, "unit": "GPa" },
+            "area": { "value": 5000, "unit": "mm2" },
+            "expansion": { "value": 1e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "tensioning",
+            "rail_temperature": { "value": 10, "unit": "degC" },
+            "freed_length": { "value": 100, "unit": "m" },
+            "extension": { "value": 10, "unit": "mm" }
+          },
+          "lowest_temperature": { "value": 0, "unit": "degC" },
+          "highest_temperature": { "value": 30, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 5, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 1000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.neutral_temperature", "value": 20, "unit": "degC", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "compendium_1_one_wheel",
+      "group": "published",
+      "title": {
+        "en": "One wheel of 100 kN",
+        "cs": "Jedno kolo 100 kN",
+        "de": "Ein Rad von 100 kN"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+      "note": {
+        "en": "The source gives the loaded area of 837 cm²; its sides are chosen here.",
+        "cs": "Zdroj uvádí zatíženou plochu 837 cm²; její strany jsou zvoleny zde.",
+        "de": "Die Quelle nennt die belastete Fläche von 837 cm²; ihre Seiten sind hier gewählt."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 312.9, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "support_stiffness",
+            "stiffness": { "value": 12, "unit": "kN/mm" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 100, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.characteristic_length", "value": 996.31, "unit": "mm", "tolerance": 1e-05 },
+        { "result": "track.rail_foot_stress", "value": 79.6, "unit": "N/mm2", "tolerance": 0.001 },
+        { "result": "track.sleeper_load", "value": 30.1, "unit": "kN", "tolerance": 0.001 },
+        { "result": "track.contact_pressure", "value": 0.36, "unit": "N/mm2", "tolerance": 0.001 }
+      ]
+    },
+    {
+      "id": "compendium_1_dynamic",
+      "group": "published",
+      "title": {
+        "en": "The same wheel at 120 km/h",
+        "cs": "Stejné kolo při 120 km/h",
+        "de": "Dasselbe Rad bei 120 km/h"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+      "note": {
+        "en": "The source gives the loaded area of 837 cm²; its sides are chosen here.",
+        "cs": "Zdroj uvádí zatíženou plochu 837 cm²; její strany jsou zvoleny zde.",
+        "de": "Die Quelle nennt die belastete Fläche von 837 cm²; ihre Seiten sind hier gewählt."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/dynamic/certainty_formation"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 312.9, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "support_stiffness",
+            "stiffness": { "value": 12, "unit": "kN/mm" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 100, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "eisenmann",
+            "speed": { "value": 120, "unit": "km/h" },
+            "track_condition": 0.2,
+            "certainty_rail": 3,
+            "certainty_ballast": 2,
+            "certainty_formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.dynamic_factor_rail", "value": 1.857, "unit": "1", "tolerance": 0.0005 },
+        { "result": "track.dynamic_factor_ballast", "value": 1.571, "unit": "1", "tolerance": 0.0005 },
+        { "result": "track.rail_foot_stress", "value": 147.8, "unit": "N/mm2", "tolerance": 0.001 },
+        { "result": "track.contact_pressure", "value": 0.565, "unit": "N/mm2", "tolerance": 0.002 }
+      ]
+    },
+    {
+      "id": "compendium_1_two_wheels_far",
+      "group": "published",
+      "title": {
+        "en": "Two wheels of 140 kN, 2.0 m apart",
+        "cs": "Dvě kola 140 kN ve vzdálenosti 2,0 m",
+        "de": "Zwei Räder von 140 kN im Abstand von 2,0 m"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+      "note": {
+        "en": "The source gives a characteristic length of 0.80 m; the track modulus here is 4 · E · I / Λ⁴.",
+        "cs": "Zdroj uvádí charakteristickou délku 0,80 m; modul podloží je zde 4 · E · I / Λ⁴.",
+        "de": "Die Quelle nennt eine charakteristische Länge von 0,80 m; der Gleismodul ist hier 4 · E · I / Λ⁴."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/sleeper_spacing"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 375.5, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 48.111328125, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 140, "unit": "kN" }
+            },
+            {
+              "position": { "value": 2.0, "unit": "m" },
+              "load": { "value": 140, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_moment_sagging", "value": 24.8, "unit": "kN.m", "tolerance": 0.002 },
+        { "result": "track.rail_foot_stress", "value": 66.0, "unit": "N/mm2", "tolerance": 0.002 }
+      ]
+    },
+    {
+      "id": "compendium_1_two_wheels_near",
+      "group": "published",
+      "title": {
+        "en": "Two wheels of 140 kN, 0.4 m apart",
+        "cs": "Dvě kola 140 kN ve vzdálenosti 0,4 m",
+        "de": "Zwei Räder von 140 kN im Abstand von 0,4 m"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
+      "note": {
+        "en": "The source gives a characteristic length of 0.80 m; the track modulus here is 4 · E · I / Λ⁴.",
+        "cs": "Zdroj uvádí charakteristickou délku 0,80 m; modul podloží je zde 4 · E · I / Λ⁴.",
+        "de": "Die Quelle nennt eine charakteristische Länge von 0,80 m; der Gleismodul ist hier 4 · E · I / Λ⁴."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/sleeper_spacing"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 375.5, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 48.111328125, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 140, "unit": "kN" }
+            },
+            {
+              "position": { "value": 0.4, "unit": "m" },
+              "load": { "value": 140, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_moment_sagging", "value": 34.8, "unit": "kN.m", "tolerance": 0.002 },
+        { "result": "track.rail_foot_stress", "value": 92.7, "unit": "N/mm2", "tolerance": 0.002 }
+      ]
+    },
+    {
+      "id": "esveld_5_3_3_one_wheel",
+      "group": "published",
+      "title": {
+        "en": "One wheel of 125 kN",
+        "cs": "Jedno kolo 125 kN",
+        "de": "Ein Rad von 125 kN"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 5.3.3",
+      "note": {
+        "en": "The source gives a characteristic length of 1.00 m; the track modulus here is 4 · E · I / Λ⁴.",
+        "cs": "Zdroj uvádí charakteristickou délku 1,00 m; modul podloží je zde 4 · E · I / Λ⁴.",
+        "de": "Die Quelle nennt eine charakteristische Länge von 1,00 m; der Gleismodul ist hier 4 · E · I / Λ⁴."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/sleeper_spacing",
+        "/track/rail/section_modulus_foot"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 19.7064, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 125, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_deflection", "value": 0.32, "unit": "cm", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "esveld_5_3_3_bogie",
+      "group": "published",
+      "title": {
+        "en": "Two wheels of a bogie",
+        "cs": "Dvě kola podvozku",
+        "de": "Zwei Räder eines Drehgestells"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 5.3.3",
+      "note": {
+        "en": "The source gives a characteristic length of 1.00 m; the track modulus here is 4 · E · I / Λ⁴.",
+        "cs": "Zdroj uvádí charakteristickou délku 1,00 m; modul podloží je zde 4 · E · I / Λ⁴.",
+        "de": "Die Quelle nennt eine charakteristische Länge von 1,00 m; der Gleismodul ist hier 4 · E · I / Λ⁴."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/sleeper_spacing",
+        "/track/rail/section_modulus_foot"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 19.7064, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 125, "unit": "kN" }
+            },
+            {
+              "position": { "value": 2.5, "unit": "m" },
+              "load": { "value": 125, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_moment_sagging", "value": 27.66, "unit": "kN.m", "tolerance": 0.001 },
+        { "result": "track.rail_moment_hogging", "value": 11.25, "unit": "kN.m", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "esveld_table_5_6_1",
+      "group": "published",
+      "title": {
+        "en": "A wheel of 170 kN on a rail of 3055 cm⁴",
+        "cs": "Kolo 170 kN na kolejnici s 3055 cm⁴",
+        "de": "Ein Rad von 170 kN auf einer Schiene mit 3055 cm⁴"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.6",
+      "note": {
+        "en": "The source gives the loaded area of 2850 cm²; its sides are chosen here.",
+        "cs": "Zdroj uvádí zatíženou plochu 2850 cm²; její strany jsou zvoleny zde.",
+        "de": "Die Quelle nennt die belastete Fläche von 2850 cm²; ihre Seiten sind hier gewählt."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 3055, "unit": "cm4" },
+            "section_modulus_foot": { "value": 377, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "bedding_modulus",
+            "modulus": { "value": 100, "unit": "MN/m3" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.3, "unit": "m" },
+          "contact_length": { "value": 0.95, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 170, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.characteristic_length", "value": 857, "unit": "mm", "tolerance": 0.001 },
+        { "result": "track.rail_foot_stress", "value": 97, "unit": "N/mm2", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "esveld_table_5_6_2",
+      "group": "published",
+      "title": {
+        "en": "A wheel of 170 kN on a rail of 2346 cm⁴",
+        "cs": "Kolo 170 kN na kolejnici s 2346 cm⁴",
+        "de": "Ein Rad von 170 kN auf einer Schiene mit 2346 cm⁴"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.6",
+      "note": {
+        "en": "The source gives the loaded area of 2850 cm²; its sides are chosen here. The formula and the input of the source give 109 N/mm², as does its own ratio of 13 %; 110 is printed.",
+        "cs": "Zdroj uvádí zatíženou plochu 2850 cm²; její strany jsou zvoleny zde. Vzorec a vstupy zdroje dávají 109 N/mm², stejně jako jeho vlastní poměr 13 %; vytištěno je 110.",
+        "de": "Die Quelle nennt die belastete Fläche von 2850 cm²; ihre Seiten sind hier gewählt. Die Formel und die Eingaben der Quelle ergeben 109 N/mm², ebenso ihr eigenes Verhältnis von 13 %; gedruckt ist 110."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "bedding_modulus",
+            "modulus": { "value": 100, "unit": "MN/m3" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.3, "unit": "m" },
+          "contact_length": { "value": 0.95, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 170, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_foot_stress", "value": 110, "unit": "N/mm2", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "esveld_table_5_6_3",
+      "group": "published",
+      "title": {
+        "en": "A wheel of 170 kN on a rail of 1605 cm⁴",
+        "cs": "Kolo 170 kN na kolejnici s 1605 cm⁴",
+        "de": "Ein Rad von 170 kN auf einer Schiene mit 1605 cm⁴"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, table 5.6",
+      "note": {
+        "en": "The source gives the loaded area of 2850 cm²; its sides are chosen here.",
+        "cs": "Zdroj uvádí zatíženou plochu 2850 cm²; její strany jsou zvoleny zde.",
+        "de": "Die Quelle nennt die belastete Fläche von 2850 cm²; ihre Seiten sind hier gewählt."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 1605, "unit": "cm4" },
+            "section_modulus_foot": { "value": 228, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "bedding_modulus",
+            "modulus": { "value": 100, "unit": "MN/m3" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.3, "unit": "m" },
+          "contact_length": { "value": 0.95, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 170, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "given",
+            "rail": 1,
+            "ballast": 1,
+            "formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.rail_foot_stress", "value": 137, "unit": "N/mm2", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "esveld_5_9_1",
+      "group": "published",
+      "title": {
+        "en": "Exercise: stress in the rail at 140 km/h",
+        "cs": "Úloha: napětí v kolejnici při 140 km/h",
+        "de": "Aufgabe: Spannung in der Schiene bei 140 km/h"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.1",
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/dynamic/certainty_ballast",
+        "/track/dynamic/certainty_formation"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "support_stiffness",
+            "stiffness": { "value": 12, "unit": "kN/mm" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 120, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "eisenmann",
+            "speed": { "value": 140, "unit": "km/h" },
+            "track_condition": 0.2,
+            "certainty_rail": 3,
+            "certainty_ballast": 2,
+            "certainty_formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.characteristic_length", "value": 0.996, "unit": "m", "tolerance": 0.001 },
+        { "result": "track.dynamic_factor_rail", "value": 1.94, "unit": "1", "tolerance": 0.002 },
+        { "result": "track.rail_foot_stress", "value": 185, "unit": "N/mm2", "tolerance": 0.003 }
+      ]
+    },
+    {
+      "id": "esveld_5_9_3",
+      "group": "published",
+      "title": {
+        "en": "Exercise: load on a sleeper",
+        "cs": "Úloha: zatížení pražce",
+        "de": "Aufgabe: Last auf einer Schwelle"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.3",
+      "note": {
+        "en": "The source gives a characteristic length of 0.90 m; the track modulus here is 4 · E · I / Λ⁴.",
+        "cs": "Zdroj uvádí charakteristickou délku 0,90 m; modul podloží je zde 4 · E · I / Λ⁴.",
+        "de": "Die Quelle nennt eine charakteristische Länge von 0,90 m; der Gleismodul ist hier 4 · E · I / Λ⁴."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/contact_width",
+        "/track/contact_length",
+        "/track/rail/section_modulus_foot",
+        "/track/dynamic/certainty_ballast",
+        "/track/dynamic/certainty_formation"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "track_modulus",
+            "modulus": { "value": 30.0356652949, "unit": "MN/m2" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.27, "unit": "m" },
+          "contact_length": { "value": 0.31, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 125, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "eisenmann",
+            "speed": { "value": 100, "unit": "km/h" },
+            "track_condition": 0.2,
+            "certainty_rail": 3,
+            "certainty_ballast": 2,
+            "certainty_formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.sleeper_load", "value": 73.8, "unit": "kN", "tolerance": 0.002 }
+      ]
+    },
+    {
+      "id": "esveld_5_9_4",
+      "group": "published",
+      "title": {
+        "en": "Exercise: pressure on the ballast",
+        "cs": "Úloha: tlak na kolejové lože",
+        "de": "Aufgabe: Druck auf den Schotter"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4",
+      "note": {
+        "en": "The sleeper is between 0.307 m and 0.270 m wide; its mean width is used.",
+        "cs": "Pražec je široký 0,307 m až 0,270 m; počítá se s jeho střední šířkou.",
+        "de": "Die Schwelle ist zwischen 0,307 m und 0,270 m breit; gerechnet wird mit ihrer mittleren Breite."
+      },
+      "chosen": [
+        "/track/rail_distance",
+        "/track/ballast_thickness",
+        "/track/under_ballast/angle",
+        "/track/rail/section_modulus_foot",
+        "/track/dynamic/certainty_rail",
+        "/track/dynamic/certainty_formation"
+      ],
+      "item": {
+        "track": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "second_moment": { "value": 2346, "unit": "cm4" },
+            "section_modulus_foot": { "value": 313, "unit": "cm3" }
+          },
+          "foundation": {
+            "type": "bedding_modulus",
+            "modulus": { "value": 150, "unit": "MN/m3" }
+          },
+          "sleeper_spacing": { "value": 0.6, "unit": "m" },
+          "contact_width": { "value": 0.2885, "unit": "m" },
+          "contact_length": { "value": 0.73, "unit": "m" },
+          "rail_distance": { "value": 1.5, "unit": "m" },
+          "ballast_thickness": { "value": 0.35, "unit": "m" },
+          "under_ballast": {
+            "type": "load_spread",
+            "angle": { "value": 45, "unit": "deg" }
+          },
+          "wheels": [
+            {
+              "position": { "value": 0, "unit": "m" },
+              "load": { "value": 100, "unit": "kN" }
+            }
+          ],
+          "dynamic": {
+            "type": "eisenmann",
+            "speed": { "value": 100, "unit": "km/h" },
+            "track_condition": 0.2,
+            "certainty_rail": 3,
+            "certainty_ballast": 2,
+            "certainty_formation": 1
+          }
+        }
+      },
+      "expected": [
+        { "result": "track.characteristic_length", "value": 0.782, "unit": "m", "tolerance": 0.001 },
+        { "result": "track.dynamic_factor_ballast", "value": 1.51, "unit": "1", "tolerance": 0.003 },
+        { "result": "track.contact_pressure", "value": 0.275, "unit": "N/mm2", "tolerance": 0.003 }
+      ]
+    },
+    {
+      "id": "compendium_11_forces",
+      "group": "published",
+      "title": {
+        "en": "Forces in winter and summer",
+        "cs": "Síly v zimě a v létě",
+        "de": "Kräfte im Winter und im Sommer"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 11, railwayengineering.no",
+      "note": {
+        "en": "The source rounds E · α to 2.4 N/(mm²·K).",
+        "cs": "Zdroj zaokrouhluje E · α na 2,4 N/(mm²·K).",
+        "de": "Die Quelle rundet E · α auf 2,4 N/(mm²·K)."
+      },
+      "chosen": [
+        "/welded_rail/resistance/resistance",
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6297, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "given",
+            "temperature": { "value": 21, "unit": "degC" }
+          },
+          "lowest_temperature": { "value": -30, "unit": "degC" },
+          "highest_temperature": { "value": 55, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 10, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.tensile_force", "value": 771, "unit": "kN", "tolerance": 0.01 },
+        { "result": "welded_rail.compressive_force", "value": 514, "unit": "kN", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "compendium_11_breathing_weak",
+      "group": "published",
+      "title": {
+        "en": "Breathing length at 6 kN/m",
+        "cs": "Délka dýchajícího konce při 6 kN/m",
+        "de": "Atemlänge bei 6 kN/m"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 11, railwayengineering.no",
+      "note": {
+        "en": "The source gives a change of temperature of 40 K.",
+        "cs": "Zdroj uvádí změnu teploty o 40 K.",
+        "de": "Die Quelle nennt eine Temperaturänderung von 40 K."
+      },
+      "chosen": [
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6948, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "given",
+            "temperature": { "value": 20, "unit": "degC" }
+          },
+          "lowest_temperature": { "value": -20, "unit": "degC" },
+          "highest_temperature": { "value": 20, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 6, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.breathing_length", "value": 111, "unit": "m", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "compendium_11_breathing_strong",
+      "group": "published",
+      "title": {
+        "en": "Breathing length at 14 kN/m",
+        "cs": "Délka dýchajícího konce při 14 kN/m",
+        "de": "Atemlänge bei 14 kN/m"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 11, railwayengineering.no",
+      "note": {
+        "en": "The source gives a change of temperature of 40 K.",
+        "cs": "Zdroj uvádí změnu teploty o 40 K.",
+        "de": "Die Quelle nennt eine Temperaturänderung von 40 K."
+      },
+      "chosen": [
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6948, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "given",
+            "temperature": { "value": 20, "unit": "degC" }
+          },
+          "lowest_temperature": { "value": -20, "unit": "degC" },
+          "highest_temperature": { "value": 20, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 14, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.breathing_length", "value": 48, "unit": "m", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "compendium_11_tensioning",
+      "group": "published",
+      "title": {
+        "en": "Tensioning 100 m at 14 °C",
+        "cs": "Napínání 100 m při 14 °C",
+        "de": "Spannen von 100 m bei 14 °C"
+      },
+      "source": "A. Lau, Railway Engineering Compendium, chapter 11, railwayengineering.no",
+      "note": {
+        "en": "The source prints the extension as 8.1 mm; not rounded it is 8.05 mm.",
+        "cs": "Zdroj uvádí prodloužení 8,1 mm; bez zaokrouhlení je to 8,05 mm.",
+        "de": "Die Quelle druckt die Verlängerung als 8,1 mm; ungerundet sind es 8,05 mm."
+      },
+      "chosen": [
+        "/welded_rail/rail/area",
+        "/welded_rail/rail/elasticity",
+        "/welded_rail/lowest_temperature",
+        "/welded_rail/highest_temperature",
+        "/welded_rail/resistance/resistance",
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6297, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "tensioning",
+            "rail_temperature": { "value": 14, "unit": "degC" },
+            "freed_length": { "value": 100, "unit": "m" },
+            "extension": { "value": 8.05, "unit": "mm" }
+          },
+          "lowest_temperature": { "value": 0, "unit": "degC" },
+          "highest_temperature": { "value": 30, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 10, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.neutral_temperature", "value": 21, "unit": "degC", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "s3_2_annex_l",
+      "group": "published",
+      "title": {
+        "en": "Tensioning 350 m at 1 °C",
+        "cs": "Napínání 350 m při 1 °C",
+        "de": "Spannen von 350 m bei 1 °C"
+      },
+      "source": "SŽ S3/2 (2024), Bezstyková kolej, annex L",
+      "chosen": [
+        "/welded_rail/rail/area",
+        "/welded_rail/rail/elasticity",
+        "/welded_rail/lowest_temperature",
+        "/welded_rail/highest_temperature",
+        "/welded_rail/resistance/resistance",
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6297, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "tensioning",
+            "rail_temperature": { "value": 1, "unit": "degC" },
+            "freed_length": { "value": 350, "unit": "m" },
+            "extension": { "value": 88.55, "unit": "mm" }
+          },
+          "lowest_temperature": { "value": 0, "unit": "degC" },
+          "highest_temperature": { "value": 30, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 10, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.neutral_temperature", "value": 23, "unit": "degC", "tolerance": 1e-09 }
+      ]
+    },
+    {
+      "id": "esveld_fig_7_26",
+      "group": "published",
+      "title": {
+        "en": "Force for a change of 40 K",
+        "cs": "Síla při změně o 40 K",
+        "de": "Kraft bei einer Änderung um 40 K"
+      },
+      "source": "C. Esveld, Modern Railway Track, digital edition 4.1, fig. 7.26",
+      "note": {
+        "en": "The source gives a change of temperature of 40 K.",
+        "cs": "Zdroj uvádí změnu teploty o 40 K.",
+        "de": "Die Quelle nennt eine Temperaturänderung von 40 K."
+      },
+      "chosen": [
+        "/welded_rail/resistance/resistance",
+        "/welded_rail/rail_length"
+      ],
+      "item": {
+        "welded_rail": {
+          "rail": {
+            "elasticity": { "value": 210, "unit": "GPa" },
+            "area": { "value": 6000, "unit": "mm2" },
+            "expansion": { "value": 1.15e-05, "unit": "1/K" }
+          },
+          "neutral": {
+            "type": "given",
+            "temperature": { "value": 20, "unit": "degC" }
+          },
+          "lowest_temperature": { "value": -20, "unit": "degC" },
+          "highest_temperature": { "value": 20, "unit": "degC" },
+          "resistance": {
+            "type": "constant",
+            "resistance": { "value": 10, "unit": "kN/m" }
+          },
+          "rail_length": { "value": 5000, "unit": "m" }
+        }
+      },
+      "expected": [
+        { "result": "welded_rail.tensile_force", "value": 580, "unit": "kN", "tolerance": 0.001 }
+      ]
+    },
+    {
+      "id": "s4_annex_8_1",
+      "group": "published",
+      "title": {
+        "en": "One layer on ground of 8 MPa",
+        "cs": "Jedna vrstva na zemině s modulem 8 MPa",
+        "de": "Eine Schicht auf Boden mit 8 MPa"
+      },
+      "source": "SŽ S4 (2025), Železniční spodek, annex 8, example 1",
+      "note": {
+        "en": "The source rounds the ratios to two digits on the way, which moves its results by up to 0.6 %.",
+        "cs": "Zdroj při výpočtu zaokrouhluje poměry na dvě číslice, což posouvá jeho výsledky až o 0,6 %.",
+        "de": "Die Quelle rundet die Verhältnisse unterwegs auf zwei Stellen, was ihre Ergebnisse um bis zu 0,6 % verschiebt."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "ivanov"
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 8, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.4, "unit": "m" },
+              "modulus": { "value": 80, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 36.8, "unit": "MPa", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "s4_annex_8_2",
+      "group": "published",
+      "title": {
+        "en": "Another single layer on ground of 10 MPa",
+        "cs": "Jiná jedna vrstva na zemině s modulem 10 MPa",
+        "de": "Eine andere einzelne Schicht auf Boden mit 10 MPa"
+      },
+      "source": "SŽ S4 (2025), Železniční spodek, annex 8, example 2",
+      "note": {
+        "en": "The source rounds the ratios to two digits on the way, which moves its results by up to 0.6 %.",
+        "cs": "Zdroj při výpočtu zaokrouhluje poměry na dvě číslice, což posouvá jeho výsledky až o 0,6 %.",
+        "de": "Die Quelle rundet die Verhältnisse unterwegs auf zwei Stellen, was ihre Ergebnisse um bis zu 0,6 % verschiebt."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "ivanov"
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 10, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.3, "unit": "m" },
+              "modulus": { "value": 110, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 38.7, "unit": "MPa", "tolerance": 0.01 }
+      ]
+    },
+    {
+      "id": "s4_annex_8_3",
+      "group": "published",
+      "title": {
+        "en": "Two layers on ground of 10 MPa",
+        "cs": "Dvě vrstvy na zemině s modulem 10 MPa",
+        "de": "Zwei Schichten auf Boden mit 10 MPa"
+      },
+      "source": "SŽ S4 (2025), Železniční spodek, annex 8, example 3",
+      "note": {
+        "en": "The source rounds the ratios to two digits on the way, which moves its results by up to 0.6 %.",
+        "cs": "Zdroj při výpočtu zaokrouhluje poměry na dvě číslice, což posouvá jeho výsledky až o 0,6 %.",
+        "de": "Die Quelle rundet die Verhältnisse unterwegs auf zwei Stellen, was ihre Ergebnisse um bis zu 0,6 % verschiebt."
+      },
+      "item": {
+        "substructure": {
+          "method": {
+            "type": "ivanov"
+          },
+          "plate_diameter": { "value": 300, "unit": "mm" },
+          "subgrade_modulus": { "value": 10, "unit": "MPa" },
+          "layers_from_bottom": [
+            {
+              "key": "layer_1",
+              "thickness": { "value": 0.4, "unit": "m" },
+              "modulus": { "value": 110, "unit": "MPa" }
+            },
+            {
+              "key": "layer_2",
+              "thickness": { "value": 0.25, "unit": "m" },
+              "modulus": { "value": 110, "unit": "MPa" }
+            }
+          ]
+        }
+      },
+      "expected": [
+        { "result": "substructure.equivalent_modulus.layer_1", "value": 48.5, "unit": "MPa", "tolerance": 0.01 },
+        { "result": "substructure.equivalent_modulus.layer_2", "value": 77.3, "unit": "MPa", "tolerance": 0.01 }
+      ]
+    }
+  ]
+}

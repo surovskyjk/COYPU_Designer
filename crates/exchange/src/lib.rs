@@ -8,31 +8,55 @@
 
 #![forbid(unsafe_code)]
 
+// The parts of a design that the tests share name this crate from outside.
+#[cfg(test)]
+extern crate self as coypu_designer_exchange;
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod test_parts;
+
 mod calculate;
+mod calculation;
 mod compare;
+pub mod document;
 mod fingerprint;
 mod input;
+mod item;
 mod measure;
 pub mod report;
 mod result;
 pub mod schema;
+mod sheet;
+mod structure;
+mod worked;
 
-pub use calculate::evaluate;
+pub use calculate::{evaluate, evaluate_in, evaluate_work, Outcome};
+pub use calculation::{
+    file_sha256, from_input, read_calculation, CalculationFile, CalculationReference, ElementReference, Item,
+};
 pub use compare::{compare, ElementState, State};
 pub use input::{
-    read_input, Alignment, Application, Element, EntityId, Input, InputDocument, Limit, LimitKind, Project,
-    Refusal, Source,
+    format_of, read_input, Alignment, Application, Element, EntityId, Input, InputDocument, Limit, LimitKind,
+    Project, Refusal, Source, Work,
 };
+pub use item::{ItemOutcome, NumberedCheck, PartOutcome};
 pub use result::{
     read_result, Calculation, Check, ElementResult, MethodUsed, Position, ResultDocument, ResultItem, Status,
     Summary,
+};
+
+pub use sheet::{sheets, CalculationSheet, ResultStep};
+pub use worked::{
+    examples, work_out_examples, Comparison, Example, Expected, Group, WorkedExample, WORKED_EXAMPLES,
 };
 
 /// `format` of an input document.
 pub const INPUT_FORMAT: &str = "coypu-designer-input";
 /// `format` of a result document.
 pub const RESULT_FORMAT: &str = "coypu-designer-result";
-/// The version of both formats that this program reads and writes.
+/// `format` of the program's own file, `.coypud`.
+pub const CALCULATION_FORMAT: &str = "coypu-designer-calculation";
+/// The version of the three formats that this program reads and writes.
 pub const FORMAT_VERSION: u64 = 1;
 /// Printed in every result and report.
 pub const NOTICE: &str = "These results must be checked by a qualified person before they are used. The program does \

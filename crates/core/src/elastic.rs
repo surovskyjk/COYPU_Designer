@@ -138,11 +138,11 @@ fn surface_response(subgrade: f64, layers: &[ElasticLayer], poisson: f64, a: &Bl
     -compliance[1][1]
 }
 
-/// The modulus of the homogeneous half-space that settles as much as the layered one, under the centre of a
-/// uniform load on a circle of the given radius. `layers` run from the bottom up, bonded to each other.
-pub(crate) fn equivalent_modulus(subgrade: f64, layers: &[ElasticLayer], poisson: f64, radius: f64) -> f64 {
+/// How much more the surface settles than on the top layer's material alone, under the centre of a uniform load p on a
+/// circle of the radius a, as a multiple of `p·a / E_top`. `layers` run from the bottom up, bonded to each other.
+pub(crate) fn further_settlement(subgrade: f64, layers: &[ElasticLayer], poisson: f64, radius: f64) -> f64 {
     let Some(top) = layers.last() else {
-        return subgrade;
+        return 0.0;
     };
     let a = system(poisson);
     let alone = 2.0 * (1.0 - poisson * poisson);
@@ -166,9 +166,8 @@ pub(crate) fn equivalent_modulus(subgrade: f64, layers: &[ElasticLayer], poisson
         from = to;
         width = (2.0 * width).min(2.0);
     }
-    let difference: f64 = panels
+    panels
         .iter()
         .map(|&(from, to)| gauss_panel(&integrand, from, to))
-        .sum();
-    top.modulus * alone / (alone + difference)
+        .sum()
 }

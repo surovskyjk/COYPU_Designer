@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 coypu-designer-core.workspace = true
+coypu-designer-sheet.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_path_to_error.workspace = true

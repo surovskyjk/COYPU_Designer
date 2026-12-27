@@ -1,7 +1,9 @@
 //! The result document.
 
+use coypu_designer_sheet::language::Language;
 use serde::{Deserialize, Serialize};
 
+use crate::calculation::CalculationReference;
 use crate::input::{read, Alignment, Application, EntityId, LimitKind, Project, Refusal, Source};
 use crate::RESULT_FORMAT;
 
@@ -165,6 +167,9 @@ pub struct ResultDocument {
     /// The files that the input was made from, as in the input.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<Source>,
+    /// The calculation file that it was made with, for a program that links to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calculation: Option<CalculationReference>,
     /// Always [`crate::NOTICE`].
     pub notice: String,
     /// The project, as in the input.
@@ -183,5 +188,5 @@ pub struct ResultDocument {
 ///
 /// The reason why the document is refused.
 pub fn read_result(text: &str) -> Result<ResultDocument, Vec<Refusal>> {
-    read::<ResultDocument>(text, RESULT_FORMAT).map(|(_, document)| document)
+    read::<ResultDocument>(text, RESULT_FORMAT, Language::English).map(|(_, document)| document)
 }

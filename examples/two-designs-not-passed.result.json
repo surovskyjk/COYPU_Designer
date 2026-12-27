@@ -37,7 +37,7 @@
             {
               "id": "layered_elastic",
               "title": "Exact linear-elastic solution of the layered half-space (Burmister's problem)",
-              "formula": "E_e = 2(1−ν²)·p·a / w, where w is the settlement under the centre of a uniform load p on a circle of radius a, from the Hankel transform of the equations of elasticity with full bond between the layers. Units: E, p in Pa; a, w in m; ν without unit.",
+              "formula": "r = D/2; E_e = 2·E_1·(1 − ν²)/(2·(1 − ν²) + Δ). The settlement of the surface is an integral over all wave numbers of the load, from the equations of elasticity for every layer. It is worked out by numbers. This is the part beyond the settlement that the top layer's material alone would show, as a multiple of p·r/E_1. Symbols: D in m: diameter of the load plate; r in m: radius of the load plate; Δ: further settlement through everything below the layer; E_1 in Pa: modulus of the layer; ν: Poisson's ratio; E_e in Pa: equivalent modulus on top of the layer.",
               "source": "The model of elastic layers with full bond on a half-space: D. Li, J. Hyslip, T. Sussmann and S. Chrismer (2016), Railway Geotechnics, section 4.1.4. The solution is derived here from the equations of elasticity and proven in the tests (docs/verification.md)",
               "validity": "Linear elasticity, one Poisson's ratio for all layers, bonded layers of unlimited width. Layers may be softer or stiffer than those below."
             }
@@ -88,7 +88,7 @@
             {
               "id": "ivanov",
               "title": "Arctangent formula for two layers, applied from the bottom up (Ivanov, DORNII method)",
-              "formula": "n = (E1/E0)^(1/2.5); E_e = E0 / [1 − (2/π)·(1 − n^(−3.5))·arctan(n·h/D)]. Units: E in Pa; h and the plate diameter D in m; n without unit.",
+              "formula": "n = (E_1/E_0)^(1/2.5); E_e = E_0/(1 − 2·(1 − n^(−3.5))·arctan(n·h/D)/π). Symbols: E_1 in Pa: modulus of the layer; E_0 in Pa: equivalent modulus below the layer; n: ratio of the thicknesses in the two materials; h in m: thickness of the layer; D in m: diameter of the load plate; E_e in Pa: equivalent modulus on top of the layer.",
               "source": "SŽ S4 (2025), Železniční spodek, annex 6, art. 12, for D = 0.30 m and without the name of an author. The name and any other D: O. Plášek, P. Frantík and N. Svobodová (2020), Track bed design and evaluation methods, CETRA 2020. The bound of h/D: J. Mandula (2010), Contribution to modelling of sleeper bed, CETRA 2010, whose chart ends at a layer of 0.6 m",
               "validity": "Two-layer steps with h/D ≤ 2 and each layer at least as stiff as the equivalent modulus below it. For thick layers the formula rises above the modulus of the layer itself; such a result is refused. As with odemark, several layers can overstate the modulus against layered_elastic."
             }
@@ -140,7 +140,7 @@
             {
               "id": "zimmermann",
               "title": "Infinite beam on an elastic foundation (Winkler, Zimmermann)",
-              "formula": "Λ = (4EI/k)^(1/4); with ξ = |x|/Λ, η = e^(−ξ)(cos ξ + sin ξ) and μ = e^(−ξ)(cos ξ − sin ξ), summed over the wheels Q: deflection w = Σ Q·η/(2kΛ), bending moment M = Σ Q·Λ·μ/4, sleeper load per rail S = k·a·w, rail stress σ = M/W, contact pressure S/(b·l). The track modulus is k as given, or c/a from the stiffness c of one support, or C·b·l/a from the bedding modulus C. Units: E in Pa; I in m⁴; W in m³; k in N/m²; c in N/m; C in N/m³; Q, S in N; M in N·m; Λ, a, b, l, x, w in m.",
+              "formula": "k = c/a; k = C·b·l/a; Λ = ⁴√(4·E·I/k); ξ = |(x − X)/Λ|; η = e^(−ξ)·(cos ξ + sin ξ); μ = e^(−ξ)·(cos ξ − sin ξ); F = Σ_i Q·D_r·η; w = F/(2·k·Λ); u = max(−w, 0); M = Σ_i Q·D_r·Λ·μ/4; M_h = max(−M, 0); σ = M/W; S = k·a·w; q = S·D_b/(D_r·b·l). The place is found by a search along the rail, up to eight characteristic lengths beyond the outer wheels. The track modulus is k as given, or it follows from the stiffness c of one support or from the bedding modulus C. Symbols: c in N/m: stiffness of one support of one rail; a in m: sleeper spacing; k in N/m²: track modulus for one rail, from the stiffness of a support; C in N/m³: bedding modulus under the sleeper; b in m: width of the loaded area, along the track; l in m: length of the loaded area, across the track; E in Pa: modulus of elasticity of the rail; I in m⁴: second moment of area of the rail; Λ in m: characteristic length of the rail on its support; x in m: place along the rail; X in m: position of the wheel; ξ: distance from a wheel, in characteristic lengths; η: share of a wheel in the deflection, by its distance; μ: share of a wheel in the bending moment, by its distance; Q in N: load of the wheel; D_r: dynamic factor for the rail and the sleeper; F in N: loads of the wheels, weighted by their shares; w in m: deflection of the rail; u in m: uplift of the rail; M in N·m: bending moment of the rail; M_h in N·m: bending moment with tension in the rail head; W in m³: section modulus; σ in Pa: bending stress in the rail; S in N: load of a sleeper from one rail; D_b: dynamic factor for the pressure on the ballast; q in Pa: pressure between the sleeper and the ballast.",
               "source": "C. Esveld, Modern Railway Track, digital edition 4.1, sections 5.2, 5.3 and 5.8.2 (eq. 5.10, 5.17 to 5.28, 5.43, 5.76, 5.80), which names Winkler and Zimmermann; the same beam in D. Li et al. (2016), Railway Geotechnics, eq. (4.1) to (4.10)",
               "validity": "Linear and evenly spread support, sleeper spacing up to 1.0·Λ (the program's own bound). Shear deformation, the track's own weight, lateral forces and thermal stress are left out. Negative support reactions are kept in the sum; the report gives the greatest uplift."
             },
@@ -154,7 +154,7 @@
             {
               "id": "load_spread",
               "title": "Spread of the load through the ballast at a constant angle",
-              "formula": "p = S / (B·L) with B = min(b + 2h·tan θ, a) and L = l + 2h·tan θ; where L exceeds the distance s of the rails, the two areas overlap and p = 2S / (B·(s + L)). Units: S in N; b, l, h, a, s in m; θ measured from the vertical; p in Pa.",
+              "formula": "S_f = S·D_f/D_r; B = min(b + 2·h·tan θ, a); L = l + 2·h·tan θ; p = S_f/(B·L); p = 2·S_f/(B·(s + L)). The last formula holds where L exceeds the distance s of the rails. Symbols: S in N: load of the sleeper from one rail; D_f: dynamic factor for the pressure under the ballast; D_r: dynamic factor for the rail and the sleeper; S_f in N: load of the sleeper for the pressure under the ballast; b in m: width of the loaded area, along the track; h in m: thickness of the ballast under the sleeper; θ in rad: angle of the spread, from the vertical; a in m: sleeper spacing; B in m: width of the spread area along the track, at most the sleeper spacing; l in m: length of the loaded area, across the track; L in m: length of the spread area across the track; p in Pa: pressure under the ballast, the areas of the two rails apart; s in m: distance between the middles of the two rails.",
               "source": "B. Indraratna, W. Salim and C. Rujikiatkamjorn (2011), Advanced Rail Geotechnology – Ballasted Track, section 2.5.3, for tan θ = 1/2 and one sleeper. Any other angle and the overlap of the areas follow here from equilibrium",
               "validity": "Average pressure on the spread area, not its peak. θ from 14° to 45°: sources differ widely, from 14° to 20° by the kind of ballast (J. Holzfeind et al. (eds., 2026), Handbook Railway Infrastructure, section 2.4.4) over 26.6° (Indraratna et al.) to 45° (R. Menius and V. Matthews (2017), Bahnbau und Bahninfrastruktur, fig. 10.1, in the ground). Where the areas of neighbouring sleepers would overlap, the neighbours are taken as fully loaded."
             }
@@ -302,21 +302,21 @@
             {
               "id": "thermal_force",
               "title": "Thermal force of a fully restrained rail",
-              "formula": "N = E·A·α·|T_n − T|, σ = N/A: tension below the neutral temperature T_n, compression above it. Units: E, σ in Pa; A in m²; α in 1/K; T in °C; N in N.",
+              "formula": "N = E·A·max(α·(T_n − T_min), 0); N = E·A·max(α·(T_max − T_n), 0); σ = N/A. Symbols: E in Pa: modulus of elasticity of the rail; A in m²: cross-section of the rail; α in 1/K: thermal expansion of the rail; T_n in °C: neutral temperature; T_min in °C: lowest rail temperature; N in N: tensile thermal force at the lowest rail temperature; T_max in °C: highest rail temperature; σ in Pa: thermal stress.",
               "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.55); A. Lau, Railway Engineering Compendium, chapter 11, eq. (11.3), railwayengineering.no",
               "validity": "Elastic steel, straight track, no movement of the rail in the middle, no creep and no braking force."
             },
             {
               "id": "tensioning",
               "title": "Neutral temperature from the extension of a freed rail",
-              "formula": "T_n = T_r + ΔL/(α·L), for a freed length L at the rail temperature T_r that is extended by ΔL. Units: T in °C; L, ΔL in m; α in 1/K.",
+              "formula": "T_n = T_r + ΔL/(L_f·α). Symbols: T_r in °C: rail temperature during the work; ΔL in m: extension by the tensors; L_f in m: freed length; α in 1/K: thermal expansion of the rail; T_n in °C: neutral temperature after tensioning.",
               "source": "SŽ S3/2 (2024), Bezstyková kolej, annex L; A. Lau, Railway Engineering Compendium, chapter 11, railwayengineering.no",
-              "validity": "The rail lies free of friction over the whole length L and is fixed at both ends of it. The result must lie between −20 °C and 60 °C."
+              "validity": "The rail lies free of friction over the whole length L_f and is fixed at both ends of it. The result must lie between −20 °C and 60 °C."
             },
             {
               "id": "constant",
               "title": "Constant longitudinal resistance (rigid-plastic)",
-              "formula": "Breathing length L = N/r; movement of a free end u = N²/(2·E·A·r); gap after a break g = N²/(E·A·r), which is twice u. Units: N in N; r in N/m; E in Pa; A in m²; L, u, g in m.",
+              "formula": "L = N/r; u = L·N/(2·E·A); g = 2·u. Symbols: N in N: thermal force; r in N/m: longitudinal resistance for one rail; L in m: breathing length with constant resistance; E in Pa: modulus of elasticity of the rail; A in m²: cross-section of the rail; u in m: movement of a free end with constant resistance; g in m: gap after a rail break.",
               "source": "C. Esveld, Modern Railway Track, digital edition 4.1, section 7.3.2, eq. (7.56) to (7.59) and fig. 7.23. The gap as twice the movement of an end: J. Holzfeind et al. (eds., 2026), Handbook Railway Infrastructure, section 2.2.2; G. Samavedam et al. (1997), Investigation on CWR longitudinal restraint behavior in winter rail break and summer destressing operations, DOT/FRA/ORD-97/01",
               "validity": "Quasi-static, one temperature along the rail, the same resistance on both sides, no resistance of a joint. The rail must be at least twice as long as the breathing length."
             }

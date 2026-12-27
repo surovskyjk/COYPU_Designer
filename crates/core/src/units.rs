@@ -5,6 +5,8 @@
 pub trait Quantity: Copy {
     /// The SI unit, for messages.
     const SI_UNIT: &'static str;
+    /// The kind of quantity.
+    const KIND: Kind;
     /// Wraps a value given in the SI unit.
     fn from_si(value: f64) -> Self;
     /// The value in the SI unit.
@@ -12,7 +14,30 @@ pub trait Quantity: Copy {
 }
 
 macro_rules! quantities {
-    ($($(#[$doc:meta])* $name:ident [$unit:literal];)*) => {$(
+    ($($(#[$doc:meta])* $name:ident [$unit:literal];)*) => {
+        /// The kinds of quantity, for programs that show a value with its unit.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum Kind {
+            /// A number without a unit.
+            Number,
+            /// A temperature on the Celsius scale.
+            Temperature,
+            $($(#[$doc])* $name,)*
+        }
+
+        impl Kind {
+            /// The SI unit; empty for a number.
+            #[must_use]
+            pub const fn si_unit(self) -> &'static str {
+                match self {
+                    Self::Number => "",
+                    Self::Temperature => "°C",
+                    $(Self::$name => $unit,)*
+                }
+            }
+        }
+
+        $(
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
         pub struct $name(f64);
@@ -27,6 +52,7 @@ macro_rules! quantities {
 
         impl Quantity for $name {
             const SI_UNIT: &'static str = $unit;
+            const KIND: Kind = Kind::$name;
             fn from_si(value: f64) -> Self {
                 Self(value)
             }
@@ -39,6 +65,20 @@ macro_rules! quantities {
             type Output = Self;
             fn add(self, other: Self) -> Self {
                 Self(self.0 + other.0)
+            }
+        }
+
+        impl core::ops::Sub for $name {
+            type Output = Self;
+            fn sub(self, other: Self) -> Self {
+                Self(self.0 - other.0)
+            }
+        }
+
+        impl core::ops::Neg for $name {
+            type Output = Self;
+            fn neg(self) -> Self {
+                Self(-self.0)
             }
         }
 
@@ -63,6 +103,18 @@ macro_rules! quantities {
             }
         }
     )*};
+}
+
+/// A number without a unit.
+impl Quantity for f64 {
+    const SI_UNIT: &'static str = "";
+    const KIND: Kind = Kind::Number;
+    fn from_si(value: f64) -> Self {
+        value
+    }
+    fn si(self) -> f64 {
+        self
+    }
 }
 
 quantities! {
@@ -114,6 +166,7 @@ impl Temperature {
 
 impl Quantity for Temperature {
     const SI_UNIT: &'static str = "°C";
+    const KIND: Kind = Kind::Temperature;
     fn from_si(value: f64) -> Self {
         Self(value)
     }
@@ -186,5 +239,13 @@ impl core::ops::Mul<TemperatureDifference> for ThermalExpansion {
     type Output = f64;
     fn mul(self, difference: TemperatureDifference) -> f64 {
         self.0 * difference.0
+    }
+}
+
+impl core::ops::Div<ThermalExpansion> for f64 {
+    /// The change of temperature that gives a strain.
+    type Output = TemperatureDifference;
+    fn div(self, expansion: ThermalExpansion) -> TemperatureDifference {
+        TemperatureDifference(self / expansion.0)
     }
 }

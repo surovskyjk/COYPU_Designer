@@ -148,6 +148,8 @@ dependencies = [
  "clap",
  "coypu-designer-core",
  "coypu-designer-exchange",
+ "coypu-designer-files",
+ "coypu-designer-sheet",
  "serde_json",
 ]
 
@@ -163,11 +165,25 @@ name = "coypu-designer-exchange"
 version = "0.1.0"
 dependencies = [
  "coypu-designer-core",
+ "coypu-designer-sheet",
  "jsonschema",
  "serde",
  "serde_json",
  "serde_path_to_error",
  "sha2",
+]
+
+[[package]]
+name = "coypu-designer-files"
+version = "0.1.0"
+
+[[package]]
+name = "coypu-designer-sheet"
+version = "0.1.0"
+dependencies = [
+ "coypu-designer-core",
+ "libm",
+ "serde",
 ]
 
 [[package]]

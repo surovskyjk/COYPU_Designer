@@ -13,8 +13,13 @@ const LEFT_OUT: [&str; 4] = ["application", "name", "revision", "sources"];
 pub(crate) fn of(value: &Value) -> String {
     let mut text = String::new();
     canonical(value, &mut text);
-    let mut hex = String::with_capacity(64);
-    for byte in Sha256::digest(text.as_bytes()) {
+    hexadecimal(&Sha256::digest(text.as_bytes()))
+}
+
+/// Bytes as lowercase hexadecimal characters.
+pub(crate) fn hexadecimal(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(2 * bytes.len());
+    for byte in bytes {
         // Writing to a string cannot fail.
         let _ = write!(hex, "{byte:02x}");
     }
