@@ -39,7 +39,7 @@ pub use input::{
     format_of, read_input, Alignment, Application, Element, EntityId, Input, InputDocument, Limit, LimitKind,
     Project, Refusal, Source, Work,
 };
-pub use item::{ItemOutcome, NumberedCheck, PartOutcome};
+pub use item::{CanHaveLimit, ItemOutcome, NumberedCheck, PartOutcome, ShownResult};
 pub use result::{
     read_result, Calculation, Check, ElementResult, MethodUsed, Position, ResultDocument, ResultItem, Status,
     Summary,

@@ -1,0 +1,236 @@
+// Runs the real app from start to finish: its window, its page, its commands and its files. Only the file dialogs are
+// answered by this script, which the feature "scripted-dialogs" makes possible. Linux only: WebKitWebDriver steers the
+// web view that the app uses there.
+//
+//   npx tauri build --debug --no-bundle --features scripted-dialogs
+//   xvfb-run -a npm run smoke -- [folder for pictures]
+import { spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const app = join(root, 'target', 'debug', 'coypu-designer-app');
+const pictures = process.argv[2];
+const folder = mkdtempSync(join(tmpdir(), 'coypu-designer-smoke-'));
+const answers = join(folder, 'answers');
+const calculation = join(folder, 'line.coypud');
+const PORT = 4460;
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+  console.log(`ok  ${message}`);
+}
+
+const driver = spawn('WebKitWebDriver', [`--port=${PORT}`, '--host=127.0.0.1'], {
+  stdio: ['ignore', 'inherit', 'inherit'],
+  env: {
+    ...process.env,
+    TAURI_AUTOMATION: 'true',
+    TAURI_WEBVIEW_AUTOMATION: 'true',
+    COYPU_DESIGNER_ANSWERS: answers,
+    // The settings of whoever runs this stay as they are.
+    XDG_CONFIG_HOME: join(folder, 'config'),
+    XDG_DATA_HOME: join(folder, 'data'),
+    XDG_CACHE_HOME: join(folder, 'cache'),
+    LANG: 'en_GB.UTF-8',
+    LANGUAGE: 'en',
+  },
+});
+
+async function send(method, path, body) {
+  const response = await fetch(`http://127.0.0.1:${PORT}${path}`, {
+    method,
+    ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  const { value } = await response.json();
+  if (!response.ok) throw new Error(`${value.error}: ${value.message}`);
+  return value;
+}
+
+/** The driver needs a moment to listen. */
+async function listening() {
+  for (let i = 0; i < 50; i += 1) {
+    try {
+      if ((await send('GET', '/status')).ready) return;
+    } catch {
+      await wait(100);
+    }
+  }
+  throw new Error('WebKitWebDriver does not answer');
+}
+
+class Page {
+  constructor(session) {
+    this.path = `/session/${session}`;
+  }
+
+  static async open(args) {
+    const options = { 'webkitgtk:browserOptions': { binary: app, args } };
+    const { sessionId } = await send('POST', '/session', { capabilities: { alwaysMatch: options } });
+    const page = new Page(sessionId);
+    await page.until('the page is there', () => document.querySelector('.view') !== null);
+    return page;
+  }
+
+  run(script, ...args) {
+    return send('POST', `${this.path}/execute/sync`, { script: `return (${script}).apply(null, arguments)`, args });
+  }
+
+  async until(message, script, ...args) {
+    for (let i = 0; i < 100; i += 1) {
+      if (await this.run(script, ...args)) return console.log(`ok  ${message}`);
+      await wait(50);
+    }
+    const text = await this.run(() => document.body.innerText);
+    throw new Error(`not seen: ${message}\n${text}`);
+  }
+
+  /** Waits for a text on the page. */
+  sees(text, within = 'body') {
+    const found = (text, within) => document.querySelector(within)?.innerText.includes(text) ?? false;
+    return this.until(`"${text}"`, found, text, within);
+  }
+
+  /** Presses the button with this text or label, as the user would. */
+  async press(name) {
+    const find = (name) =>
+      [...document.querySelectorAll('button')].find((button) => button.innerText.trim() === name || button.getAttribute('aria-label') === name);
+    const element = await this.run(find, name);
+    if (!element) throw new Error(`no button "${name}"`);
+    await send('POST', `${this.path}/element/${Object.values(element)[0]}/click`, {});
+  }
+
+  /** Types into the field with this label. */
+  async type(label, text) {
+    const find = (label) => {
+      const found = [...document.querySelectorAll('label')].find((element) => element.innerText.trim() === label);
+      return found && document.getElementById(found.htmlFor);
+    };
+    const element = await this.run(find, label);
+    if (!element) throw new Error(`no field "${label}"`);
+    const path = `${this.path}/element/${Object.values(element)[0]}`;
+    await send('POST', `${path}/clear`, {});
+    await send('POST', `${path}/value`, { text });
+  }
+
+  async picture(name) {
+    if (!pictures) return;
+    mkdirSync(pictures, { recursive: true });
+    writeFileSync(join(pictures, `${name}.png`), Buffer.from(await send('GET', `${this.path}/screenshot`), 'base64'));
+  }
+
+  close() {
+    return send('DELETE', this.path);
+  }
+}
+
+const answer = (...lines) => writeFileSync(answers, `${lines.join('\n')}\n`);
+const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+async function main() {
+  await listening();
+  copyFileSync(join(root, 'examples', 'track-section.coypud'), calculation);
+  const { id } = read(calculation);
+
+  // The program starts with a calculation, as when a user opens it from a folder.
+  let page = await Page.open([calculation]);
+  await page.sees('line.coypud');
+  await page.sees('106.4 MPa', '.result.active');
+  const formulas = await page.run(() => ({
+    made: document.querySelectorAll('.derivation math').length,
+    same: document.querySelectorAll('.derivation .mark.ok').length,
+    differs: document.querySelectorAll('.mark.bad').length,
+    fraction: document.querySelector('.final mfrac')?.getBoundingClientRect().height ?? 0,
+    line: document.querySelector('.final mi')?.getBoundingClientRect().height ?? 0,
+    fonts: new Set([...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family)).size,
+  }));
+  check(formulas.made > 20, 'the steps have formulas');
+  check(formulas.same > 3 && formulas.differs === 0, 'every step came out the same when worked out again');
+  check(formulas.fraction > 1.5 * formulas.line, 'a fraction is set as a fraction');
+  check(formulas.fonts === 3, 'the letters of the program are loaded');
+  await page.picture('calculation');
+
+  // A change of the user changes the results.
+  await page.type('Second moment of area', '3038,3');
+  await page.sees('changes not saved');
+  await page.until('another stress', () => !document.querySelector('.result.active')?.innerText.includes('106.4 MPa'));
+  await page.type('Second moment of area', '3038x');
+  await page.sees('“3038x” is not a number.');
+  await page.type('Second moment of area', '3038.3');
+
+  // Saving keeps the id; a copy gets its own.
+  await page.press('Save');
+  await page.sees('Saved in line.coypud.');
+  check(read(calculation).id === id, 'the id has stayed');
+  check(read(calculation).items[0].track.rail.second_moment.value === 3038.3, 'the file holds the change');
+  answer(join(folder, 'copy'));
+  await page.press('Save as…');
+  await page.sees('Saved in copy.coypud as a separate calculation');
+  const copy = read(join(folder, 'copy.coypud'));
+  check(copy.id !== id && /^[0-9a-f-]{36}$/.test(copy.id), 'the copy has an id of its own');
+
+  // The calculation sheet on the page and as a file.
+  await page.press('Calculation sheet');
+  await page.sees('All numbers came out the same to the last bit.');
+  await page.picture('sheet');
+  answer(`${folder}/`);
+  await page.press('LaTeX…');
+  await page.sees('Written: Example line.tex');
+  const latex = readFileSync(join(folder, 'Example line.tex'), 'utf8');
+  check(latex.includes('\\end{document}'), 'the LaTeX document is whole');
+
+  // What goes to Builder names the calculation and its file.
+  await page.press('Review');
+  await page.sees('A limit is not kept');
+  await page.picture('review');
+  answer(`${folder}/`);
+  await page.press('Result…');
+  await page.sees('Written: Example line.result.designer.json');
+  const { calculation: reference } = read(join(folder, 'Example line.result.designer.json'));
+  check(reference.id === copy.id && reference.file_name === 'copy.coypud', 'the result names its calculation');
+
+  await page.press('Methods');
+  await page.sees('Odemark');
+  await page.press('Examples');
+  await page.sees('28 of 28 examples give the known results');
+  await page.picture('examples');
+
+  // An example becomes a calculation of the user.
+  await page.press('Open as a calculation');
+  await page.sees('Not in a file yet');
+  await page.sees('25.00 kN·m');
+
+  // A user who changes their mind in the dialog loses nothing.
+  answer('');
+  await page.press('Save');
+  await wait(300);
+  await page.sees('Not in a file yet');
+
+  // The language is remembered.
+  await page.press('CS');
+  await page.sees('Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.');
+  await page.picture('czech');
+  await page.close();
+  page = await Page.open([]);
+  await page.sees('Posouzení');
+  await page.sees('Zatím není v souboru');
+  await page.close();
+  check(!existsSync(join(folder, 'calculation.coypud')), 'nothing was written without a place');
+}
+
+let failed = false;
+try {
+  await main();
+  console.log('The app works.');
+} catch (error) {
+  failed = true;
+  console.error(`FAILED: ${error.stack}`);
+} finally {
+  driver.kill();
+  rmSync(folder, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

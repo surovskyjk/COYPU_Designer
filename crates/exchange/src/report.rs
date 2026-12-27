@@ -246,7 +246,7 @@ pub(crate) fn number(value: f64) -> String {
 }
 
 /// A place in centimetres. A few millimetres before the origin are not "-0.00 m".
-fn place(metres: f64) -> String {
+pub(crate) fn place(metres: f64) -> String {
     let text = format!("{metres:.2} m");
     match text.strip_prefix('-') {
         Some(zero @ "0.00 m") => zero.to_owned(),
@@ -256,14 +256,28 @@ fn place(metres: f64) -> String {
 
 /// A number and its unit, without a space at the end where there is no unit.
 pub(crate) fn with_unit(number: &str, unit: &str) -> String {
-    let unit = match unit {
-        "1" => return number.to_owned(),
+    join(number, &escape(&unit_text(unit)))
+}
+
+/// The same as plain text, for the screen.
+pub(crate) fn with_plain_unit(number: &str, unit: &str) -> String {
+    join(number, &unit_text(unit))
+}
+
+fn join(number: &str, unit: &str) -> String {
+    match unit {
+        "" => number.to_owned(),
+        unit => format!("{number} {unit}"),
+    }
+}
+
+/// A unit as people write it; nothing for a pure number.
+fn unit_text(unit: &str) -> String {
+    match unit {
+        "1" => String::new(),
         "degC" => "°C".to_owned(),
-        "kN.m" => "kN·m".to_owned(),
-        "N.m" => "N·m".to_owned(),
-        other => escape(&other.replace('2', "²")),
-    };
-    format!("{number} {unit}")
+        other => other.replace('.', "·").replace('2', "²"),
+    }
 }
 
 /// Rounded up, so that a limit that is just exceeded never reads as 100.0 %.

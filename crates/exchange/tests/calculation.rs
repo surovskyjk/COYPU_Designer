@@ -304,6 +304,42 @@ fn the_calculations_have_one_description() {
 
 // ------------------------------------------------------------------------------- what an item gives
 
+/// The page shows these texts. It formats no number itself.
+#[test]
+fn an_item_shows_its_numbers_as_the_reports_do() {
+    let outcome = imported(&example("track-section")).items[0].evaluate(Language::Czech);
+    let stress = &outcome.parts[1].shown[4];
+    assert_eq!(stress.key, "track.rail_foot_stress");
+    assert_eq!(stress.value, "106,4 MPa");
+    assert_eq!(stress.place.as_deref(), Some("0,00 m"));
+    let check = &outcome.checks[1];
+    assert_eq!(check.check.result, stress.key);
+    assert_eq!(check.shown_value, "106,4 MPa");
+    assert_eq!(check.shown_limit, "220 MPa");
+    assert_eq!(check.shown_share, "48,4 %");
+
+    // A limit can be given for every result except those of which a share has no meaning.
+    let keys: Vec<&str> = outcome
+        .can_have_limit
+        .iter()
+        .map(|choice| choice.key.as_str())
+        .collect();
+    assert!(keys.contains(&"track.rail_foot_stress"));
+    assert!(!keys.contains(&"track.track_modulus"));
+    assert!(!keys.contains(&"welded_rail.neutral_temperature"));
+    for choice in &outcome.can_have_limit {
+        for unit in &choice.units {
+            let mut item = imported(&example("track-section")).items.remove(0);
+            item.limits = Some(vec![json!({
+                "result": choice.key, "kind": "max", "limit": {"value": 1, "unit": unit},
+            })]);
+            let outcome = item.evaluate(Language::English);
+            assert_eq!(outcome.refusals, [], "{}", choice.key);
+            assert_eq!(outcome.checks.len(), 1);
+        }
+    }
+}
+
 /// The screen shows the same numbers as the result document.
 #[test]
 fn an_item_gives_the_results_of_its_element() {

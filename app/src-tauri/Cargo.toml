@@ -1,0 +1,30 @@
+[package]
+name = "coypu-designer-app"
+description = "The desktop app of COYPU Designer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Only for the test of the whole app: takes the answers of the file dialogs from a file.
+scripted-dialogs = []
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+coypu-designer-core.workspace = true
+coypu-designer-exchange.workspace = true
+coypu-designer-files.workspace = true
+coypu-designer-sheet.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

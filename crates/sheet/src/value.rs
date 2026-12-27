@@ -11,6 +11,8 @@ pub enum Digits {
     AsGiven,
     /// A calculated value: four significant digits, or fewer where these are all there are.
     Rounded,
+    /// A calculated value beside a known one: six significant digits, or fewer where these are all there are.
+    Compared,
 }
 
 /// The unit in which a value of a kind is shown, and what one of it is in SI units, as a numerator and a denominator.
@@ -71,6 +73,7 @@ fn parts(value: f64, digits: Digits) -> Vec<Math> {
     let all = trimmed(value.abs(), 12);
     let text = match digits {
         Digits::AsGiven => all,
+        Digits::Compared => trimmed(value.abs(), 6),
         Digits::Rounded => {
             let short = trimmed(value.abs(), 4);
             // A value that has only these digits is exact and needs no zeros behind it.

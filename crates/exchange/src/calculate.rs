@@ -332,6 +332,22 @@ pub(crate) fn without_limit(calculated: &[Calculated], checks: &[Check]) -> Vec<
         .collect()
 }
 
+/// The results that can have a limit, each one with its key, its label and the units of a limit, its own unit first.
+pub(crate) fn can_have_limit(
+    done: &Calculated,
+    language: Language,
+) -> Vec<(String, String, Vec<&'static str>)> {
+    let found = done.found.iter().filter(|found| found.can_have_limit);
+    found
+        .map(|found| {
+            let item = translated(found.item.clone(), language);
+            let mut units: Vec<_> = found.dimension.units.iter().map(|unit| unit.0).collect();
+            units.sort_by_key(|unit| *unit != item.value.unit);
+            (item.key, item.label, units)
+        })
+        .collect()
+}
+
 /// A calculation as the result document has it.
 pub(crate) fn written(done: &Calculated, language: Language) -> Calculation {
     let items = done.found.iter().map(|found| found.item.clone());

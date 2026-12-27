@@ -29,6 +29,18 @@ pub const TAGS: [&str; 13] = [
     "math", "mrow", "mi", "mn", "mo", "mtext", "mfrac", "msqrt", "mroot", "msup", "msub", "munder", "mspace",
 ];
 
+/// Every attribute that this module uses.
+pub const ATTRIBUTES: [&str; 8] = [
+    "display",
+    "alttext",
+    "form",
+    "fence",
+    "lspace",
+    "rspace",
+    "mathvariant",
+    "stretchy",
+];
+
 impl Node {
     fn text(tag: &'static str, text: impl Into<String>) -> Self {
         Self {

@@ -130,21 +130,28 @@ fn all_math(sheet: &CalculationSheet) -> Vec<Math> {
 /// The view makes no other tags than these, so nothing that a user typed can become a part of the page.
 #[test]
 fn the_formulas_use_known_tags_only() {
-    fn check(node: &Value) {
-        if let Some(node) = node.as_object() {
-            assert!(mathml::TAGS.contains(&node["tag"].as_str().unwrap()), "{node:?}");
-            node.get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .for_each(check);
+    fn check(node: &Value) -> usize {
+        assert!(mathml::TAGS.contains(&node["tag"].as_str().unwrap()), "{node}");
+        for name in node["attributes"]
+            .as_object()
+            .into_iter()
+            .flat_map(|attributes| attributes.keys())
+        {
+            assert!(mathml::ATTRIBUTES.contains(&name.as_str()), "{node}");
         }
+        assert!(node["text"].is_string() != node["nodes"].is_array(), "{node}");
+        1 + node["nodes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(check)
+            .sum::<usize>()
     }
     for value in every_kind() {
         for sheet in sheets(&work(&value), Language::Czech).unwrap() {
             for math in all_math(&sheet) {
                 let math = serde_json::to_value(&math).unwrap();
-                check(&math["mathml"]);
+                assert!(check(&math["mathml"]) > 1);
                 assert_balanced(math["latex"].as_str().unwrap());
             }
         }

@@ -16,8 +16,7 @@ use coypu_designer_exchange::{
 };
 use coypu_designer_files as files;
 use coypu_designer_sheet::language::Language;
-use coypu_designer_sheet::value::{self, Digits};
-use coypu_designer_sheet::{methods, text};
+use coypu_designer_sheet::methods;
 
 const NOT_KEPT: u8 = 1;
 const REFUSED: u8 = 2;
@@ -309,22 +308,11 @@ fn examples(language: Language) -> Result<u8, Stop> {
         };
         out += &format!("{} ({origin})\n", example.title);
         for found in &example.comparisons {
-            let number =
-                |value: f64, digits| text::write(&value::number(value, digits).in_language(language));
-            let with_unit = |digits: String| match found.unit.as_str() {
-                "1" => digits,
-                unit => format!("{digits} {unit}"),
-            };
             let mark = language.text(if found.passed { "agrees" } else { "DOES NOT AGREE" });
-            let calculated = found
-                .calculated
-                .map(|value| with_unit(number(value, Digits::Rounded)));
+            let shown = &found.shown;
             out += &format!(
-                "  {mark}: {}: {}; {} ± {} %\n",
-                found.label,
-                calculated.as_deref().unwrap_or("-"),
-                with_unit(number(found.expected, Digits::AsGiven)),
-                number(found.tolerance * 100.0, Digits::AsGiven),
+                "  {mark}: {}: {}; {} ± {}\n",
+                found.label, shown.calculated, shown.expected, shown.tolerance,
             );
         }
     }

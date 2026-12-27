@@ -1,12 +1,15 @@
 //! Examples with known results. The app and the command line calculate them, so that a user can see that all is well.
 
 use coypu_designer_sheet::language::Language;
+use coypu_designer_sheet::text;
+use coypu_designer_sheet::value::{self, Digits};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::calculate::evaluate_work;
 use crate::input::{strictly, Refusal, Work};
 use crate::measure::RawMeasure;
+use crate::report::with_plain_unit;
 
 /// The examples as a file: input and expected results of each one.
 pub const WORKED_EXAMPLES: &str = include_str!("worked-examples.json");
@@ -133,6 +136,21 @@ pub struct Comparison {
     pub tolerance: f64,
     /// Whether the difference is accepted.
     pub passed: bool,
+    /// The same as text.
+    pub shown: ShownComparison,
+}
+
+/// A comparison as people read it, with the units and in the language of the reader.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ShownComparison {
+    /// The value that must come out.
+    pub expected: String,
+    /// The value that came out, or a dash.
+    pub calculated: String,
+    /// The size of their difference, or a dash.
+    pub difference: String,
+    /// The greatest accepted difference.
+    pub tolerance: String,
 }
 
 /// Reads the examples of this program.
@@ -180,6 +198,17 @@ impl Example {
                     value.express(&expected.unit)
                 });
                 let difference = calculated.map(|value| (value - expected.value) / expected.value);
+                let shown = |value, digits| {
+                    let digits = text::write(&value::number(value, digits).in_language(language));
+                    with_plain_unit(&digits, &expected.unit)
+                };
+                let or_dash = |text: Option<String>| text.unwrap_or_else(|| "–".to_owned());
+                let shown = ShownComparison {
+                    expected: shown(expected.value, Digits::AsGiven),
+                    calculated: or_dash(calculated.map(|value| shown(value, Digits::Compared))),
+                    difference: or_dash(difference.map(|share| language.number(&in_percent(share)))),
+                    tolerance: language.number(&in_percent(expected.tolerance)),
+                };
                 Comparison {
                     result: expected.result.clone(),
                     label: item.map_or_else(|| expected.result.clone(), |item| item.label.clone()),
@@ -189,21 +218,69 @@ impl Example {
                     difference,
                     tolerance: expected.tolerance,
                     passed: difference.is_some_and(|difference| difference.abs() <= expected.tolerance),
+                    shown,
                 }
             })
             .collect();
-        let text = |text: &Option<Text>| text.as_ref().map(|text| text.in_language(language).to_owned());
+        let translated =
+            |text: &Option<Text>| text.as_ref().map(|text| text.in_language(language).to_owned());
         WorkedExample {
             id: self.id.clone(),
             group: self.group,
             title: self.title.in_language(language).to_owned(),
-            hint: text(&self.hint),
+            hint: translated(&self.hint),
             source: self.source.clone(),
-            note: text(&self.note),
+            note: translated(&self.note),
             chosen: self.chosen.clone(),
             item: self.item.clone(),
             passed: !comparisons.is_empty() && comparisons.iter().all(|comparison| comparison.passed),
             comparisons,
+        }
+    }
+}
+/// The size of a difference with two digits, such as `0.0077 %`. One too small to matter is not written out.
+fn in_percent(share: f64) -> String {
+    const SMALLEST: f64 = 1e-9;
+    let percent = share.abs() * 100.0;
+    if share == 0.0 {
+        return "0 %".to_owned();
+    }
+    if share.abs() < SMALLEST {
+        return "< 0.0000001 %".to_owned();
+    }
+    // The exponent after rounding to two digits; the standard library prints it the same way on every system.
+    let exponent: i32 = format!("{percent:.1e}")
+        .rsplit('e')
+        .next()
+        .and_then(|exponent| exponent.parse().ok())
+        .unwrap_or(0);
+    let decimals = usize::try_from((1 - exponent).max(0)).unwrap_or(0);
+    let digits = format!("{percent:.decimals$}");
+    let digits = match digits.contains('.') {
+        true => digits.trim_end_matches('0').trim_end_matches('.'),
+        false => &digits,
+    };
+    format!("{digits} %")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_difference_has_two_digits() {
+        for (share, text) in [
+            (0.0, "0 %"),
+            (-1.4e-16, "< 0.0000001 %"),
+            (1e-9, "0.0000001 %"),
+            (-3.795e-7, "0.000038 %"),
+            (0.00777, "0.78 %"),
+            (0.002, "0.2 %"),
+            (0.01, "1 %"),
+            (0.999, "100 %"),
+            (1.0, "100 %"),
+        ] {
+            assert_eq!(in_percent(share), text);
         }
     }
 }
