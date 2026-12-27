@@ -160,6 +160,10 @@ jobs:
           New-Item -Path $key -Force | Out-Null
           Set-ItemProperty -Path $key -Name 'coypu-designer-app.exe' -Value '--remote-debugging-port=4460'
           npm run smoke -- ../pictures
+      - name: Pictures in the log (for one run, to look at Windows)
+        if: always() && runner.os == 'Windows'
+        shell: bash
+        run: for file in ../pictures/*.png; do echo "BEGIN $file"; base64 -w 4000 "$file" || true; echo "END"; done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
