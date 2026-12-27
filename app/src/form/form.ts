@@ -64,18 +64,18 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
           write(path, now === undefined ? { unit } : { value: now, unit });
         });
         const made = row(label, input, around, more);
-        return [places.add(path, made, full)];
+        return [places.add(path, made, full, field.optional)];
       }
       case 'number': {
         const input = numberInput({ value: numberOf(value), text }, (typed) =>
           take(path, typed, made, (value) => write(path, value)),
         );
         const made = row(label, input, input, more);
-        return [places.add(path, made, full)];
+        return [places.add(path, made, full, field.optional)];
       }
       case 'text': {
         const input = textInput(typeof value === 'string' ? value : '', field.longest, (text) => write(path, text || undefined));
-        return [places.add(path, row(label, input, input, more), full)];
+        return [places.add(path, row(label, input, input, more), full, field.optional)];
       }
       case 'choice': {
         const now = isObject(value) ? value : undefined;
@@ -136,7 +136,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
     const add = button(
       t(field.add),
       () => change([...rows, newRow(field.list, rows)], pathText([...path, rows.length, first])),
-      'ghost small',
+      'small',
       'plus',
     );
     const message = h('p', { class: 'problem', role: 'alert' });

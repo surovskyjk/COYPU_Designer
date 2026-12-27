@@ -1,5 +1,5 @@
 // The open calculation and what the page shows of it.
-import { api, isFailure, type CalculationFile, type Failure, type Item, type Opened, type Outcome, type PartName } from './api';
+import { api, isFailure, type CalculationFile, type Failure, type Item, type Opened, type Outcome, type PartName, type Theme } from './api';
 import { toast } from './dom';
 import { language, t } from './i18n';
 import type { TextKey } from './i18n';
@@ -8,6 +8,7 @@ export type Tab = PartName | 'limits';
 
 interface Store {
   version: string;
+  theme: Theme;
   calculation: CalculationFile;
   fileName: string | null;
   changed: boolean;
@@ -31,6 +32,7 @@ const NOTHING: CalculationFile = {
 
 export const store: Store = {
   version: '',
+  theme: 'system',
   calculation: NOTHING,
   fileName: null,
   changed: false,
@@ -69,7 +71,7 @@ type Listener = () => void;
 let onOutcome: Listener = () => {};
 let onHead: Listener = () => {};
 
-/** The view on the screen hears when results arrive and when the head line changes. */
+/** The window hears when results arrive and when the name, the file or the mark for unsaved changes does. */
 export function listen(outcome: Listener, head: Listener): void {
   onOutcome = outcome;
   onHead = head;

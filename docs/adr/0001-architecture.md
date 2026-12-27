@@ -10,7 +10,7 @@ Builder with Python and Godot, and it owns the 3D model.
 ## Decision
 
 1. **The stack of Launcher:** Rust for everything that calculates, Tauri 2 and TypeScript for the interface. The interface comes
-   in its own pull request and takes Launcher's look: its colours, fonts and three languages.
+   in its own pull request, in Launcher's three languages and with the look of COYPU and COYPU Builder ([ADR 0007](0007-app.md)).
 2. **Crates with one task each.** `core` calculates, `sheet` sets its formulas ([ADR 0005](0005-formulas.md)), `exchange` reads and writes the
    formats and reviews, `files` reads and writes files with care. `cli` and the app ([ADR 0007](0007-app.md)) stand beside each other on the same
    crates, so both always give the same result.

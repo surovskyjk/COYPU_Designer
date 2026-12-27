@@ -1,20 +1,19 @@
-// The page where a calculation is entered: the form on the left, the results and their steps on the right.
+// The page where a calculation is entered: the input on the left, the results and the steps to one of them on the right.
 import type { Item, JsonObject, Outcome, Part, PartName } from '../api';
-import { ask, button, h, icon } from '../dom';
+import { ask, button, h, icon, panel } from '../dom';
 import { PARTS } from '../form/fields';
 import { partForm, type Form } from '../form/form';
 import { limitsForm, newLimit, type LimitsForm } from '../form/limits';
 import { t } from '../i18n';
 import { equation } from '../maths';
-import { limitText, meter, resultRows, statusPill } from '../results';
+import { resultTable, rowsOf, statusLine, type Row } from '../results';
 import { copyChain, partsOf, stepList, stepsOf } from '../steps';
 import { calculate, edited, item, store, type Tab } from '../store';
-import { fileHead, itemBar } from './head';
+import { itemGroups } from './ribbon';
 import type { ViewFactory } from './view';
 
 export const calculationView: ViewFactory = (frame) => {
-  const head = fileHead(frame);
-  const left = h('div', { class: 'input-side' });
+  const left = h('div', { class: 'panel-body form-side' });
   const right = h('div', { class: 'result-side', 'aria-live': 'off' });
   let form: Form | null = null;
   let limits: LimitsForm | null = null;
@@ -40,7 +39,7 @@ export const calculationView: ViewFactory = (frame) => {
           {
             type: 'button',
             role: 'tab',
-            class: used ? 'used' : null,
+            class: used ? null : 'unused',
             'aria-selected': String(active),
             onclick: () => openTab(name),
           },
@@ -55,7 +54,7 @@ export const calculationView: ViewFactory = (frame) => {
     form = null;
     limits = null;
     if (!now) {
-      left.replaceChildren();
+      left.replaceChildren(h('p', { class: 'muted' }, t('noItems')));
       return;
     }
     const { tab } = store;
@@ -93,7 +92,6 @@ export const calculationView: ViewFactory = (frame) => {
           openTab(part);
         }),
       'link danger',
-      'trash',
     );
 
   /** A calculation that the item does not have yet. */
@@ -101,9 +99,9 @@ export const calculationView: ViewFactory = (frame) => {
     h(
       'div',
       { class: 'offer' },
-      h('h2', null, t(part)),
-      h('p', { class: 'muted' }, t(`about.${part}`)),
-      h('p', { class: 'hint' }, t('chooseMethodFirst')),
+      h('h3', null, t(part)),
+      h('p', null, t(`about.${part}`)),
+      h('p', { class: 'muted' }, t('chooseMethodFirst')),
       h(
         'div',
         { class: 'actions' },
@@ -115,7 +113,6 @@ export const calculationView: ViewFactory = (frame) => {
             openTab(part);
           },
           'primary',
-          'plus',
         ),
         button(t('beginWithExample'), () => frame.go('examples')),
       ),
@@ -139,13 +136,11 @@ export const calculationView: ViewFactory = (frame) => {
     const groups: HTMLElement[] = [];
     if (refusals.length > 0) {
       const list = refusals.map(({ path, message }) => h('li', null, link(path, places?.label(path) ?? path), ': ', message));
-      groups.push(h('section', { class: 'card refused' }, h('h3', null, icon('cross', 16), t('wrong')), h('ul', null, list)));
+      groups.push(h('div', { class: 'open refused' }, h('h3', null, icon('cross', 16), t('wrong')), h('ul', null, list)));
     }
     if (missing.length > 0) {
-      const list = missing.map((path) => h('li', null, link(path, places?.label(path) ?? path)));
-      groups.push(
-        h('section', { class: 'card' }, h('h3', null, t('needed')), h('ul', { class: 'chips' }, list), h('p', { class: 'hint' }, t('waiting'))),
-      );
+      const list = (places?.needed(missing) ?? missing).map((path) => h('li', null, link(path, places?.label(path) ?? path)));
+      groups.push(h('div', { class: 'open' }, h('h3', null, t('needed')), h('p', { class: 'muted' }, t('waiting')), h('ul', { class: 'columns' }, list)));
     }
     return groups;
   };
@@ -154,80 +149,67 @@ export const calculationView: ViewFactory = (frame) => {
   const reveal = () =>
     requestAnimationFrame(() => right.querySelector('.result.active')?.scrollIntoView({ block: 'nearest' }));
 
-  /** Shows the results anew and leaves both lists where the reader has scrolled them. */
-  const refresh = (derivationToo: boolean) => {
-    if (!right.querySelector('.list-of-results')) {
+  /** Shows the results anew and leaves both panels where the reader has scrolled them. */
+  const refresh = (stepsToo: boolean) => {
+    if (!right.querySelector('.results')) {
       showResults();
       reveal();
       return;
     }
     const top = (name: string) => right.querySelector(name)?.scrollTop ?? 0;
-    const [results, steps] = [top('.list-of-results'), top('.derivation')];
+    const [results, steps] = [top('.list-of-results .panel-body'), top('.derivation .panel-body')];
     showResults();
-    right.querySelector('.list-of-results')?.scrollTo({ top: results });
-    if (derivationToo) right.querySelector('.derivation')?.scrollTo({ top: steps });
+    right.querySelector('.list-of-results .panel-body')?.scrollTo({ top: results });
+    if (stepsToo) right.querySelector('.derivation .panel-body')?.scrollTo({ top: steps });
   };
 
   const showResults = () => {
     const now = item();
     const { outcome, tab } = store;
+    const results = (...body: (Node | null)[]) => panel('list-of-results', t('results'), [h('div', { class: 'panel-body' }, body)]);
     if (!now || (tab !== 'limits' && !now[tab])) {
-      right.replaceChildren();
+      right.replaceChildren(results());
       return;
     }
     if (!outcome) {
-      right.replaceChildren(h('p', { class: 'hint' }, t('calculating')));
+      right.replaceChildren(results(h('p', { class: 'muted' }, t('calculating'))));
       return;
     }
     if (tab === 'limits') {
-      right.replaceChildren(...open(outcome.refusals, outcome.missing), ...overview(outcome));
+      const rows = overview(outcome);
+      const onSelect = (key: string) => {
+        const part = key.split('.')[0] as PartName;
+        store.selected[part] = key;
+        openTab(part);
+      };
+      const status = h('p', { class: 'overall' }, statusLine(outcome.status));
+      right.replaceChildren(
+        panel('list-of-results alone', t('overall'), [
+          h('div', { class: 'panel-body' }, open(outcome.refusals, outcome.missing), status, rows.length > 0 && resultTable(rows, { onSelect })),
+        ]),
+      );
       return;
     }
     const part = outcome.parts.find((part) => part.type === tab);
     if (!part) return;
-    right.replaceChildren(...open(part.refusals, part.missing), ...partResults(now, part, outcome));
+    const { rows, steps } = partResults(now, part, outcome);
+    right.replaceChildren(results(...open(part.refusals, part.missing), rows), ...steps);
   };
 
-  const overview = (outcome: Outcome): HTMLElement[] => {
+  /** The results of all calculations of the item that have a limit. */
+  const overview = (outcome: Outcome): Row[] => {
     const labels = new Map(outcome.can_have_limit.map(({ key, label }) => [key, label]));
-    const rows = outcome.checks.map((check) =>
-      h(
-        'li',
-        { class: 'result' },
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'result-main',
-            onclick: () => {
-              const part = check.result.split('.')[0] as PartName;
-              store.selected[part] = check.result;
-              openTab(part);
-            },
-          },
-          h('span', { class: 'result-label' }, labels.get(check.result) ?? check.result),
-          h('strong', { class: 'result-value' }, check.shown_value),
-        ),
-        h(
-          'div',
-          { class: 'result-limits' },
-          h('div', { class: 'result-limit' }, h('span', { class: 'limit' }, limitText(check)), meter(check), check.warning && h('p', { class: 'warning' }, icon('warn', 14), check.warning)),
-        ),
-      ),
-    );
-    return [
-      h(
-        'section',
-        { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', null, t('overall')), statusPill(outcome.status)),
-        rows.length > 0 && h('ul', { class: 'results' }, rows),
-      ),
-    ];
+    return outcome.checks.map((check) => ({
+      key: check.result,
+      label: labels.get(check.result) ?? check.result,
+      value: check.shown_value,
+      checks: [check],
+    }));
   };
 
-  const partResults = (now: Item, part: Part, outcome: Outcome): HTMLElement[] => {
+  const partResults = (now: Item, part: Part, outcome: Outcome): { rows: HTMLElement | null; steps: HTMLElement[] } => {
     const { sheet } = part;
-    if (!sheet || part.shown.length === 0) return [];
+    if (!sheet || part.shown.length === 0) return { rows: null, steps: [] };
     // A result that a change of method took away is no longer chosen.
     let selected = store.selected[part.type];
     if (!part.shown.some(({ key }) => key === selected)) {
@@ -235,7 +217,7 @@ export const calculationView: ViewFactory = (frame) => {
       const main = outcome.can_have_limit.filter((choice) => part.shown.some(({ key }) => key === choice.key));
       selected = checked?.result ?? main[main.length - 1]?.key;
     }
-    const rows = resultRows(part, outcome, {
+    const rows = resultTable(rowsOf(part, outcome), {
       selected,
       onSelect: (key) => {
         store.selected[part.type] = key;
@@ -254,17 +236,15 @@ export const calculationView: ViewFactory = (frame) => {
     const numbers = selected ? stepsOf(sheet, selected) : [];
     const last = sheet.steps[numbers[numbers.length - 1] ?? -1];
     const notes = part.calculation?.notes ?? [];
-    return [
-      h('section', { class: 'card list-of-results' }, rows),
-      h(
-        'section',
-        { class: 'card derivation' },
-        h('div', { class: 'card-head' }, h('div', null, h('span', { class: 'eyebrow' }, t('howItComes')), h('h2', null, label)), copyChain(sheet, numbers)),
-        last && h('div', { class: 'final' }, equation(partsOf(last))),
-        stepList(sheet, numbers, { toField: (path) => form?.places.focus(path) }),
-        notes.length > 0 && h('div', { class: 'notes' }, h('h3', null, t('notes')), h('ul', null, notes.map((note) => h('li', null, note)))),
-      ),
-    ];
+    const body = h(
+      'div',
+      { class: 'panel-body' },
+      last && h('div', { class: 'final' }, equation(partsOf(last))),
+      stepList(sheet, numbers, { toField: (path) => form?.places.focus(path) }),
+      sheet.same && h('p', { class: 'all-same' }, icon('check', 14), t('allSame')),
+      notes.length > 0 && h('div', { class: 'notes' }, h('h3', null, t('notes')), h('ul', null, notes.map((note) => h('li', null, note)))),
+    );
+    return { rows, steps: [panel('derivation', t('stepsTo', label), [body], [copyChain(sheet, numbers)])] };
   };
 
   showTabs();
@@ -274,16 +254,8 @@ export const calculationView: ViewFactory = (frame) => {
   if (!store.outcome) void calculate();
 
   return {
-    element: h(
-      'div',
-      { class: 'view calculation' },
-      head.element,
-      itemBar(frame, true),
-      tabs,
-      h('div', { class: 'work' }, left, right),
-      h('p', { class: 'responsibility' }, icon('warn', 14), t('check')),
-    ),
-    head: head.update,
+    commands: itemGroups(frame),
+    element: h('div', { class: 'calculation' }, tabs, h('div', { class: 'work' }, panel('input', t('inputTitle'), [left]), right)),
     outcome: () => {
       mark();
       refresh(true);

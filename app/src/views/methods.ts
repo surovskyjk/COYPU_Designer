@@ -1,72 +1,82 @@
 // Every method of the program: formulas, symbols, source and validity range.
 import { api, type Method } from '../api';
-import { h, prose } from '../dom';
+import { entry, h, panel, prose } from '../dom';
 import { language, t } from '../i18n';
 import { unitText } from '../form/fields';
 import { equation, maths } from '../maths';
 import { tell } from '../store';
 import type { ViewFactory } from './view';
 
+/** The method that was read last, also after a look at another page. */
+let chosen = '';
+
 export const methodsView: ViewFactory = () => {
-  const list = h('div', { class: 'methods' }, h('p', { class: 'hint' }, t('calculating')));
+  const list = h('div', { class: 'entries' }, h('p', { class: 'muted' }, t('calculating')));
+  const detail = h('div', { class: 'detail' });
   const search = h('input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), spellcheck: 'false' });
-  let cards: { element: HTMLElement; text: string }[] = [];
-  const none = h('p', { class: 'hint' }, t('nothingFound'));
+  let methods: { method: Method; text: string }[] = [];
 
-  const filter = () => {
+  const show = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-    for (const { element, text } of cards) element.hidden = !words.every((word) => text.includes(word));
-    none.hidden = cards.some(({ element }) => !element.hidden);
+    const found = methods.filter(({ text }) => words.every((word) => text.includes(word))).map(({ method }) => method);
+    const method = found.find(({ id }) => id === chosen) ?? found[0];
+    const lines = found.map((one) =>
+      entry(
+        one === method,
+        () => {
+          chosen = one.id;
+          show();
+          list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+        },
+        one.title,
+      ),
+    );
+    list.replaceChildren(...(lines.length > 0 ? lines : [h('p', { class: 'muted' }, t('nothingFound'))]));
+    detail.replaceChildren(...(method ? [panel('method', method.title, [h('div', { class: 'panel-body' }, methodText(method, true))])] : []));
   };
-  search.addEventListener('input', filter);
+  search.addEventListener('input', show);
 
-  api.methods(language()).then((methods) => {
-    cards = methods.map((method) => {
-      const element = methodCard(method, true);
+  api.methods(language()).then((all) => {
+    methods = all.map((method) => {
       const symbols = method.laws.flatMap((law) => [law.meaning, ...law.symbols.map(({ meaning }) => meaning)]);
-      return { element, text: [method.id, method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
+      return { method, text: [method.id, method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
     });
-    list.replaceChildren(...cards.map(({ element }) => element), none);
-    filter();
+    show();
   }, tell);
 
   return {
-    element: h(
-      'div',
-      { class: 'view' },
-      h('header', { class: 'view-head' }, h('div', null, h('h1', null, t('nav.methods')), h('p', { class: 'lead' }, t('methodsLead')))),
-      h('div', { class: 'search' }, search),
-      list,
-    ),
+    element: h('div', { class: 'split' }, panel('list', t('nav.methods'), [h('div', { class: 'search' }, search), list]), detail),
   };
 };
 
-/** A method with its formulas; in the calculation sheet the steps already show them. */
-export function methodCard(method: Method, formulas: boolean): HTMLElement {
+/** What a method is; in the calculation sheet the steps already show its formulas. */
+export function methodText(method: Method, formulas: boolean): HTMLElement[] {
   const laws = method.laws.map((law) =>
     h(
       'div',
       { class: 'law' },
-      h('p', { class: 'law-meaning' }, law.meaning),
+      h('h3', null, law.meaning),
       law.formula ? equation([law.symbol, law.formula]) : h('div', { class: 'equation' }, maths(law.symbol)),
       law.how && h('p', { class: 'how' }, law.how),
       law.symbols.length > 0 &&
         h(
-          'ul',
-          { class: 'symbols' },
-          law.symbols.map(({ symbol, meaning, unit }) => {
-            const text = unitText(unit);
-            return h('li', null, maths(symbol), ' ', h('span', null, meaning), text && h('small', null, ` ${text}`));
-          }),
+          'table',
+          { class: 'where', 'aria-label': t('where') },
+          h('tbody', null, law.symbols.map(({ symbol, meaning, unit }) => h('tr', null, [maths(symbol), meaning, unitText(unit)].map((cell) => h('td', null, cell))))),
         ),
     ),
   );
-  return h(
-    'article',
-    { class: 'card method' },
-    h('div', { class: 'card-head' }, h(formulas ? 'h2' : 'h4', null, method.title), h('code', null, method.id)),
-    formulas && laws,
-    method.remark && h('p', { class: 'muted' }, prose(method.remark)),
-    h('dl', { class: 'facts' }, h('dt', null, t('source')), h('dd', null, method.source), h('dt', null, t('validity')), h('dd', null, method.validity)),
-  );
+  return [
+    ...(formulas ? laws : []),
+    ...(method.remark ? [h('p', null, prose(method.remark))] : []),
+    h(
+      'dl',
+      { class: 'facts' },
+      ...[
+        [t('source'), method.source],
+        [t('validity'), method.validity],
+        [t('methodId'), method.id],
+      ].flatMap(([name, text]) => [h('dt', null, name), h('dd', null, text)]),
+    ),
+  ];
 }

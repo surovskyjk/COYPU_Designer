@@ -41,7 +41,7 @@ class Page {
   static async open(args) {
     const page = new Page();
     page.window = await open(app, args, env);
-    await page.until('the page is there', () => document.querySelector('.view') !== null);
+    await page.until('the page is there', () => document.querySelector('.panel') !== null);
     return page;
   }
 
@@ -64,11 +64,11 @@ class Page {
     return this.until(`"${text}"`, found, text, within);
   }
 
-  /** Presses the button with this name, as the user would. In a small window some show only their icon. */
+  /** Presses the button with this name, as the user would. */
   async press(name) {
     const find = (name) =>
       [...document.querySelectorAll('button')].find((button) =>
-        [button.innerText.trim(), button.ariaLabel, button.title].includes(name),
+        [...button.innerText.split('\n'), button.ariaLabel].some((text) => text?.trim() === name),
       ) ?? null;
     if (!(await this.window.click(find, name))) throw new Error(`no button "${name}"`);
   }
@@ -129,7 +129,7 @@ async function main() {
   check(formulas.made > 20, 'the steps have formulas');
   check(formulas.same > 3 && formulas.differs === 0, 'every step came out the same when worked out again');
   check(formulas.fraction > 1.5 * formulas.line, 'a fraction is set as a fraction');
-  check(formulas.fonts === 3, 'the letters of the program are loaded');
+  check(formulas.fonts === 2, 'the letters of the program are loaded');
   await page.picture('calculation');
 
   // A change of the user changes the results.
@@ -177,7 +177,7 @@ async function main() {
 
   // What goes to Builder names the calculation and its file.
   await page.press('Review');
-  await page.sees('A limit is not kept');
+  await page.sees('A limit is not kept', 'table.review');
   await page.picture('review');
   answer(`${folder}/`);
   await page.press('Result…');
@@ -202,14 +202,22 @@ async function main() {
   await wait(300);
   await page.sees('Not in a file yet');
 
-  // The language is remembered.
-  await page.press('CS');
+  // The colours and the language are remembered.
+  const paper = () => page.run(() => getComputedStyle(document.body).backgroundColor);
+  await page.press('Settings');
+  await page.press('Light');
+  const light = await paper();
+  await page.press('Dark');
+  const dark = await paper();
+  check(light !== dark, 'the dark colours are others');
+  await page.press('Čeština');
   await page.sees('Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.');
   await page.picture('czech');
   await page.close();
   page = await Page.open([]);
   await page.sees('Metody zvolte sami');
   await page.sees('Zatím není v souboru');
+  check((await paper()) === dark, 'the page opens in the dark colours');
   check(!existsSync(join(folder, 'calculation.coypud')), 'nothing was written without a place');
 }
 

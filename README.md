@@ -17,8 +17,8 @@ needed. It is part of the COYPU tools and exchanges its input and results with C
 ## Every number can be checked
 
 - **Each result shows how it comes about:** every formula, the same formula with the numbers in it, and where each number comes from.
-- **What is shown is what was calculated.** A formula is written once in the program; the screen, the file and the calculation use the same text. Beside each
-  step stands whether the same number came out when the shown formula was worked out again.
+- **What is shown is what was calculated.** A formula is written once in the program; the screen, the file and the calculation use the same text. The tick beside
+  a step says that the same number came out when the shown formula was worked out again.
 - **Calculation sheet** as LaTeX, as Markdown, or printed. One formula can be copied as LaTeX or for a word processor.
 - **28 examples with known results** run in the app: seven to follow in the head, the others published. Each can be opened and changed.
 

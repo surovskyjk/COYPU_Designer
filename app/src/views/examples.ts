@@ -1,43 +1,61 @@
 // Examples with known results. They are worked out anew each time this page is opened, in the same way as a
 // calculation of the user.
 import { api, type Example, type PartName } from '../api';
-import { button, h, icon } from '../dom';
+import { button, entry, h, icon, panel } from '../dom';
 import { openItem } from '../files';
 import { partForm } from '../form/form';
 import { language, t } from '../i18n';
+import { tableHead } from '../results';
 import { stepList } from '../steps';
 import { tell } from '../store';
 import type { Frame, ViewFactory } from './view';
 
+/** The example that was read last, also after a look at another page. */
+let chosen = '';
+
 export const examplesView: ViewFactory = (frame) => {
-  const list = h('div', null, h('p', { class: 'hint' }, t('calculating')));
+  const summary = h('p', { class: 'summary', role: 'status' }, t('calculating'));
+  const list = h('div', { class: 'entries' });
+  const detail = h('div', { class: 'detail' });
+
+  const show = (examples: Example[]) => {
+    const now = examples.find(({ id }) => id === chosen) ?? examples[0];
+    const group = (name: Example['group']) => [
+      h('h3', null, t(name)),
+      ...examples
+        .filter((example) => example.group === name)
+        .map((example) =>
+          entry(
+            example === now,
+            () => {
+              chosen = example.id;
+              const { scrollTop } = list;
+              show(examples);
+              list.scrollTop = scrollTop;
+              list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+            },
+            agreement(example.passed),
+            h('span', null, example.title),
+          ),
+        ),
+    ];
+    list.replaceChildren(...group('easy'), ...group('published'));
+    detail.replaceChildren(...(now ? [examplePanel(now, frame)] : []));
+  };
+
   api.examples(language()).then((examples) => {
     const passed = examples.filter((example) => example.passed).length;
     const all = passed === examples.length;
-    const group = (name: Example['group']) => {
-      const cards = examples.filter((example) => example.group === name).map((example) => exampleCard(example, frame));
-      return h('section', null, h('h2', { class: 'section-title' }, t(name)), h('div', { class: 'examples' }, cards));
-    };
-    list.replaceChildren(
-      h(
-        'div',
-        { class: all ? 'verdict verified' : 'verdict mismatch', role: 'status' },
-        icon(all ? 'check' : 'warn', 20),
-        h('div', null, h('strong', null, t('examplesPassed', passed, examples.length)), !all && h('p', null, t('examplesFailed'))),
-      ),
-      group('easy'),
-      group('published'),
-    );
+    summary.classList.add(all ? 'ok' : 'bad');
+    summary.replaceChildren(t('examplesPassed', passed, examples.length), all ? '' : ` ${t('examplesFailed')}`);
+    show(examples);
   }, tell);
-  return {
-    element: h(
-      'div',
-      { class: 'view' },
-      h('header', { class: 'view-head' }, h('div', null, h('h1', null, t('nav.examples')), h('p', { class: 'lead' }, t('examplesLead')))),
-      list,
-    ),
-  };
+  return { element: h('div', { class: 'split' }, panel('list', t('nav.examples'), [summary, list]), detail) };
 };
+
+function agreement(passed: boolean): HTMLElement {
+  return h('span', { class: passed ? 'mark ok' : 'mark bad' }, icon(passed ? 'check' : 'cross', 14), h('span', { class: 'sr-only' }, t(passed ? 'agrees' : 'disagrees')));
+}
 
 /** The names of inputs given as JSON pointers, in the words of the form. */
 function inputNames(example: Example): string {
@@ -50,63 +68,41 @@ function inputNames(example: Example): string {
   return names.join(', ');
 }
 
-function exampleCard(example: Example, frame: Frame): HTMLElement {
-  const steps = h('div', { class: 'example-steps' });
-  const showSteps = async () => {
-    if (steps.childElementCount > 0) {
-      steps.replaceChildren();
-      toggle.lastChild?.replaceWith(t('showSteps'));
-      return;
-    }
-    const outcome = await api.evaluate(example.item, language());
-    for (const { sheet } of outcome.parts) {
-      if (sheet) steps.append(stepList(sheet, sheet.steps.map((_, number) => number)));
-    }
-    toggle.lastChild?.replaceWith(t('hideSteps'));
-  };
-  const toggle = button(t('showSteps'), () => void showSteps().catch(tell), 'ghost small');
+function examplePanel(example: Example, frame: Frame): HTMLElement {
+  const steps = h('div', null, h('p', { class: 'muted' }, t('calculating')));
+  api.evaluate(example.item, language()).then(({ parts }) => {
+    steps.replaceChildren(...parts.flatMap(({ sheet }) => (sheet ? [stepList(sheet, sheet.steps.map((_, number) => number))] : [])));
+  }, tell);
   const use = async () => {
     if (await openItem(example.title, example.item)) frame.go('calculation');
   };
-  return h(
-    'article',
-    { class: 'card example' },
+  const columns = [
+    { title: t('limitResult') },
+    { title: t('expected'), number: true },
+    { title: t('calculated'), number: true },
+    { title: t('difference'), number: true },
+    { title: t('tolerance'), number: true },
+    { title: '' },
+  ];
+  const rows = example.comparisons.map(({ label, shown, passed }) =>
     h(
-      'div',
-      { class: 'card-head' },
-      h('h3', null, example.title),
-      h('span', { class: example.passed ? 'mark ok' : 'mark bad' }, icon(example.passed ? 'check' : 'cross', 16), t(example.passed ? 'agrees' : 'disagrees')),
+      'tr',
+      null,
+      h('td', null, label),
+      [shown.expected, shown.calculated, shown.difference, shown.tolerance].map((value) => h('td', { class: 'number' }, value)),
+      h('td', null, agreement(passed)),
     ),
+  );
+  const body = h(
+    'div',
+    { class: 'panel-body' },
     example.hint && h('p', { class: 'example-hint' }, example.hint),
-    example.source && h('p', { class: 'muted' }, h('small', null, `${t('source')}: ${example.source}`)),
-    h(
-      'div',
-      { class: 'table-wrap' },
-      h(
-        'table',
-        { class: 'data comparisons' },
-        h('thead', null, h('tr', null, [t('limitResult'), t('expected'), t('calculated'), t('difference'), t('tolerance'), ''].map((name) => h('th', { scope: 'col' }, name)))),
-        h(
-          'tbody',
-          null,
-          example.comparisons.map(({ label, shown, passed }) =>
-            h(
-              'tr',
-              null,
-              h('td', null, label),
-              h('td', { class: 'value' }, shown.expected),
-              h('td', { class: 'value' }, shown.calculated),
-              h('td', { class: 'value' }, shown.difference),
-              h('td', { class: 'value' }, shown.tolerance),
-              h('td', null, h('span', { class: passed ? 'mark ok' : 'mark bad' }, icon(passed ? 'check' : 'cross', 14), h('span', { class: 'sr-only' }, t(passed ? 'agrees' : 'disagrees')))),
-            ),
-          ),
-        ),
-      ),
-    ),
-    example.note && h('p', { class: 'hint' }, example.note),
-    example.chosen.length > 0 && h('p', { class: 'hint' }, t('chosen', inputNames(example))),
-    h('div', { class: 'actions' }, toggle, button(t('openAsCalculation'), () => void use(), 'ghost small')),
+    example.source && h('p', null, `${t('source')}: ${example.source}`),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'data comparisons' }, tableHead(columns), h('tbody', null, rows))),
+    example.note && h('p', { class: 'muted' }, example.note),
+    example.chosen.length > 0 && h('p', { class: 'muted' }, t('chosen', inputNames(example))),
+    h('h3', null, t('steps')),
     steps,
   );
+  return panel('example', example.title, [body], [button(t('openAsCalculation'), () => void use(), 'small')]);
 }

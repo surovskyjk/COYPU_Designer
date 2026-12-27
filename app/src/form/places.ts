@@ -7,6 +7,7 @@ import { nearest, pathText, type Path } from './path';
 interface Place {
   row: Row;
   label: string;
+  optional: boolean;
 }
 
 export class Places {
@@ -16,9 +17,9 @@ export class Places {
   constructor(private readonly texts: ReadonlyMap<string, string>) {}
 
   /** Remembers a field and gives its element. `label` names it where it stands alone. */
-  add(path: Path, row: Row, label: string): HTMLElement {
+  add(path: Path, row: Row, label: string, optional = false): HTMLElement {
     const key = pathText(path);
-    this.places.set(key, { row, label });
+    this.places.set(key, { row, label, optional });
     const text = this.texts.get(key);
     if (text !== undefined) row.problem(problemOf(text));
     return row.element;
@@ -29,9 +30,18 @@ export class Places {
     return key === undefined ? undefined : this.places.get(key);
   }
 
+  /** The fields that are needed when something is missing: of a group that is empty as a whole, those in it. */
+  needed(missing: string[]): string[] {
+    return missing.flatMap((path) => {
+      if (this.find(path)) return [path];
+      const inside = [...this.places].filter(([key, { optional }]) => !optional && nearest([path], key)).map(([key]) => key);
+      return inside.length > 0 ? inside : [path];
+    });
+  }
+
   /** Marks the fields that are refused and those that are still needed. */
   mark(refusals: Refusal[], missing: string[]): void {
-    const needed = new Set(missing.map((path) => this.find(path)));
+    const needed = new Set(this.needed(missing).map((path) => this.find(path)));
     for (const [path, place] of this.places) {
       // The field itself says what is wrong with a text that is no number.
       const text = this.texts.has(path);

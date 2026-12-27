@@ -7,11 +7,13 @@
 
 ## First steps
 
-1. Open **Examples** and choose **Open as a calculation** at "One wheel on a rail". Its numbers are round, so every step can be followed in the head.
+1. Open **Examples**. The first one is "One wheel on a rail"; its numbers are round, so every step can be followed in the head. Choose **Open as a calculation**.
 2. Change a number on the left. The results on the right change with it.
-3. Click a result. Below the list you see how it comes about.
+3. Click a result. Below the table you see the steps to it.
 
 To begin with an empty form, choose **New** and then what to calculate. The form says what is still missing. It never chooses a method or a value for you.
+
+**Settings** has the language and the colours: light, dark, or as the system is set.
 
 ## Input
 
@@ -32,8 +34,8 @@ Each step shows
 3. the result, rounded for reading; the calculation uses all digits,
 4. what each symbol means, and where its value comes from: **your input** leads to the field, a number in brackets to the earlier step.
 
-**Same when worked out again** means: the program has read the formula that you see and calculated it a second time, and the same number came out to the last
-bit. It shows that the formula on the screen is the one that was used. Whether the method fits your track is your decision; **Methods** gives the
+The green **tick** beside a step means: the program has read the formula that you see and calculated it a second time, and the same number came out to the last
+bit. If it did not, the step says so in red. The tick shows that the formula on the screen is the one that was used. Whether the method fits your track is your decision; **Methods** gives the
 source and the range of each.
 
 Some values have no closed formula, such as the place of the greatest moment. The step then says how the value was found.
@@ -45,10 +47,10 @@ source. If one does not agree, do not use the program and report it.
 
 | You want | Choose |
 |---|---|
-| every step as a document | **Calculation sheet**: LaTeX, Markdown, or Print; most systems can print to PDF |
+| every step as a document | **Calculation sheet**, group Export: LaTeX, Markdown or Print; most systems can print to PDF |
 | one formula | **Copy LaTeX** or **Copy for Word** below the step. Paste the second into Word as text only, and it becomes a formula |
 | the verdict on all limits | **Review** |
-| the results for COYPU Builder | **Review**, Documents for COYPU Builder |
+| the results for COYPU Builder | **Review**, group Documents for COYPU Builder |
 
 The LaTeX file compiles as it is with pdfLaTeX, XeLaTeX or LuaLaTeX.
 

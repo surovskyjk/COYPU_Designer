@@ -1,10 +1,12 @@
 // What a page of the program gives to the frame around it.
+import type { Language, Theme } from '../api';
+
 export interface View {
   element: HTMLElement;
+  /** The groups of commands that this page adds to the ribbon. */
+  commands?: HTMLElement[];
   /** New results of the chosen item have arrived. */
   outcome?: () => void;
-  /** The name, the file or the mark for unsaved changes has changed. */
-  head?: () => void;
 }
 
 export interface Frame {
@@ -12,7 +14,9 @@ export interface Frame {
   go: (page: PageName) => void;
   /** Builds the page on the screen anew. */
   renew: () => void;
+  /** Changes the language or the colours, and remembers them. */
+  set: (change: { language?: Language; theme?: Theme }) => void;
 }
 
-export type PageName = 'calculation' | 'sheet' | 'review' | 'methods' | 'examples' | 'about';
+export type PageName = 'calculation' | 'sheet' | 'review' | 'methods' | 'examples' | 'settings';
 export type ViewFactory = (frame: Frame) => View;

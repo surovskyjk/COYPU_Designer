@@ -35,12 +35,13 @@ function row(formula: Maths): MathNode {
 /** `first = second = …`, each part beginning with its sign of equality, so that a long one can go on in the next line. */
 export function equation(parts: Maths[]): HTMLElement {
   const [left, ...others] = parts;
+  const display = (nodes: MathNode[], alttext: string) => make({ tag: 'math', attributes: { displaystyle: 'true', alttext }, nodes });
   const pieces = others.map((part, i) => {
-    const nodes = [...(i === 0 && left ? [row(left)] : []), operator('='), row(part)];
-    const text = `${i === 0 ? `${left?.text ?? ''} ` : ''}= ${part.text}`;
-    const last = i === others.length - 1;
-    const node = { tag: 'math', attributes: { displaystyle: 'true', alttext: text }, nodes };
-    return h('span', { class: last ? 'result' : 'part' }, make(node));
+    const before = [...(i === 0 && left ? [row(left)] : []), operator('=')];
+    const text = `${i === 0 ? `${left?.text ?? ''} ` : ''}=`;
+    if (i < others.length - 1) return h('span', { class: 'part' }, display([...before, row(part)], `${text} ${part.text}`));
+    // The result stands alone, so that it can be underlined without the sign.
+    return h('span', { class: 'result' }, display(before, text), h('span', { class: 'number' }, display([row(part)], part.text)));
   });
   return h('div', { class: 'equation' }, pieces);
 }

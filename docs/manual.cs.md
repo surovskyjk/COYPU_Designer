@@ -7,11 +7,13 @@
 
 ## První kroky
 
-1. Otevřete **Příklady** a u příkladu „Jedno kolo na kolejnici“ zvolte **Otevřít jako výpočet**. Má kulatá čísla, takže každý krok lze sledovat z hlavy.
+1. Otevřete **Příklady**. První z nich je „Jedno kolo na kolejnici“; má kulatá čísla, takže každý krok lze sledovat z hlavy. Zvolte **Otevřít jako výpočet**.
 2. Změňte vlevo některé číslo. Výsledky vpravo se změní s ním.
-3. Klepněte na výsledek. Pod seznamem uvidíte, jak vznikl.
+3. Klepněte na výsledek. Pod tabulkou uvidíte postup, který k němu vede.
 
 Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má počítat. Formulář řekne, co ještě chybí. Metodu ani hodnotu za vás nikdy nevybere.
+
+V části **Nastavení** je jazyk a barvy: světlé, tmavé, nebo podle nastavení systému.
 
 ## Zadání
 
@@ -31,8 +33,8 @@ Každý krok ukazuje
 3. výsledek zaokrouhlený pro čtení; výpočet používá všechny číslice,
 4. význam každé značky a původ její hodnoty: **váš vstup** vede k poli, číslo v závorce k dřívějšímu kroku.
 
-**Při novém výpočtu stejné** znamená: program přečetl vzorec, který vidíte, vypočítal ho podruhé a vyšlo stejné číslo do posledního bitu. Dokládá to, že
-vzorec na obrazovce je ten, který byl použit. Zda se metoda hodí pro vaši kolej, rozhodujete vy; zdroj a rozsah každé metody najdete v části
+Zelená **fajfka** u kroku znamená: program přečetl vzorec, který vidíte, vypočítal ho podruhé a vyšlo stejné číslo do posledního bitu. Kdyby nevyšlo, krok to
+řekne červeně. Fajfka dokládá, že vzorec na obrazovce je ten, který byl použit. Zda se metoda hodí pro vaši kolej, rozhodujete vy; zdroj a rozsah každé metody najdete v části
 **Metody**.
 
 Některé hodnoty nemají uzavřený vzorec, například místo největšího momentu. Krok pak říká, jak byla hodnota nalezena.
@@ -44,10 +46,10 @@ zdroj. Pokud některý nesouhlasí, program nepoužívejte a nahlaste to.
 
 | Potřebujete | Zvolte |
 |---|---|
-| každý krok jako dokument | **Výpočetní list**: LaTeX, Markdown nebo Tisk; většina systémů umí tisknout do PDF |
+| každý krok jako dokument | **Výpočetní list**, skupina Export: LaTeX, Markdown nebo Tisk; většina systémů umí tisknout do PDF |
 | jeden vzorec | **Kopírovat LaTeX** nebo **Kopírovat pro Word** pod krokem. Druhé vložte do Wordu jen jako text a vznikne vzorec |
 | posouzení všech mezí | **Posouzení** |
-| výsledky pro COYPU Builder | **Posouzení**, část Dokumenty pro COYPU Builder |
+| výsledky pro COYPU Builder | **Posouzení**, skupina Dokumenty pro COYPU Builder |
 
 Soubor LaTeX lze bez úprav přeložit pomocí pdfLaTeX, XeLaTeX nebo LuaLaTeX.
 

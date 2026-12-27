@@ -80,7 +80,13 @@ pub fn start(shared: State<'_, Shared>) -> Start {
 }
 
 #[tauri::command]
-pub fn save_settings(shared: State<'_, Shared>, settings: Settings) -> Result<(), Failure> {
+pub fn save_settings(
+    window: WebviewWindow,
+    shared: State<'_, Shared>,
+    settings: Settings,
+) -> Result<(), Failure> {
+    // The page has its colours from the setting; a frame that stays as it was is no reason to refuse it.
+    window.set_theme(settings.theme.of_window()).ok();
     let Some(file) = &shared.settings_file else {
         return Ok(());
     };

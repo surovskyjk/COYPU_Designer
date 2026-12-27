@@ -10,11 +10,12 @@ export const en = {
   'nav.review': 'Review',
   'nav.methods': 'Methods',
   'nav.examples': 'Examples',
-  'nav.about': 'About',
+  'nav.settings': 'Settings',
 
   check: 'A qualified person must check these results before they are used.',
 
   // Files
+  file: 'File',
   new: 'New',
   open: 'Open…',
   save: 'Save',
@@ -26,7 +27,6 @@ export const en = {
   exported: 'Written: {}',
   leftOut: 'Left out, because they belong to no element of Builder: {}',
   newName: 'New calculation',
-  calculationName: 'Name of the calculation',
   unsavedTitle: 'Save the changes?',
   unsavedText: 'The calculation “{}” has changes that are not in a file.',
   dontSave: 'Don’t save',
@@ -47,8 +47,11 @@ export const en = {
   'failure.other': 'Something went wrong. {}',
 
   // Items
+  names: 'Names',
+  items: 'Items',
+  add: 'Add',
+  copy: 'Copy',
   item: 'Item',
-  itemName: 'Name of the item',
   itemNumber: 'Item {}',
   addItem: 'Add an item',
   copyItem: 'Copy the item',
@@ -181,14 +184,14 @@ export const en = {
   limitNote: 'Note',
   addLimit: 'Add a limit',
   limitFor: 'Add a limit for: {}',
-  noLimits: 'No limit yet. Add one here, or with + beside a result.',
+  noLimits: 'No limit yet. Add one here or beside a result.',
 
   // Results
+  inputTitle: 'Input',
   results: 'Results',
   ofLimit: '{} of the limit is used',
   kept: 'kept',
   notKept: 'not kept',
-  noLimit: 'no limit',
   atPlace: 'at {}',
   needed: 'Still needed',
   wrong: 'Not accepted',
@@ -203,7 +206,7 @@ export const en = {
   notes: 'Notes',
 
   // Steps
-  howItComes: 'How it comes about',
+  stepsTo: 'Steps to: {}',
   same: 'same when worked out again',
   sameTitle: 'The program worked the shown formula out once more from its text. The number is the same to the last bit.',
   notSame: 'differs when worked out again',
@@ -222,8 +225,8 @@ export const en = {
   goToStep: 'Go to this step',
 
   // Calculation sheet
-  sheetLead: 'Every step of this item, as the program calculates it. The function and the formula that you see are made of the same text.',
   sheetFiles: 'The files contain every item of the calculation.',
+  exportGroup: 'Export',
   exportLatex: 'LaTeX…',
   exportMarkdown: 'Markdown…',
   print: 'Print…',
@@ -235,10 +238,10 @@ export const en = {
   nothingFinished: 'Nothing in this item is finished yet.',
   allSame: 'Each formula was worked out once more from the text that is shown here. All numbers came out the same to the last bit.',
   source: 'Source',
+  methodId: 'Identifier',
   validity: 'Valid for',
 
   // Review
-  reviewLead: 'All items of the calculation and how much of each limit is used.',
   limit: 'Limit',
   used: 'Used',
   outcome: 'Outcome',
@@ -251,14 +254,11 @@ export const en = {
   exportReport: 'Report…',
 
   // Methods
-  methodsLead: 'Every formula of the program with its symbols, its public source and the range in which it holds.',
-  symbols: 'Symbols',
   search: 'Search',
   nothingFound: 'Nothing found.',
 
   // Examples
-  examplesLead: 'The program has just worked out these examples on this computer and compared them with results that are known.',
-  examplesPassed: '{} of {} examples give the known results',
+  examplesPassed: 'Worked out just now on this computer: {} of {} examples give the known results.',
   examplesFailed: 'An example does not give its known result. Do not use the results of this program, and report it.',
   easy: 'Easy to check in your head',
   published: 'From books and guidelines',
@@ -267,13 +267,16 @@ export const en = {
   difference: 'Difference',
   tolerance: 'Allowed',
   chosen: 'The source does not give these inputs, and they do not change the results compared here: {}',
-  showSteps: 'Show every step',
-  hideSteps: 'Hide the steps',
   openAsCalculation: 'Open as a calculation',
   agrees: 'agrees',
   disagrees: 'does not agree',
 
   // About
+  theme: 'Colours',
+  'theme.system': 'As the system',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  aboutTitle: 'About the program',
   aboutLead: 'Dimensioning and design review of railway track and substructure.',
   version: 'Version {}',
   responsibility: 'Your responsibility',

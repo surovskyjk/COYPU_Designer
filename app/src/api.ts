@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 export type Language = 'en' | 'cs' | 'de';
+export type Theme = 'system' | 'light' | 'dark';
 export type PartName = 'substructure' | 'track' | 'welded_rail';
 
 /** JSON of the exchange format. A calculation may be unfinished, so nothing in it is taken for granted. */
@@ -198,9 +199,15 @@ export interface Failure {
 
 export type ExportKind = 'sheet_latex' | 'sheet_markdown' | 'input' | 'result' | 'report';
 
+export interface Settings {
+  /** None until the user has chosen one. */
+  language: Language | null;
+  theme: Theme;
+}
+
 export interface Start {
   version: string;
-  settings: { language: Language | null };
+  settings: Settings;
   opened: Opened | null;
   failure: Failure | null;
 }
@@ -211,7 +218,7 @@ export function isFailure(error: unknown): error is Failure {
 
 export const api = {
   start: () => invoke<Start>('start'),
-  saveSettings: (language: Language) => invoke<void>('save_settings', { settings: { language } }),
+  saveSettings: (settings: Settings) => invoke<void>('save_settings', { settings }),
   create: (name: string) => invoke<Opened>('new_calculation', { name }),
   open: (language: Language) => invoke<Opened | null>('open_calculation', { language }),
   save: (calculation: CalculationFile, elsewhere: boolean, replaceChanged: boolean, language: Language) =>

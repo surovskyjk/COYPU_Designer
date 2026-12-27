@@ -1,6 +1,6 @@
 // Small helpers for the page. Text always goes in as text and never as HTML.
 
-type Child = Node | string | number | null | undefined | false;
+export type Child = Node | string | number | null | undefined | false;
 type Value = string | number | boolean | null | undefined;
 type Attributes = Record<string, Value | ((event: never) => void)>;
 
@@ -47,23 +47,26 @@ export function svg(tag: string, attributes: Record<string, string | number>, ..
   return element;
 }
 
-/** Icons of 24 × 24, drawn with a line. Launcher has the same. */
+/** Icons of 24 × 24, drawn with a line. Most are those of COYPU Builder and COYPU, so that a command looks the same there. */
 const ICONS = {
-  calculation: 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01',
-  sheet: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
-  review: 'M4 7h16M4 12h16M4 17h10M17 15l2 2 3-4',
-  methods: 'M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12M8 7h6',
-  examples: 'M2 9l10-5 10 5-10 5zM6 11v5c2 2 10 2 12 0v-5M22 9v6',
-  about: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01',
+  new: 'M6 3h8l4 4v14H6zM12 11v6M9 14h6',
+  open: 'M3 7h6l2 2h10v10H3z',
+  save: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v6h10V3M7 21v-7h10v7',
+  saveAs: 'M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6M7 3v5h6V3M18 14v7M14.5 17.5h7',
+  copy: 'M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  export: 'M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M12 4v11M8 11l4 4 4-4',
+  report: 'M5 3h9l5 5v13H5zM14 3v5h5M9 13h6M9 17h6',
+  print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
+  system: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16M15 5v14M18 7.5v9',
+  light: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  dark: 'M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z',
   check: 'M5 12l5 5 9-10',
   cross: 'M6 6l12 12M18 6 6 18',
   warn: 'M12 3 2 21h20zM12 10v5M12 18h.01',
   plus: 'M12 5v14M5 12h14',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-  print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -73,13 +76,28 @@ export function icon(name: IconName, size = 18): SVGElement {
   return svg('svg', attributes, svg('path', { d: ICONS[name] }));
 }
 
-export function button(label: string, onclick: () => void, kind = 'ghost', name?: IconName): HTMLButtonElement {
-  return h('button', { type: 'button', class: `btn ${kind}`, onclick }, name && icon(name, 16), label);
+export function button(label: string, onclick: () => void, kind = '', name?: IconName): HTMLButtonElement {
+  return h('button', { type: 'button', class: `btn ${kind}`.trim(), onclick }, name && icon(name, 16), label);
 }
 
 /** A button that shows only its icon; the label is for a screen reader and the tooltip. */
 export function iconButton(label: string, name: IconName, onclick: () => void, disabled = false): HTMLButtonElement {
   return h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, disabled, onclick }, icon(name, 16));
+}
+
+/** A docked panel: a bar with its title and, at the right, what can be done with it. */
+export function panel(kind: string, title: string, body: (Child | Child[])[], tools: Child[] = []): HTMLElement {
+  return h(
+    'section',
+    { class: `panel ${kind}`, 'aria-label': title },
+    h('header', { class: 'panel-title' }, h('h2', null, title), tools),
+    ...body,
+  );
+}
+
+/** A line of a list of which one is chosen. */
+export function entry(active: boolean, onclick: () => void, ...content: Child[]): HTMLButtonElement {
+  return h('button', { type: 'button', class: 'entry', 'aria-pressed': String(active), onclick }, content);
 }
 
 let toasts: HTMLElement | null = null;
@@ -101,7 +119,7 @@ export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
 export function ask<T extends string>(
   title: string,
   body: (Node | string)[],
-  buttons: { value: T; label: string; kind?: 'primary' | 'danger' | 'ghost' }[],
+  buttons: { value: T; label: string; kind?: 'primary' | 'danger' }[],
 ): Promise<T | null> {
   return new Promise((resolve) => {
     const dialog = h('dialog', { class: 'modal', 'aria-labelledby': 'dialog-title' });

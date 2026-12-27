@@ -22,6 +22,11 @@ fn main() {
     let app = tauri::Builder::default()
         .setup(|app| {
             let settings = settings::file(app.handle());
+            if let Some(window) = app.get_webview_window("main") {
+                let theme = settings::read(settings.as_deref()).theme;
+                // Before the page is there, so that it begins in the right colours.
+                window.set_theme(theme.of_window())?;
+            }
             // Windows gives the path here when a user opens a calculation from its folder.
             let file = std::env::args_os().nth(1).map(PathBuf::from);
             app.manage(Shared::new(settings, file));

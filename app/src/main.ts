@@ -1,107 +1,90 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/open-sans';
 import '@fontsource/stix-two-math/math-400.css';
 import './styles/main.css';
 
-import { api, type Language } from './api';
-import { append, h, icon, svg, type IconName } from './dom';
+import { api, type Theme } from './api';
+import { h } from './dom';
 import { closeWindow, openFile, save, startNew } from './files';
-import { language, LANGUAGES, setLanguage, systemLanguage, t } from './i18n';
-import { calculate, failureText, listen, show, store, tell } from './store';
-import { aboutView } from './views/about';
+import { language, setLanguage, systemLanguage, t } from './i18n';
+import { statusLine } from './results';
+import { calculate, failureText, item, listen, nameOf, show, store, tell } from './store';
 import { calculationView } from './views/calculation';
 import { examplesView } from './views/examples';
 import { methodsView } from './views/methods';
 import { reviewView } from './views/review';
+import { fileGroup } from './views/ribbon';
+import { settingsView } from './views/settings';
 import { sheetView } from './views/sheet';
 import type { Frame, PageName, View, ViewFactory } from './views/view';
 
-const PAGES: Record<PageName, { view: ViewFactory; icon: IconName }> = {
-  calculation: { view: calculationView, icon: 'calculation' },
-  sheet: { view: sheetView, icon: 'sheet' },
-  review: { view: reviewView, icon: 'review' },
-  methods: { view: methodsView, icon: 'methods' },
-  examples: { view: examplesView, icon: 'examples' },
-  about: { view: aboutView, icon: 'about' },
+const PAGES: Record<PageName, ViewFactory> = {
+  calculation: calculationView,
+  sheet: sheetView,
+  review: reviewView,
+  methods: methodsView,
+  examples: examplesView,
+  settings: settingsView,
 };
 
 const app = document.getElementById('app') as HTMLElement;
+const skip = h('button', { type: 'button', class: 'skip', onclick: () => main.focus() });
+const tabs = h('nav', { class: 'ribbon-tabs' });
+const commands = h('div', { class: 'ribbon-page' });
 const main = h('main', { id: 'main', class: 'main', tabindex: '-1' });
+const file = h('span', { class: 'status-file' });
+const outcome = h('span', { class: 'status-outcome' });
+const responsibility = h('span', { class: 'status-check' });
+const version = h('span', null);
 let page: PageName = 'calculation';
 let view: View | undefined;
 
 const frame: Frame = {
   go: (next) => {
     page = next;
-    showShell();
-    main.scrollTop = 0;
+    showPage();
   },
   renew: () => showPage(),
+  set: ({ language: name, theme }) => {
+    if (theme) setTheme(theme);
+    if (name) {
+      setLanguage(name);
+      // Labels, formulas and messages come from the Rust side in the new language.
+      store.outcome = null;
+      void calculate();
+    }
+    showPage();
+    void api.saveSettings({ language: language(), theme: store.theme }).catch(tell);
+  },
 };
 
+function setTheme(theme: Theme): void {
+  store.theme = theme;
+  document.documentElement.dataset['theme'] = theme;
+}
+
 function showPage(): void {
-  view = PAGES[page].view(frame);
+  const names = Object.keys(PAGES) as PageName[];
+  skip.textContent = t('skip');
+  tabs.setAttribute('aria-label', t('menu'));
+  tabs.replaceChildren(
+    ...names.map((name) =>
+      h('button', { type: 'button', 'aria-current': name === page ? 'page' : null, onclick: () => frame.go(name) }, t(`nav.${name}`)),
+    ),
+  );
+  view = PAGES[page](frame);
+  commands.replaceChildren(fileGroup(frame), ...(view.commands ?? []));
   main.replaceChildren(view.element);
   main.dataset['page'] = page;
+  showStatus();
 }
 
-function logo(): SVGElement {
-  return svg(
-    'svg',
-    { viewBox: '0 0 64 64', width: 34, height: 34, 'aria-hidden': 'true' },
-    svg('rect', { x: 2, y: 2, width: 60, height: 60, rx: 16, fill: '#0e1a38' }),
-    svg('path', { d: 'M46 18a20 20 0 1 0 0 28', fill: 'none', stroke: '#3a5a92', 'stroke-width': 12, 'stroke-dasharray': '2 4' }),
-    svg('path', { d: 'M46 13a24 24 0 1 0 0 38', fill: 'none', stroke: '#f5c400', 'stroke-width': 2.6 }),
-    svg('path', { d: 'M46 23a14 14 0 1 0 0 18', fill: 'none', stroke: '#f5c400', 'stroke-width': 2.6 }),
-    svg('circle', { cx: 46, cy: 18, r: 4.5, fill: '#a78bfa' }),
-  );
-}
-
-function showShell(): void {
-  const names = Object.keys(PAGES) as PageName[];
-  const links = names.map((name) =>
-    h(
-      'button',
-      { type: 'button', class: name === page ? 'active' : null, 'aria-current': name === page ? 'page' : null, title: t(`nav.${name}`), onclick: () => frame.go(name) },
-      icon(PAGES[name].icon, 19),
-      h('span', null, t(`nav.${name}`)),
-    ),
-  );
-  const languages = (Object.keys(LANGUAGES) as Language[]).map((name) => {
-    const active = name === language();
-    return h(
-      'button',
-      { type: 'button', class: active ? 'active' : null, 'aria-pressed': String(active), title: LANGUAGES[name].name, onclick: () => void change(name) },
-      name.toUpperCase(),
-    );
-  });
-  const skip = h('button', { type: 'button', class: 'skip', onclick: () => main.focus() }, t('skip'));
-  app.replaceChildren();
-  append(app, [
-    skip,
-    h(
-      'aside',
-      { class: 'sidebar' },
-      h('div', { class: 'brand' }, logo(), h('span', { class: 'brand-text' }, h('strong', null, 'COYPU'), h('small', null, 'Designer'))),
-      h('nav', { class: 'nav', 'aria-label': t('menu') }, links),
-      h(
-        'div',
-        { class: 'sidebar-foot' },
-        h('div', { class: 'lang-switch', role: 'group', 'aria-label': t('language') }, languages),
-        h('span', { class: 'version' }, store.version),
-      ),
-    ),
-    main,
-  ]);
-  showPage();
-}
-
-async function change(next: Language): Promise<void> {
-  setLanguage(next);
-  // Labels, formulas and messages come from the Rust side in the new language.
-  store.outcome = null;
-  showShell();
-  await api.saveSettings(next).catch(tell);
+/** The line at the bottom: the file, the chosen item, and who must check the results. */
+function showStatus(): void {
+  file.replaceChildren(store.fileName ?? t('notSaved'), store.changed ? h('b', null, ` (${t('changed')})`) : '');
+  const now = item();
+  outcome.replaceChildren(...(now && store.outcome ? [`${nameOf(now, store.index)}: `, statusLine(store.outcome.status)] : []));
+  responsibility.textContent = t('check');
+  version.textContent = t('version', store.version);
 }
 
 /** The keys that every program has for its files. */
@@ -137,6 +120,7 @@ function stay(event: KeyboardEvent | MouseEvent): void {
 async function start(): Promise<void> {
   const { version, settings, opened, failure } = await api.start();
   setLanguage(settings.language ?? systemLanguage(navigator.languages));
+  setTheme(settings.theme);
   store.version = version;
   if (opened) {
     show(opened);
@@ -145,17 +129,27 @@ async function start(): Promise<void> {
     made.calculation.items = [{}];
     show(made);
   }
-  listen(
-    () => view?.outcome?.(),
-    () => view?.head?.(),
-  );
+  listen(() => {
+    view?.outcome?.();
+    showStatus();
+  }, showStatus);
   document.addEventListener('keydown', shortcut);
   document.addEventListener('keydown', stay);
   document.addEventListener('contextmenu', stay);
   await api.onCloseRequested(() => void closeWindow());
   showShell();
+  showPage();
   void calculate();
   if (failure) tell(failure);
+}
+
+function showShell(): void {
+  app.replaceChildren(
+    skip,
+    h('header', { class: 'ribbon' }, tabs, commands),
+    main,
+    h('footer', { class: 'status-bar' }, file, outcome, responsibility, version),
+  );
 }
 
 start().catch((error: unknown) => {

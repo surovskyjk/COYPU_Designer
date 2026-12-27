@@ -127,8 +127,8 @@ export function limitsForm(item: Item, rebuild: (focus?: string) => void): Limit
   const element = h('form', { class: 'form', onsubmit: (event: Event) => event.preventDefault() });
   append(element, [
     h('p', { class: 'muted' }, t('limitsIntro')),
-    rows.length > 0 ? h('ol', null, rows) : h('p', { class: 'hint' }, t('noLimits')),
-    button(t('addLimit'), () => change([...limits, newLimit()], `limits[${limits.length}].result`), 'ghost small', 'plus'),
+    rows.length > 0 ? h('ol', null, rows) : h('p', { class: 'muted' }, t('noLimits')),
+    button(t('addLimit'), () => change([...limits, newLimit()], `limits[${limits.length}].result`), 'small', 'plus'),
   ]);
 
   return {

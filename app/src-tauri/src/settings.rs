@@ -1,4 +1,4 @@
-//! What the app remembers between two starts: the language, and nothing about the user's work.
+//! What the app remembers between two starts: the language and the colours, and nothing about the user's work.
 
 use std::path::{Path, PathBuf};
 
@@ -7,12 +7,36 @@ use coypu_designer_sheet::language::Language;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+/// The colours of the window. COYPU has the same three choices.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    /// As the system is set, also when that changes.
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl Theme {
+    /// The same for the frame of the window, which the page cannot colour. None follows the system.
+    pub fn of_window(self) -> Option<tauri::Theme> {
+        match self {
+            Self::System => None,
+            Self::Light => Some(tauri::Theme::Light),
+            Self::Dark => Some(tauri::Theme::Dark),
+        }
+    }
+}
+
 /// The settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     /// The language; none until the user has chosen one.
     pub language: Option<Language>,
+    /// The colours.
+    pub theme: Theme,
 }
 
 /// The settings file, where the system gives the app a folder.
@@ -49,13 +73,16 @@ mod tests {
         assert_eq!(read(None), Settings::default());
         assert_eq!(read(Some(&file)), Settings::default());
         for language in Language::ALL {
-            let settings = Settings {
-                language: Some(language),
-            };
-            write(&file, settings).unwrap();
-            assert_eq!(read(Some(&file)), settings);
+            for theme in [Theme::System, Theme::Light, Theme::Dark] {
+                let settings = Settings {
+                    language: Some(language),
+                    theme,
+                };
+                write(&file, settings).unwrap();
+                assert_eq!(read(Some(&file)), settings);
+            }
         }
-        for damaged in ["", "{", "[]", r#"{"language": "xx"}"#] {
+        for damaged in ["", "{", "[]", r#"{"language": "xx"}"#, r#"{"theme": "xx"}"#] {
             std::fs::write(&file, damaged).unwrap();
             assert_eq!(read(Some(&file)), Settings::default());
         }

@@ -1,6 +1,6 @@
 // Results beside their limits.
 import type { Check, Outcome, Part, Status } from './api';
-import { h, icon, iconButton } from './dom';
+import { h, icon } from './dom';
 import { t } from './i18n';
 
 /** The used share of a limit as a bar. The bar is full from 100 % on; the number says the rest. */
@@ -24,47 +24,93 @@ export function limitText(check: Check): string {
   return `${check.kind === 'max' ? '≤' : '≥'} ${check.shown_limit}`;
 }
 
-export function statusPill(status: Status | undefined): HTMLElement {
+/** What an item gives as a whole, in words. */
+export function statusLine(status: Status | undefined): HTMLElement {
   const name = status ?? 'unfinished';
-  const icons = { passed: 'check', not_passed: 'cross', not_checked: 'warn', unfinished: 'warn' } as const;
-  return h('span', { class: `pill s-${name}` }, icon(icons[name], 14), t(`status.${name}`));
+  return h('span', { class: `status s-${name}` }, t(`status.${name}`));
+}
+
+/** What a check warns of, below its result. */
+export function warningOf(check: Check): HTMLElement | null {
+  return check.warning ? h('p', { class: 'warning' }, icon('warn', 14), check.warning) : null;
+}
+
+export interface Column {
+  title: string;
+  /** Numbers stand at the right, so that their digits are below each other. */
+  number?: boolean;
+}
+
+export function tableHead(columns: Column[]): HTMLElement {
+  return h('thead', null, h('tr', null, columns.map(({ title, number }) => h('th', { scope: 'col', class: number ? 'number' : null }, title))));
+}
+
+export interface Row {
+  key: string;
+  label: string;
+  place?: string | undefined;
+  value: string;
+  checks: Check[];
+  canHaveLimit?: boolean;
 }
 
 export interface RowActions {
   selected?: string | undefined;
   onSelect: (key: string) => void;
-  onAddLimit: (key: string) => void;
+  onAddLimit?: (key: string) => void;
 }
 
-/** The results of one calculation. A click on a row shows the steps that lead to it. */
-export function resultRows(part: Part, outcome: Outcome, actions: RowActions): HTMLElement {
+export function rowsOf(part: Part, outcome: Outcome): Row[] {
+  return part.shown.map(({ key, label, place, value }) => ({
+    key,
+    label,
+    place,
+    value,
+    checks: outcome.checks.filter((check) => check.result === key),
+    canHaveLimit: outcome.can_have_limit.some((choice) => choice.key === key),
+  }));
+}
+
+/** Results with their limits. A click on a line shows the steps that lead to it. */
+export function resultTable(rows: Row[], actions: RowActions): HTMLElement {
+  const line = (row: Row): HTMLElement[] => {
+    const active = row.key === actions.selected;
+    const select = () => actions.onSelect(row.key);
+    const limits = row.checks.map((check) => [h('td', { class: 'number' }, limitText(check)), h('td', null, meter(check), warningOf(check))]);
+    const add = () => actions.onAddLimit?.(row.key);
+    const none = [
+      h(
+        'td',
+        { colspan: 2 },
+        row.canHaveLimit && h('button', { type: 'button', class: 'btn link quiet', 'aria-label': t('limitFor', row.label), onclick: add }, t('addLimit')),
+      ),
+    ];
+    const spans = row.checks.length > 1 ? row.checks.length : null;
+    const click = (event: MouseEvent) => {
+      if (!(event.target as Element).closest('button')) select();
+    };
+    const name = h(
+      'button',
+      { type: 'button', class: 'result-main', 'aria-pressed': String(active), onclick: select },
+      row.label,
+      row.place && h('small', null, ` ${t('atPlace', row.place)}`),
+    );
+    const kind = active ? 'result active' : 'result';
+    return [
+      h(
+        'tr',
+        { class: kind, onclick: click },
+        h('td', { rowspan: spans }, name),
+        h('td', { class: 'number value', rowspan: spans }, row.value),
+        limits[0] ?? none,
+      ),
+      ...limits.slice(1).map((cells) => h('tr', { class: kind, onclick: click }, cells)),
+    ];
+  };
   return h(
-    'ul',
-    { class: 'results' },
-    part.shown.map((result) => {
-      const checks = outcome.checks.filter((check) => check.result === result.key);
-      const active = result.key === actions.selected;
-      const canHaveLimit = outcome.can_have_limit.some((choice) => choice.key === result.key);
-      return h(
-        'li',
-        { class: active ? 'result active' : 'result' },
-        h(
-          'button',
-          { type: 'button', class: 'result-main', 'aria-pressed': String(active), onclick: () => actions.onSelect(result.key) },
-          h('span', { class: 'result-label' }, result.label, result.place && h('small', null, ` ${t('atPlace', result.place)}`)),
-          h('strong', { class: 'result-value' }, result.value),
-        ),
-        h(
-          'div',
-          { class: 'result-limits' },
-          checks.map((check) =>
-            h('div', { class: 'result-limit' }, h('span', { class: 'limit' }, limitText(check)), meter(check), check.warning && h('p', { class: 'warning' }, icon('warn', 14), check.warning)),
-          ),
-          checks.length === 0 &&
-            canHaveLimit &&
-            h('span', { class: 'no-limit' }, t('noLimit'), iconButton(t('limitFor', result.label), 'plus', () => actions.onAddLimit(result.key))),
-        ),
-      );
-    }),
+    'table',
+    { class: 'data results' },
+    tableHead([{ title: t('limitResult') }, { title: t('value'), number: true }, { title: t('limit'), number: true }, { title: t('used') }]),
+    h('tbody', null, rows.flatMap(line)),
   );
 }

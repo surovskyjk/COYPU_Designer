@@ -23,7 +23,7 @@ Status: accepted (2026-12-26), the app added (2026-12-27)
 | `rfd` | the file dialogs of the system, opened from the Rust side, so that the page needs no access to files ([ADR 0007](0007-app.md)) |
 | `uuid` | the random id of a calculation; the system gives the random numbers |
 | `@tauri-apps/api` | calls the commands from the page |
-| `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono` | the fonts of Launcher |
+| `@fontsource-variable/open-sans` | the letters of COYPU Builder |
 | `@fontsource/stix-two-math` | the font of the formulas, with the signs and the high brackets that a text font lacks |
 | `vite`, `typescript`, `vitest`, `@tauri-apps/cli` | build and test; nothing of them is in the app |
 

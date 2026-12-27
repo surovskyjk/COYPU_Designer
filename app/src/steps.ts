@@ -1,7 +1,7 @@
 // The steps of a calculation: the formula, the same with its values, and the result. Used by the calculation, the
 // calculation sheet and the examples.
 import type { Definition, Maths, Sheet, Step } from './api';
-import { append, button, h, icon, toast } from './dom';
+import { button, h, icon, toast } from './dom';
 import { t } from './i18n';
 import { equation, latex, mathml, maths } from './maths';
 
@@ -32,7 +32,7 @@ export function partsOf(step: Step): Maths[] {
 }
 
 export function titleOf(step: Step): string {
-  return step.place ? `${step.meaning} – ${step.place}` : step.meaning;
+  return step.place ? `${step.meaning}, ${step.place}` : step.meaning;
 }
 
 async function copy(text: string): Promise<void> {
@@ -83,54 +83,58 @@ export function stepList(sheet: Sheet, numbers: number[], options: StepsOptions 
       const path = `${sheet.type}.${origin.field}`;
       return h('button', { type: 'button', class: 'follow', title: t('goToField'), onclick: () => toField(path) }, t('input'));
     }
-    return h('small', null, t(origin.type === 'fixed' ? 'fixed' : 'input'));
+    return h('span', { class: 'muted' }, t(origin.type === 'fixed' ? 'fixed' : 'input'));
   };
 
   const list = h('ol', { class: 'steps' });
   for (const number of worked) {
     const step = sheet.steps[number] as Step;
+    const values =
+      step.from.length > 0 &&
+      h(
+        'table',
+        { class: 'where', 'aria-label': t('where') },
+        h(
+          'tbody',
+          null,
+          step.from.map((from) => {
+            const used = sheet.steps[from] as Step;
+            return h('tr', null, [maths(used.symbol), used.meaning, maths(used.value), origin(from, used)].map((cell) => h('td', null, cell)));
+          }),
+        ),
+      );
     const element = h(
       'li',
       { class: 'step', tabindex: '-1' },
-      h('span', { class: 'step-no', 'aria-hidden': 'true' }, position.get(number)),
-      h('div', { class: 'step-body' }, h('div', { class: 'step-head' }, h('h4', null, titleOf(step)), sameMark(step)), body(step)),
+      h('div', { class: 'step-head' }, h('span', { class: 'step-no' }, `(${position.get(number)})`), h('h4', null, titleOf(step)), sameMark(step), copyButtons(step)),
+      h('div', { class: 'step-body' }, h('div', { class: 'step-formula' }, body(step)), values),
     );
-    append(element.querySelector('.step-body') as Element, [
-      step.from.length > 0 &&
-        h(
-          'ul',
-          { class: 'symbols', 'aria-label': t('where') },
-          step.from.map((from) => {
-            const used = sheet.steps[from] as Step;
-            return h('li', null, maths(used.symbol), ' ', h('span', null, used.meaning), ' ', maths(used.value), ' ', origin(from, used));
-          }),
-        ),
-      copyButtons(step),
-    ]);
     elements.set(number, element);
     list.append(element);
   }
   return list;
 }
 
+/** Whether the formula gave the same number again. The words stand there only when it did not. */
 function sameMark(step: Step): HTMLElement | null {
   if (!('same' in step.origin)) return null;
   const { same } = step.origin;
-  return h('span', { class: same ? 'mark ok' : 'mark bad', title: t('sameTitle') }, icon(same ? 'check' : 'cross', 14), t(same ? 'same' : 'notSame'));
+  const words = t(same ? 'same' : 'notSame');
+  return h('span', { class: same ? 'mark ok' : 'mark bad', title: same ? t('sameTitle') : null }, icon(same ? 'check' : 'cross', 14), h('span', { class: same ? 'sr-only' : null }, words));
 }
 
 function copyButtons(step: Step): HTMLElement | null {
   if (step.origin.type === 'numeric') return null;
   const parts = partsOf(step);
-  const word = button(t('copyMathml'), () => void copy(mathml(parts)), 'link', 'copy');
+  const word = button(t('copyMathml'), () => void copy(mathml(parts)), 'link quiet');
   word.title = t('copyMathmlTitle');
-  return h('div', { class: 'step-copy' }, button(t('copyLatex'), () => void copy(latex(parts)), 'link', 'copy'), word);
+  return h('div', { class: 'step-copy' }, button(t('copyLatex'), () => void copy(latex(parts)), 'link quiet'), word);
 }
 
 /** A button for the steps that lead to a result. */
 export function copyChain(sheet: Sheet, numbers: number[]): HTMLElement {
   const steps = numbers.map((number) => sheet.steps[number] as Step).filter(isWorkedOut);
-  return button(t('copyLatex'), () => void copy(latexOf(steps)), 'ghost small', 'copy');
+  return button(t('copyLatex'), () => void copy(latexOf(steps)), 'small');
 }
 
 function definitions(list: Definition[]): HTMLElement {
