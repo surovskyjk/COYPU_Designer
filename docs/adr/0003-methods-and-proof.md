@@ -4,8 +4,8 @@ Status: accepted (2026-12-26)
 
 ## Decision
 
-1. **The input names the method.** There is no hidden default. The result repeats the method with its formula, units, source and
-   validity range.
+1. **The input names the method.** There is no hidden default. The result repeats the method with its formulas, units, source and
+   validity range. How the formulas are shown is in [ADR 0005](0005-formulas.md).
 2. **Three methods for the layers.** `odemark` and `ivanov` are the usual ways by hand. `layered_elastic` is the exact elastic
    solution. It costs a millisecond, so every result of the other two shows it for comparison, and a limit that is
    kept only by the approximation carries a warning.

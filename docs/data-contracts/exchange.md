@@ -1,15 +1,21 @@
-# Exchange format, version 1
+# Formats, version 1
 
-Two JSON documents in UTF-8: what is to be calculated (`coypu-designer-input`) and what came out (`coypu-designer-result`). The schemas are
-[the input's](../../schemas/coypu-designer-input-1.schema.json) and
-[the result's](../../schemas/coypu-designer-result-1.schema.json); the folder [examples](../../examples) has two of each. The decision is
-[ADR 0004](../adr/0004-exchange-format.md).
+Three JSON documents in UTF-8:
+
+| `format` | Holds | Schema | Decision |
+|---|---|---|---|
+| `coypu-designer-input` | what is to be calculated, from Builder or another program | [input](../../schemas/coypu-designer-input-1.schema.json) | [ADR 0004](../adr/0004-exchange-format.md) |
+| `coypu-designer-result` | what came out | [result](../../schemas/coypu-designer-result-1.schema.json) | [ADR 0004](../adr/0004-exchange-format.md) |
+| `coypu-designer-calculation` | Designer's own file, `.coypud`: what the user entered, finished or not | [calculation](../../schemas/coypu-designer-calculation-1.schema.json) | [ADR 0006](../adr/0006-calculation-file.md) |
+
+The folder [examples](../../examples) has some of each. Input and result are the exchange with other programs; the calculation file is
+described [at the end](#calculation-file).
 
 The schemas fix names, types and units. The program also checks validity ranges, unique keys, ordered stations and that a limit
 names an existing result.
 
 **Version 1 is not released yet.** Until the first release it can still gain optional members. After that every new member raises `version`,
-because both documents are read strictly.
+because the documents are read strictly.
 
 **File names.** What a file holds is told by `format`, not by its name. In a project folder the names `<name>.input.designer.json` and
 `<name>.result.designer.json` are recommended, so that other programs find both by the same ending.
@@ -83,9 +89,17 @@ All for one rail.
 
 ## Result
 
-`application`, `sources` as in the input, `notice`, `project`, `input_fingerprint`, `summary` and `elements[]` in the order of the input. An element repeats `id`,
+`application`, `sources` as in the input, `calculation`, `notice`, `project`, `input_fingerprint`, `summary` and `elements[]` in the order of the input. An element repeats `id`,
 `name` and `alignment`, and has its own `input_fingerprint`, a `status`, `calculations[]` (methods, results, notes), `checks[]` and
 `without_limit[]`, the keys that nothing was compared with.
+
+`calculation` is optional and names the calculation file that the result comes from:
+
+| Field | Meaning |
+|---|---|
+| `id` | the permanent id of the calculation: a UUID in lowercase with dashes. Treat it as opaque text |
+| `name` | its name, for the reader |
+| `file_name`, `file_sha256` | name of the file, without its folder, and SHA-256 of its bytes as saved. Both are left out where the calculation was not saved, or was changed since |
 
 A check has `value` and `limit` in the limit's unit, `utilisation` (1 is all of the limit; `value/limit` for `max`, `limit/value` for `min`),
 `status`, and a `warning` where the limit is kept only by an approximate method.
@@ -127,3 +141,27 @@ input document; `input_fingerprint` of an element is that of its object in `elem
 
 **Out of date:** a result belongs to an element when `id` and `alignment` agree, and it is current when the fingerprints agree too. The project's
 `revision` says which state of the project was calculated; it does not decide whether a result is current.
+
+## Calculation file
+
+| Field | Meaning |
+|---|---|
+| `format`, `version` | `"coypu-designer-calculation"` and `1` |
+| `id` | the permanent id: a UUID in lowercase with dashes. It is made when the calculation is started and stays the same with every save. A separate copy gets a new one |
+| `name` | the name that the user gave, 1 to 200 characters |
+| `application` | `name` and `version` of the program that wrote the file |
+| `project`, `sources[]` | optional, as in the input document |
+| `items[]` | the parts of the design, up to 10,000 |
+
+An item:
+
+| Field | Meaning |
+|---|---|
+| `name` | optional |
+| `element` | optional: `id` and `alignment` of the element in Builder, as in the input document. Only an item that came from there has it, and the file then has a `project` |
+| `substructure`, `track`, `welded_rail`, `limits[]` | optional, written as in the input document, but every field in them may be missing |
+
+It holds no results and no path. Text in the place of a number, unknown fields, repeated fields and `null` are refused.
+
+An input document opens as a calculation: its elements become items. The way back takes the items that have an `element`
+and leaves the others out; it is refused while one of them is unfinished. The fingerprint of an unchanged element stays the same on this way.
