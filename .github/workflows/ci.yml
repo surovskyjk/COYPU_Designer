@@ -160,18 +160,6 @@ jobs:
           New-Item -Path $key -Force | Out-Null
           Set-ItemProperty -Path $key -Name 'coypu-designer-app.exe' -Value '--remote-debugging-port=4460'
           npm run smoke -- ../pictures
-      - name: The old and the new test many times (for one run)
-        if: always() && runner.os == 'Windows'
-        shell: bash
-        run: |
-          git fetch -q --depth=1 origin 641285c9231c8f6324349aaa3f11daf70b63e10e
-          git show 641285c9231c8f6324349aaa3f11daf70b63e10e:app/smoke/run.mjs > smoke/old.mjs
-          sed -i "s/await page.picture('czech');/await page.picture('czech'); console.log('NOTE', await page.run(() => document.querySelector('.toast-error')?.innerText ?? 'no message'));/" smoke/old.mjs smoke/run.mjs
-          file="$APPDATA/io.github.surovskyjk.coypu-designer/settings.json"
-          for test in old run; do for i in $(seq 25); do
-            rm -f "$file"
-            echo "$test $i: $(node smoke/$test.mjs 2>&1 | grep -E '^NOTE|FAILED|The app works' | tr '\n' ' ') $(tr -d ' \r\n' < "$file")"
-          done; done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
