@@ -4,22 +4,96 @@
 //! the same load plate.
 
 use alloc::format;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use crate::elastic::{self, ElasticLayer};
 use crate::error::{finish, InputError, ValidRange, OWN_BOUND};
+use crate::formula::functions::{atan, cbrt, pow, sqrt, FRAC_2_PI};
+use crate::formula::{formulas, Law, Numeric, Symbol};
 use crate::method::Method as MethodInfo;
-use crate::units::{Length, Pressure, Quantity};
+use crate::trace::{Content, Index, Off, Recorder, Trace, Traced};
+use crate::units::{Kind, Length, Pressure, Quantity};
+
+formulas! {
+    /// Radius of the load plate
+    plate_radius: r = |
+        D: Length = "diameter of the load plate",
+    | -> Length { D / 2.0 }
+
+    /// Equivalent thickness of the layer, in the material below it
+    equivalent_thickness: h_e = |
+        h: Length = "thickness of the layer",
+        f: f64 = "correction factor",
+        E_1: Pressure = "modulus of the layer",
+        E_0: Pressure = "equivalent modulus below the layer",
+    | -> Length { h * (f * cbrt(E_1 / E_0)) }
+
+    /// Settlement below a depth, as a multiple of p·r/E
+    settlement_below: s = |
+        z: Length = "depth",
+        r: Length = "radius of the load plate",
+        nu: f64 = "Poisson's ratio",
+    | -> f64 {
+        (1.0 + nu)
+            * (1.0 / sqrt(1.0 + (z / r) * (z / r))
+                + (1.0 - 2.0 * nu) / (sqrt(1.0 + (z / r) * (z / r)) + z / r))
+    }
+
+    /// Equivalent modulus on top of the layer
+    odemark_modulus: E_e = |
+        E_0: Pressure = "equivalent modulus below the layer",
+        E_1: Pressure = "modulus of the layer",
+        s_0: f64 = "settlement of the whole half-space",
+        s_h: f64 = "settlement below the thickness of the layer",
+        s_e: f64 = "settlement below the equivalent thickness",
+    | -> Pressure { E_0 * (s_0 / ((s_0 - s_h) * (E_0 / E_1) + s_e)) }
+
+    /// Ratio of the thicknesses in the two materials
+    ivanov_ratio: n = |
+        E_1: Pressure = "modulus of the layer",
+        E_0: Pressure = "equivalent modulus below the layer",
+    | -> f64 { pow(E_1 / E_0, 1.0 / 2.5) }
+
+    /// Equivalent modulus on top of the layer
+    ivanov_modulus: E_e = |
+        E_0: Pressure = "equivalent modulus below the layer",
+        n: f64 = "ratio of the thicknesses in the two materials",
+        h: Length = "thickness of the layer",
+        D: Length = "diameter of the load plate",
+    | -> Pressure { E_0 / (1.0 - (1.0 - pow(n, -3.5)) * (atan(n * (h / D)) * FRAC_2_PI)) }
+
+    /// Equivalent modulus on top of the layer
+    elastic_modulus: E_e = |
+        E_1: Pressure = "modulus of the layer",
+        nu: f64 = "Poisson's ratio",
+        Delta: f64 = "further settlement through everything below the layer",
+    | -> Pressure { E_1 * (2.0 * (1.0 - nu * nu)) / (2.0 * (1.0 - nu * nu) + Delta) }
+}
+
+/// The part of the settlement that only the whole stack of layers explains.
+pub static FURTHER_SETTLEMENT: Numeric = Numeric {
+    result: Symbol {
+        name: "Delta",
+        meaning: "further settlement through everything below the layer",
+        kind: Kind::Number,
+    },
+    how: "The settlement of the surface is an integral over all wave numbers of the load, from the equations of elasticity \
+          for every layer. It is worked out by numbers. This is the part beyond the settlement that the top layer's \
+          material alone would show, as a multiple of p·r/E_1.",
+};
 
 /// Odemark's method of equivalent thickness.
 pub const ODEMARK: MethodInfo = MethodInfo {
     id: "odemark",
     title: "Method of equivalent thickness (Odemark, with Boussinesq's settlements)",
-    formula: "h_e = f·h·(E1/E0)^(1/3); E_e = 2(1−ν²)·p·a / (w1 + w0), where w1 is the settlement of a half-space \
-              of modulus E1 between the depths 0 and h, and w0 that of a half-space of modulus E0 below the depth \
-              h_e. Settlement below the depth z under the centre of a uniform load p on a circle of radius a: \
-              w(z) = (1+ν)·p·a/E·[1/√(1+(z/a)²) + (1−2ν)·(√(1+(z/a)²) − z/a)]. Units: E, p in Pa; h, a, z, w in \
-              m; f, ν without unit.",
+    laws: &[
+        Law::Formula(&plate_radius::FORMULA),
+        Law::Formula(&equivalent_thickness::FORMULA),
+        Law::Formula(&settlement_below::FORMULA),
+        Law::Formula(&odemark_modulus::FORMULA),
+    ],
+    remark: "s_0, s_h and s_e are the settlement s below the depths 0, h and h_e.",
     source: "Equivalent thickness: C. Esveld, Modern Railway Track, digital edition 4.1, eq. (5.84), with f = 0.9; \
              B. Indraratna, W. Salim and C. Rujikiatkamjorn (2011), Advanced Rail Geotechnology – Ballasted \
              Track, eq. (2.31), without a factor. The step from the thickness to the modulus is derived here from \
@@ -33,8 +107,11 @@ pub const ODEMARK: MethodInfo = MethodInfo {
 pub const IVANOV: MethodInfo = MethodInfo {
     id: "ivanov",
     title: "Arctangent formula for two layers, applied from the bottom up (Ivanov, DORNII method)",
-    formula: "n = (E1/E0)^(1/2.5); E_e = E0 / [1 − (2/π)·(1 − n^(−3.5))·arctan(n·h/D)]. Units: E in Pa; h and \
-              the plate diameter D in m; n without unit.",
+    laws: &[
+        Law::Formula(&ivanov_ratio::FORMULA),
+        Law::Formula(&ivanov_modulus::FORMULA),
+    ],
+    remark: "",
     source: "SŽ S4 (2025), Železniční spodek, annex 6, art. 12, for D = 0.30 m and without the name of an author. \
              The name and any other D: O. Plášek, P. Frantík and N. Svobodová (2020), Track bed design and \
              evaluation methods, CETRA 2020. The bound of h/D: J. Mandula (2010), Contribution to modelling of \
@@ -48,9 +125,12 @@ pub const IVANOV: MethodInfo = MethodInfo {
 pub const LAYERED_ELASTIC: MethodInfo = MethodInfo {
     id: "layered_elastic",
     title: "Exact linear-elastic solution of the layered half-space (Burmister's problem)",
-    formula: "E_e = 2(1−ν²)·p·a / w, where w is the settlement under the centre of a uniform load p on a circle \
-              of radius a, from the Hankel transform of the equations of elasticity with full bond between the \
-              layers. Units: E, p in Pa; a, w in m; ν without unit.",
+    laws: &[
+        Law::Formula(&plate_radius::FORMULA),
+        Law::Numeric(&FURTHER_SETTLEMENT),
+        Law::Formula(&elastic_modulus::FORMULA),
+    ],
+    remark: "",
     source: "The model of elastic layers with full bond on a half-space: D. Li, J. Hyslip, T. Sussmann and S. \
              Chrismer (2016), Railway Geotechnics, section 4.1.4. The solution is derived here from the equations \
              of elasticity and proven in the tests (docs/verification.md)",
@@ -172,11 +252,11 @@ fn check(input: &Substructure) -> Result<(), Vec<InputError>> {
     SUBGRADE_MODULUS.check("subgrade_modulus", input.subgrade_modulus, &mut errors);
     PLATE_DIAMETER.check("plate_diameter", input.plate_diameter, &mut errors);
     if input.layers.is_empty() || input.layers.len() > MAX_LAYERS {
-        let problem = format!(
-            "{} layers given; 1 to {MAX_LAYERS} are accepted",
-            input.layers.len()
-        );
-        errors.push(InputError::invalid("layers_from_bottom", problem));
+        errors.push(InputError::invalid(
+            "layers_from_bottom",
+            "{} layers given; 1 to {} are accepted",
+            &[input.layers.len().to_string(), MAX_LAYERS.to_string()],
+        ));
     }
     for (i, layer) in input.layers.iter().enumerate() {
         LAYER_THICKNESS.check(
@@ -233,49 +313,154 @@ pub fn elastic_comparison(input: &Substructure) -> Result<Vec<Pressure>, Vec<Inp
 ///
 /// Every field outside its validity range, or the first layer for which the method does not hold.
 pub fn equivalent_moduli(input: &Substructure) -> Result<Vec<Pressure>, Vec<InputError>> {
-    check(input)?;
-    let mut results = Vec::with_capacity(input.layers.len());
-    let mut below = input.subgrade_modulus;
-    for (i, layer) in input.layers.iter().enumerate() {
-        let on_top = match input.method {
+    calculate_with(input, &mut Off)
+}
+
+/// Calculates the layers and records every step.
+///
+/// # Errors
+///
+/// As [`equivalent_moduli`].
+pub fn trace(input: &Substructure) -> Result<(Vec<Pressure>, Trace), Vec<InputError>> {
+    let mut trace = Trace::default();
+    calculate_with(input, &mut trace).map(|result| (result, trace))
+}
+
+/// What the steps of a method need for every layer.
+#[derive(Clone, Copy)]
+enum Common {
+    Odemark {
+        factor: Traced<f64>,
+        poisson: Traced<f64>,
+        radius: Traced<Length>,
+        /// The settlement below the depth 0.
+        whole: Traced<f64>,
+    },
+    Ivanov {
+        diameter: Traced<Length>,
+    },
+    LayeredElastic {
+        poisson: Traced<f64>,
+        radius: Traced<Length>,
+    },
+}
+
+const POISSON: (&str, &str, &str) = ("nu", "Poisson's ratio of all layers", "method.poisson_ratio");
+
+impl Common {
+    fn new<R: Recorder>(input: &Substructure, r: &mut R) -> Self {
+        let diameter = r.input(
+            "D",
+            "diameter of the load plate",
+            "plate_diameter",
+            input.plate_diameter,
+        );
+        match input.method {
             Method::Odemark {
                 correction_factor,
                 poisson_ratio,
             } => {
-                not_softer(i, layer, below, "odemark")?;
-                odemark(
-                    below,
-                    layer,
-                    input.plate_diameter / 2.0,
+                let factor = r.input(
+                    "f",
+                    "correction factor",
+                    "method.correction_factor",
                     correction_factor,
-                    poisson_ratio,
-                )
-            }
-            Method::Ivanov => {
-                not_softer(i, layer, below, "ivanov")?;
-                ivanov_checked(i, below, layer, input.plate_diameter)?
-            }
-            Method::LayeredElastic { poisson_ratio } => {
-                let stack: Vec<ElasticLayer> = input
-                    .layers
-                    .iter()
-                    .take(i + 1)
-                    .map(|l| ElasticLayer {
-                        thickness: l.thickness.si(),
-                        modulus: l.modulus.si(),
-                    })
-                    .collect();
-                let radius = (input.plate_diameter / 2.0).si();
-                let subgrade = input.subgrade_modulus.si();
-                Pressure::new(elastic::equivalent_modulus(
-                    subgrade,
-                    &stack,
-                    poisson_ratio,
+                );
+                let poisson = r.input(POISSON.0, POISSON.1, POISSON.2, poisson_ratio);
+                let radius = plate_radius::step(r, diameter);
+                let surface = r.name("z", "depth of the surface", Length::new(0.0), || Content::Fixed);
+                let whole = settlement_below::step(r, surface, radius, poisson);
+                Self::Odemark {
+                    factor,
+                    poisson,
                     radius,
-                ))
+                    whole: r.call(whole, "s_0", "settlement of the whole half-space"),
+                }
+            }
+            Method::Ivanov => Self::Ivanov { diameter },
+            Method::LayeredElastic { poisson_ratio } => {
+                let poisson = r.input(POISSON.0, POISSON.1, POISSON.2, poisson_ratio);
+                let radius = plate_radius::step(r, diameter);
+                Self::LayeredElastic { poisson, radius }
+            }
+        }
+    }
+}
+
+fn calculate_with<R: Recorder>(input: &Substructure, r: &mut R) -> Result<Vec<Pressure>, Vec<InputError>> {
+    check(input)?;
+    let common = Common::new(input, r);
+    let subgrade = r.input(
+        "E_s",
+        "modulus of the subgrade",
+        "subgrade_modulus",
+        input.subgrade_modulus,
+    );
+    let mut results = Vec::with_capacity(input.layers.len());
+    let mut stack: Vec<ElasticLayer> = Vec::with_capacity(input.layers.len());
+    let mut nodes = Vec::from([subgrade.node]);
+    let mut below = subgrade;
+    for (i, layer) in input.layers.iter().enumerate() {
+        r.at(Index::Layer(i));
+        let thickness = r.input(
+            "h",
+            "thickness of the layer",
+            "layers_from_bottom[].thickness",
+            layer.thickness,
+        );
+        let modulus = r.input(
+            "E",
+            "modulus of the layer",
+            "layers_from_bottom[].modulus",
+            layer.modulus,
+        );
+        let on_top = match common {
+            Common::Odemark {
+                factor,
+                poisson,
+                radius,
+                whole,
+            } => {
+                not_softer(i, layer, below.value, "odemark")?;
+                let equivalent = equivalent_thickness::step(r, thickness, factor, modulus, below);
+                let under_layer = settlement_below::step(r, thickness, radius, poisson);
+                let under_layer = r.call(under_layer, "s_h", "settlement below the thickness of the layer");
+                let under_equivalent = settlement_below::step(r, equivalent, radius, poisson);
+                let under_equivalent = r.call(
+                    under_equivalent,
+                    "s_e",
+                    "settlement below the equivalent thickness",
+                );
+                odemark_modulus::step(r, below, modulus, whole, under_layer, under_equivalent)
+            }
+            Common::Ivanov { diameter } => {
+                not_softer(i, layer, below.value, "ivanov")?;
+                let ratio = ivanov_ratio::step(r, modulus, below);
+                let on_top = ivanov_modulus::step(r, below, ratio, thickness, diameter);
+                ivanov_holds(i, on_top.value, layer, input.plate_diameter)?;
+                on_top
+            }
+            Common::LayeredElastic { poisson, radius } => {
+                stack.push(ElasticLayer {
+                    thickness: layer.thickness.si(),
+                    modulus: layer.modulus.si(),
+                });
+                nodes.extend([thickness.node, modulus.node]);
+                let further = elastic::further_settlement(
+                    subgrade.value.si(),
+                    &stack,
+                    poisson.value,
+                    radius.value.si(),
+                );
+                let further = r.record(further, || Content::Numeric {
+                    numeric: &FURTHER_SETTLEMENT,
+                    from: nodes.iter().copied().chain([poisson.node, radius.node]).collect(),
+                });
+                elastic_modulus::step(r, modulus, poisson, further)
             }
         };
-        results.push(on_top);
+        r.result("equivalent_modulus", on_top);
+        results.push(on_top.value);
         below = on_top;
     }
     Ok(results)
@@ -285,68 +470,37 @@ fn not_softer(i: usize, layer: &Layer, below: Pressure, method: &str) -> Result<
     if layer.modulus >= below {
         return Ok(());
     }
-    let problem = format!(
-        "{:.1} MPa is below the equivalent modulus of {:.1} MPa under the layer, where {method} does not hold; \
-         layered_elastic accepts such a layer",
-        layer.modulus.si() / 1e6,
-        below.si() / 1e6
-    );
     Err(Vec::from([InputError::invalid(
         format!("layers_from_bottom[{i}].modulus"),
-        problem,
+        "{} MPa is below the equivalent modulus of {} MPa under the layer, where {} does not hold; layered_elastic \
+         accepts such a layer",
+        &[in_mpa(layer.modulus), in_mpa(below), method.to_string()],
     )]))
 }
 
-/// Settlement below the depth `z` under the centre of the load, divided by `p·a/E`.
-fn settlement_below(z: Length, radius: Length, poisson: f64) -> f64 {
-    let depth = z / radius;
-    let root = libm::sqrt(1.0 + depth * depth);
-    // √(1+d²) − d, written without a difference of nearly equal numbers.
-    (1.0 + poisson) * (1.0 / root + (1.0 - 2.0 * poisson) / (root + depth))
+fn in_mpa(pressure: Pressure) -> String {
+    format!("{:.1}", pressure.si() / 1e6)
 }
 
-fn odemark(below: Pressure, layer: &Layer, radius: Length, factor: f64, poisson: f64) -> Pressure {
-    let equivalent_thickness = layer.thickness * (factor * libm::cbrt(layer.modulus / below));
-    let surface = Length::new(0.0);
-    let whole = settlement_below(surface, radius, poisson);
-    let in_layer = whole - settlement_below(layer.thickness, radius, poisson);
-    let under_layer = settlement_below(equivalent_thickness, radius, poisson);
-    below * (whole / (in_layer * (below / layer.modulus) + under_layer))
-}
-
-fn ivanov(below: Pressure, layer: &Layer, diameter: Length) -> Pressure {
-    let n = libm::pow(layer.modulus / below, 1.0 / 2.5);
-    let spread = libm::atan(n * (layer.thickness / diameter)) * core::f64::consts::FRAC_2_PI;
-    below / (1.0 - (1.0 - libm::pow(n, -3.5)) * spread)
-}
-
-fn ivanov_checked(
-    i: usize,
-    below: Pressure,
-    layer: &Layer,
-    diameter: Length,
-) -> Result<Pressure, Vec<InputError>> {
-    let refuse = |problem| {
-        Err(Vec::from([InputError::invalid(
-            format!("layers_from_bottom[{i}].thickness"),
-            problem,
-        )]))
+/// Refuses a layer for which Ivanov's formula does not hold.
+fn ivanov_holds(i: usize, on_top: Pressure, layer: &Layer, diameter: Length) -> Result<(), Vec<InputError>> {
+    let refuse = |text, values: &[String]| {
+        let field = format!("layers_from_bottom[{i}].thickness");
+        Err(Vec::from([InputError::invalid(field, text, values)]))
     };
     let ratio = layer.thickness / diameter;
     if ratio > IVANOV_MAX_THICKNESS_RATIO * (1.0 + 1e-12) {
-        return refuse(format!(
-            "the layer is {ratio:.2} plate diameters thick; ivanov holds up to {IVANOV_MAX_THICKNESS_RATIO}. \
-             Use layered_elastic or odemark"
-        ));
+        return refuse(
+            "the layer is {} plate diameters thick; ivanov holds up to {}. Use layered_elastic or odemark",
+            &[format!("{ratio:.2}"), IVANOV_MAX_THICKNESS_RATIO.to_string()],
+        );
     }
-    let on_top = ivanov(below, layer, diameter);
     if on_top.si() > layer.modulus.si() * (1.0 + 1e-12) {
-        return refuse(format!(
-            "ivanov gives {:.1} MPa, more than the layer's own {:.1} MPa, so it does not hold for this thick a \
-             layer. Use layered_elastic or odemark",
-            on_top.si() / 1e6,
-            layer.modulus.si() / 1e6
-        ));
+        return refuse(
+            "ivanov gives {} MPa, more than the layer's own {} MPa, so it does not hold for this thick a layer. Use \
+             layered_elastic or odemark",
+            &[in_mpa(on_top), in_mpa(layer.modulus)],
+        );
     }
-    Ok(on_top)
+    Ok(())
 }

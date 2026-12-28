@@ -6,11 +6,23 @@ Working rules for this repository.
 
 ```text
 cargo fmt --all
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
+cargo clippy --all-targets --locked -- -D warnings      # without the app; with it: --workspace
+cargo test --locked
 cargo deny check                                   # licences and known faults; cargo install cargo-deny --locked
 cargo run -- review examples/track-section.input.json
+cargo run -- examples                              # examples with known results
 python tools/fingerprint.py examples/track-section.input.json examples/track-section.result.json
+```
+
+The app, in `app/`; its Rust side needs `npm run build` first:
+
+```text
+npm ci
+npm run build && npm test
+cargo clippy -p coypu-designer-app --all-targets --locked -- -D warnings
+cargo test -p coypu-designer-app --locked
+npx tauri build --debug --no-bundle --features scripted-dialogs && xvfb-run -a npm run smoke -- <folder for pictures>
+npm run notices                                    # after a change of a lock file
 ```
 
 CI runs all of these on Windows and Linux. `COYPU_UPDATE_EXAMPLES=1 cargo test -p coypu-designer-exchange` rewrites the
@@ -19,15 +31,20 @@ committed example results after an intended change; read the diff before you com
 ## Architecture (docs/adr)
 
 - `crates/core` is pure: `no_std`, no file, network, clock or environment access, no unsafe code. It depends on `libm` alone.
+- `crates/sheet` sets the formulas of `core` as MathML, LaTeX and text, in English, Czech and German.
 - `crates/exchange` turns text into results and results into text. It opens no files either.
-- `crates/cli`, and later the app, do the input and output. They hold no formula and no comparison with a limit.
+- `crates/files` reads and writes files for both programs: whole or not at all.
+- `crates/cli` and `app/src-tauri` do the input and output. They hold no formula and no comparison with a limit.
+- The page in `app/src` gets every number as text. It never sees a path, and it has no HTML from strings and no style in the markup.
 - Elementary functions come from `libm`, never from `std`: the results must be the same bits on every system.
 
 ## Calculations
 
 - A quantity has its own type from `core::units`. A bare `f64` is a number without a unit.
 - Where several methods exist, the user chooses. Never pick or change a method silently.
-- Each method is a `Method` constant with formula, units, public source and validity range. The report prints it.
+- Each method is a `Method` constant with its steps, public source and validity range. The report prints it.
+- Write a formula once, in `formulas!`. Never type it again, also not as LaTeX or in a text of the app. A value that is found by numbers says so.
+- A calculation records its steps. A new result needs a step, and the tests in `crates/exchange/tests/sheet.rs` must reach it.
 - Refuse input outside the validity range with the field, the value, the range and the reason. Never clamp.
 - A new calculation needs a worked example or closed form from a public source, **and** a second, independent method in
   the tests that shares no formula with the crate. State the tolerance in `docs/verification.md`.
@@ -37,12 +54,13 @@ committed example results after an intended change; read the diff before you com
 - What no opened source confirms: leave it out, or say that it is derived here, general knowledge, or `error::OWN_BOUND`.
 - State plainly what is not proven, in `docs/verification.md` and, where it matters to the user, in the result's notes.
 
-## Exchange format
+## Formats
 
-- `docs/data-contracts/exchange.md`, the schemas, the examples and the code change together. So does `examples/README.md`, the sources of
+- `docs/data-contracts/exchange.md`, the schemas, the examples, the fields in `app/src/form/fields.ts` and the code change together. So does `examples/README.md`, the sources of
   the examples' values.
 - A change that an existing reader would not understand raises `version`. Result keys are permanent.
 - Element ids belong to Builder. Never make, change or drop one.
+- The id of a calculation file stays for its life. Only a separate copy gets a new one.
 
 ## Public repository
 
@@ -55,6 +73,11 @@ committed example results after an intended change; read the diff before you com
 ## Dependencies
 
 Few and well known. Each one has its reason in `docs/adr/0002-dependencies.md`; add the reason with the dependency.
+
+## Languages
+
+- Texts of the Rust side: `crates/sheet/src/language/texts.rs`, by the English text. Texts of the page: `app/src/i18n`. All three languages change together;
+  the tests find a missing one. Titles of sources stay as they are.
 
 ## Style
 

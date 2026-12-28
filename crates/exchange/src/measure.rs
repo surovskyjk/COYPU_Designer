@@ -46,7 +46,10 @@ pub(crate) trait Measurable: Quantity {
 }
 
 macro_rules! measurable {
-    ($($quantity:ident, $name:literal, [$(($unit:literal, $numerator:expr, $denominator:expr)),+];)*) => {$(
+    ($($quantity:ident, $name:literal, [$(($unit:literal, $numerator:expr, $denominator:expr)),+];)*) => {
+        /// Every dimension of the format.
+        const DIMENSIONS: &[Dimension] = &[PURE_NUMBER, $($quantity::DIMENSION),*];
+    $(
         impl Measurable for $quantity {
             const DIMENSION: Dimension =
                 Dimension { name: $name, units: &[$(($unit, $numerator, $denominator)),+] };
@@ -89,6 +92,18 @@ pub struct Measure<Q>(pub(crate) Q);
 pub struct RawMeasure {
     pub(crate) value: f64,
     pub(crate) unit: String,
+}
+
+impl RawMeasure {
+    /// The same value in another unit of the same dimension.
+    pub(crate) fn express(&self, unit: &str) -> Option<f64> {
+        let has = |dimension: &&Dimension| dimension.unit(&self.unit).is_ok() && dimension.unit(unit).is_ok();
+        // Units of the same name in two dimensions, such as N/m2, have the same size in both.
+        let dimension = DIMENSIONS.iter().find(has)?;
+        dimension
+            .express(dimension.to_si(self.value, &self.unit).ok()?, unit)
+            .ok()
+    }
 }
 
 impl<'de, Q: Measurable> Deserialize<'de> for Measure<Q> {

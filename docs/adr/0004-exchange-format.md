@@ -43,7 +43,7 @@ belong to the command.
 
 A drainage result names the calculation file of Designer by an id that stays the same for the life of the file, and by the SHA-256
 of the file as saved. The input document here has no id of its own and is not that file. The app's own file, with a permanent id, is
-decided with the interface.
+in [ADR 0006](0006-calculation-file.md).
 
 ## Open
 

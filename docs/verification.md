@@ -1,7 +1,7 @@
 # What is proven, and what is not
 
 **The results must be checked by a qualified person.** This page says what the tests show, so that the check can go where it is
-needed. The tests are in `crates/core/tests`. A tolerance is relative unless a unit stands beside it.
+needed. The tests of the calculations are in `crates/core/tests`. A tolerance is relative unless a unit stands beside it.
 
 ## Substructure layers
 
@@ -61,15 +61,49 @@ The support is evenly spread. Finite elements with a separate spring under each 
 | end movement, constant resistance | the same with a yield displacement of 0.1 µm | 1e-3 |
 | breathing length, constant resistance | the same | 0.2 m |
 
+## The formulas that are shown
+
+A formula is written once, and what the reader sees is made of the words that the compiler reads ([ADR 0005](adr/0005-formulas.md)).
+
+| What | Compared with | Tolerance |
+|---|---|---|
+| every formula, read from its text | the compiled function, for many values in the symbols' ranges | the same to the last bit |
+| the same formula as it is arranged for the reader | the compiled function | 1e-12 |
+| every step of a calculation, for every method and option, in three languages | the number that the calculation used | the same to the last bit |
+| each result | the step that it comes from | the same to the last bit |
+
+The program repeats the third comparison for the user's own numbers and shows the outcome beside each step.
+
+## The examples in the program
+
+The page **Examples** and the command `coypu-designer examples` calculate 28 examples and compare them with known results.
+
+- Seven have round numbers chosen here, so that each result can be followed in the head: 1e-9.
+- Twenty-one are published: A. Lau, Railway Engineering Compendium, chapters 1 and 11; C. Esveld, Modern Railway Track, digital edition 4.1; SŽ S4
+  (2025), annex 8; SŽ S3/2 (2024), annex L. Their tolerances are 1e-9 to 0.01, by the digits that the source prints.
+- Where an example needs a value that its source does not give, the value is chosen here and the example says so. A test shows that it does not change the
+  compared results.
+
+They show that the installed program calculates as intended. They do not replace the check of the user's own results.
+
 ## The program
 
 - The committed results of the examples come out identical to the last digit on Windows and Linux (CI).
 - A result or report is never left cut off under its name; a program that is killed can leave an empty file. An output never replaces the input or the other output.
 - The program and the JSON Schema refuse the same malformed documents, and every example and result matches its schema.
 - The fingerprints agree with a second implementation in another language.
+- The app and the command line use the same crates. The page of the app formats no result; a test compares its numbers with those of the reports.
+- The real app is started on Linux and Windows in CI: a calculation is opened, changed, saved, copied, exported and opened again.
+- The LaTeX sheets of the examples compile in three languages (CI).
 
 ## Not proven
 
+- **The evaluator of the shown formulas uses the same `libm`** as the calculation. A fault in an elementary function would not be seen there. The second
+  methods above use it too, but in other formulas.
+- **What is found by numbers has no formula to work out again:** the place of a greatest value, and the integral of `layered_elastic`. The steps say so. Their proof
+  is the comparison with the second methods above.
+- **How a formula looks** on the screen was checked by eye on Windows and Linux, not by a test. So were the printed pages, on Linux only.
+- **The file dialogs of the system and the question before closing** are answered by the tests, not opened.
 - **No comparison with measurements on a real track, and none with another program.** The proofs show that the formulas are calculated correctly, not that
   a formula fits a given track.
 - **The original works were not opened:** Odemark, Ivanov, Burmister, Winkler, Zimmermann, Eisenmann and Boussinesq are named as the sources below name them.

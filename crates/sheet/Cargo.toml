@@ -1,0 +1,17 @@
+[package]
+name = "coypu-designer-sheet"
+description = "Reads the formulas of COYPU Designer from their code and sets them for the reader: MathML, LaTeX and text"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+coypu-designer-core.workspace = true
+libm.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

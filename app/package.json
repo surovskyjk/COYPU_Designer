@@ -1,0 +1,27 @@
+{
+  "name": "coypu-designer-app",
+  "private": true,
+  "description": "The desktop app of COYPU Designer",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node smoke/run.mjs",
+    "notices": "node tools/notices.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/open-sans": "6.0.1",
+    "@fontsource/stix-two-math": "6.0.0",
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

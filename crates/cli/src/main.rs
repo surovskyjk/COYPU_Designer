@@ -1,21 +1,22 @@
 //! `coypu-designer`: reads an input document, calculates it, and writes the design review.
 //!
-//! Exit codes: 0 done and no limit broken, 1 a limit is not kept, 2 the input or the command is refused, 3 a result
+//! Exit codes: 0 done and no limit broken, 1 a limit is not kept or an example does not come out, 2 the input or the command is refused, 3 a result
 //! is out of date. In every later command 0 and 2 keep their meaning.
 
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use coypu_designer_exchange::document::{of_calculation, of_input, Form};
 use coypu_designer_exchange::{
-    compare, evaluate, read_input, read_result, report, schema, ElementState, Refusal, State, Status,
+    compare, evaluate, file_sha256, format_of, read_calculation, read_input, read_result, report, schema,
+    work_out_examples, ElementState, Group, Refusal, Source, State, Status, CALCULATION_FORMAT,
     FORMAT_VERSION, INPUT_FORMAT, RESULT_FORMAT,
 };
-
-/// Larger files are refused before they are read into memory.
-const MAX_BYTES: u64 = 64 * 1024 * 1024;
+use coypu_designer_files as files;
+use coypu_designer_sheet::language::Language;
+use coypu_designer_sheet::methods;
 
 const NOT_KEPT: u8 = 1;
 const REFUSED: u8 = 2;
@@ -59,6 +60,30 @@ enum Command {
         #[arg(long)]
         overwrite: bool,
     },
+    /// Write every formula with its values, step by step, for an input document or a calculation file (.coypud)
+    Sheet {
+        /// The input document or the calculation file, or - for standard input
+        input: PathBuf,
+        /// Write the sheet as LaTeX to this file, or - for standard output
+        #[arg(long, value_name = "FILE")]
+        latex: Option<PathBuf>,
+        /// Write the sheet as Markdown with LaTeX formulas to this file, or - for standard output (the default without
+        /// --latex)
+        #[arg(long, value_name = "FILE")]
+        markdown: Option<PathBuf>,
+        /// The language of the sheet
+        #[arg(long, value_enum, default_value_t = LanguageName::En)]
+        language: LanguageName,
+        /// Replace files that exist
+        #[arg(long)]
+        overwrite: bool,
+    },
+    /// Calculate the examples with known results and compare
+    Examples {
+        /// The language of the names
+        #[arg(long, value_enum, default_value_t = LanguageName::En)]
+        language: LanguageName,
+    },
     /// Check an input document and print its fingerprint
     Validate {
         /// The input document, or - for standard input
@@ -84,6 +109,27 @@ enum Command {
 enum Document {
     Input,
     Result,
+    Calculation,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum LanguageName {
+    /// English
+    En,
+    /// Czech
+    Cs,
+    /// German
+    De,
+}
+
+impl From<LanguageName> for Language {
+    fn from(name: LanguageName) -> Self {
+        match name {
+            LanguageName::En => Self::English,
+            LanguageName::Cs => Self::Czech,
+            LanguageName::De => Self::German,
+        }
+    }
 }
 
 /// Why the program stops: a message for each reason.
@@ -123,10 +169,11 @@ fn version(json: bool) -> Result<(), Stop> {
     }
     let input = format!("{INPUT_FORMAT}/{FORMAT_VERSION}");
     let result = format!("{RESULT_FORMAT}/{FORMAT_VERSION}");
+    let calculation = format!("{CALCULATION_FORMAT}/{FORMAT_VERSION}");
     let answer = serde_json::json!({
         "name": name,
         "version": version,
-        "reads": [input, result],
+        "reads": [input, result, calculation],
         "writes": [result],
     });
     print(&format!("{answer}\n"))
@@ -140,6 +187,20 @@ fn run(command: Command) -> Result<u8, Stop> {
             markdown,
             overwrite,
         } => review(&input, json.as_deref(), markdown.as_deref(), overwrite),
+        Command::Sheet {
+            input,
+            latex,
+            markdown,
+            language,
+            overwrite,
+        } => sheet(
+            &input,
+            latex.as_deref(),
+            markdown.as_deref(),
+            language.into(),
+            overwrite,
+        ),
+        Command::Examples { language } => examples(language.into()),
         Command::Validate { input } => {
             let input = read_input(&read(&input)?)?;
             // The validity ranges are part of the calculation, so a valid document is one that can be calculated.
@@ -156,6 +217,7 @@ fn run(command: Command) -> Result<u8, Stop> {
             print(match document {
                 Document::Input => schema::INPUT,
                 Document::Result => schema::RESULT,
+                Document::Calculation => schema::CALCULATION,
             })?;
             Ok(0)
         }
@@ -163,7 +225,11 @@ fn run(command: Command) -> Result<u8, Stop> {
             for method in coypu_designer_core::method::all() {
                 print(&format!(
                     "{} ({})\n  Formula: {}\n  Source: {}\n  Valid for: {}\n\n",
-                    method.title, method.id, method.formula, method.source, method.validity
+                    method.title,
+                    method.id,
+                    methods::on_one_line(method),
+                    method.source,
+                    method.validity
                 ))?;
             }
             print("Accepted input\n")?;
@@ -179,25 +245,7 @@ fn run(command: Command) -> Result<u8, Stop> {
 }
 
 fn review(input: &Path, json: Option<&Path>, markdown: Option<&Path>, overwrite: bool) -> Result<u8, Stop> {
-    if let (Some(json), Some(markdown)) = (json, markdown) {
-        if same_target(json, markdown) {
-            return Err(Stop(vec!["--json and --markdown name the same place".to_owned()]));
-        }
-    }
-    for output in [json, markdown].into_iter().flatten() {
-        if !is_standard(output) && !overwrite && output.exists() {
-            return Err(Stop(vec![format!(
-                "{} exists; use --overwrite to replace it",
-                output.display()
-            )]));
-        }
-        if !is_standard(input) && !is_standard(output) && same_file(input, output) {
-            return Err(Stop(vec![format!(
-                "{} is the input and is not replaced",
-                output.display()
-            )]));
-        }
-    }
+    check_outputs(input, "--json and --markdown", [json, markdown], overwrite)?;
     let result = evaluate(&read_input(&read(input)?)?)?;
     if let Some(path) = json {
         let mut text = serde_json::to_string_pretty(&result)
@@ -214,6 +262,65 @@ fn review(input: &Path, json: Option<&Path>, markdown: Option<&Path>, overwrite:
     } else {
         0
     })
+}
+
+fn sheet(
+    input: &Path,
+    latex: Option<&Path>,
+    markdown: Option<&Path>,
+    language: Language,
+    overwrite: bool,
+) -> Result<u8, Stop> {
+    check_outputs(input, "--latex and --markdown", [latex, markdown], overwrite)?;
+    let text = read(input)?;
+    let write_sheet = |form| {
+        if format_of(&text).as_deref() != Some(CALCULATION_FORMAT) {
+            return of_input(&read_input(&text)?, form, language);
+        }
+        let name = input.file_name().filter(|_| !is_standard(input));
+        let saved = name.map(|name| Source {
+            name: name.to_string_lossy().into_owned(),
+            sha256: file_sha256(text.as_bytes()),
+        });
+        of_calculation(
+            &read_calculation(&text, language)?,
+            saved.as_ref(),
+            form,
+            language,
+        )
+    };
+    if let Some(path) = latex {
+        write(path, &write_sheet(Form::Latex)?, overwrite)?;
+    }
+    if let Some(path) = markdown.or(latex.is_none().then_some(Path::new("-"))) {
+        write(path, &write_sheet(Form::Markdown)?, overwrite)?;
+    }
+    Ok(0)
+}
+
+fn examples(language: Language) -> Result<u8, Stop> {
+    let examples = work_out_examples(language)?;
+    let mut out = String::new();
+    for example in &examples {
+        let origin = match (example.group, &example.source) {
+            (Group::Published, Some(source)) => source.as_str(),
+            _ => language.text("chosen here, to work out by head"),
+        };
+        out += &format!("{} ({origin})\n", example.title);
+        for found in &example.comparisons {
+            let mark = language.text(if found.passed { "agrees" } else { "DOES NOT AGREE" });
+            let shown = &found.shown;
+            out += &format!(
+                "  {mark}: {}: {}; {} ± {}\n",
+                found.label, shown.calculated, shown.expected, shown.tolerance,
+            );
+        }
+    }
+    let passed = examples.iter().filter(|example| example.passed).count();
+    let (some, all) = (passed.to_string(), examples.len().to_string());
+    out += &language.fill("{} of {} examples give their known results.", &[&some, &all]);
+    print(&(out + "\n"))?;
+    Ok(if passed == examples.len() { 0 } else { NOT_KEPT })
 }
 
 fn compare_documents(input: &Path, result: &Path) -> Result<u8, Stop> {
@@ -247,50 +354,13 @@ fn is_standard(path: &Path) -> bool {
     path == Path::new("-")
 }
 
-fn same_file(a: &Path, b: &Path) -> bool {
-    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
-}
-
-/// Whether two outputs would land in one file, also when it does not exist yet or is spelled in two ways.
-fn same_target(a: &Path, b: &Path) -> bool {
-    if a == b || same_file(a, b) {
-        return true;
-    }
-    let place = |path: &Path| {
-        let folder = match path.parent() {
-            Some(folder) if !folder.as_os_str().is_empty() => folder,
-            _ => Path::new("."),
-        };
-        let name = path.file_name()?.to_string_lossy().into_owned();
-        // These systems take names that differ only in capitals for one file.
-        let name = if cfg!(any(windows, target_os = "macos")) {
-            name.to_lowercase()
-        } else {
-            name
-        };
-        Some((folder.canonicalize().ok()?, name))
-    };
-    !is_standard(a) && !is_standard(b) && place(a).is_some_and(|a| Some(a) == place(b))
-}
-
 fn read(path: &Path) -> Result<String, Stop> {
-    let name = if is_standard(path) {
-        "standard input".to_owned()
+    let (name, text) = if is_standard(path) {
+        ("standard input".to_owned(), files::read_text(io::stdin().lock()))
     } else {
-        path.display().to_string()
+        (path.display().to_string(), files::read(path))
     };
-    let stop = |reason: String| Stop(vec![format!("{name}: {reason}")]);
-    let mut bytes = Vec::new();
-    let read = if is_standard(path) {
-        io::stdin().lock().take(MAX_BYTES + 1).read_to_end(&mut bytes)
-    } else {
-        File::open(path).and_then(|file| file.take(MAX_BYTES + 1).read_to_end(&mut bytes))
-    };
-    read.map_err(|error| stop(error.to_string()))?;
-    if bytes.len() as u64 > MAX_BYTES {
-        return Err(stop(format!("larger than {} MiB", MAX_BYTES / 1024 / 1024)));
-    }
-    String::from_utf8(bytes).map_err(|_| stop("not UTF-8 text".to_owned()))
+    text.map_err(|error| Stop(vec![format!("{name}: {error}")]))
 }
 
 fn print(text: &str) -> Result<(), Stop> {
@@ -300,36 +370,47 @@ fn print(text: &str) -> Result<(), Stop> {
         .map_err(|error| Stop(vec![format!("standard output: {error}")]))
 }
 
-/// Never leaves a cut-off file under the target's name: a file beside it gets the text and takes the name at the end.
-/// A program that is killed in between can leave an empty file.
 fn write(path: &Path, text: &str, overwrite: bool) -> Result<(), Stop> {
     if is_standard(path) {
         return print(text);
     }
-    let stop = |error: io::Error| Stop(vec![format!("{}: {error}", path.display())]);
-    let create = |path: &Path| OpenOptions::new().write(true).create_new(true).open(path);
-    if !overwrite {
-        // Takes the name, and fails when a file has appeared since the first look. From here on the empty file is ours.
-        create(path).map_err(stop)?;
+    files::write(path, text, overwrite).map_err(|error| Stop(vec![format!("{}: {error}", path.display())]))
+}
+
+/// Refuses outputs that would replace each other, the input or, without `overwrite`, any file. `names` are the options.
+fn check_outputs(
+    input: &Path,
+    names: &str,
+    outputs: [Option<&Path>; 2],
+    overwrite: bool,
+) -> Result<(), Stop> {
+    if let [Some(a), Some(b)] = outputs {
+        let is_one = if is_standard(a) || is_standard(b) {
+            a == b
+        } else {
+            files::is_same_target(a, b)
+        };
+        if is_one {
+            return Err(Stop(vec![format!("{names} name the same place")]));
+        }
     }
-    let mut name = path.file_name().unwrap_or_default().to_owned();
-    name.push(format!(".{}.part", std::process::id()));
-    let part = path.with_file_name(name);
-    let written = create(&part).and_then(|mut file| {
-        let done = file.write_all(text.as_bytes()).and_then(|()| file.sync_all());
-        // Windows renames no open file.
-        drop(file);
-        let done = done.and_then(|()| fs::rename(&part, path));
-        if done.is_err() {
-            // What is left of the unfinished file is of no use; the first error is the one to report.
-            let _ = fs::remove_file(&part);
+    for output in outputs
+        .into_iter()
+        .flatten()
+        .filter(|output| !is_standard(output))
+    {
+        if !overwrite && output.exists() {
+            return Err(Stop(vec![format!(
+                "{} exists; use --overwrite to replace it",
+                output.display()
+            )]));
         }
-        done
-    });
-    written.map_err(|error| {
-        if !overwrite {
-            let _ = fs::remove_file(path);
+        if !is_standard(input) && files::is_same_file(input, output) {
+            return Err(Stop(vec![format!(
+                "{} is the input and is not replaced",
+                output.display()
+            )]));
         }
-        stop(error)
-    })
+    }
+    Ok(())
 }

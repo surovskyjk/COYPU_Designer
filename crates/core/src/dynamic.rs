@@ -3,16 +3,27 @@
 use alloc::vec::Vec;
 
 use crate::error::{InputError, ValidRange, OWN_BOUND};
+use crate::formula::functions::{in_kmh, not_negative};
+use crate::formula::{formulas, Law};
 use crate::method::Method as MethodInfo;
-use crate::units::{Quantity, Speed};
+use crate::trace::{Recorder, Traced};
+use crate::units::Speed;
+
+formulas! {
+    /// Dynamic factor
+    dynamic_factor: D = |
+        t: f64 = "statistical certainty",
+        phi: f64 = "condition of the track",
+        V: Speed = "speed",
+    | -> f64 { 1.0 + t * phi * (1.0 + not_negative(in_kmh(V) - 60.0) / 140.0) }
+}
 
 /// Eisenmann's dynamic factor.
 pub const EISENMANN: MethodInfo = MethodInfo {
     id: "eisenmann",
     title: "Dynamic factor from speed and track condition (Eisenmann)",
-    formula:
-        "1 + t·φ for V < 60 km/h; 1 + t·φ·[1 + (V − 60)/140] for 60 ≤ V ≤ 200 km/h, with V in km/h, φ for \
-              the condition of the track and t for the statistical certainty, both without unit.",
+    laws: &[Law::Formula(&dynamic_factor::FORMULA)],
+    remark: "",
     source: "C. Esveld, Modern Railway Track, digital edition 4.1, section 5.6.2, eq. (5.59), and 5.8.3 for the \
              formation; A. Lau, Railway Engineering Compendium, chapter 1, railwayengineering.no",
     validity: "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (bad track), t from 0 to 3. For t, Esveld \
@@ -24,7 +35,8 @@ pub const EISENMANN: MethodInfo = MethodInfo {
 pub const GIVEN: MethodInfo = MethodInfo {
     id: "given",
     title: "Dynamic factor given by the user",
-    formula: "The factors are used as given, without unit.",
+    laws: &[],
+    remark: "The factors are used as given, without unit.",
     source: "The user's input",
     validity: "Factors from 1 to 5.",
 };
@@ -93,14 +105,36 @@ pub enum Dynamic {
 
 /// The three factors.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Factors {
+pub struct Factors<N = f64> {
     /// For the rail and the sleeper.
-    pub rail: f64,
+    pub rail: N,
     /// For the pressure between the sleeper and the ballast.
-    pub ballast: f64,
+    pub ballast: N,
     /// For the pressure under the ballast.
-    pub formation: f64,
+    pub formation: N,
 }
+
+/// Symbol and meaning of a factor, and symbol and field of its certainty.
+type Names = (&'static str, &'static str, &'static str, &'static str);
+
+const RAIL: Names = (
+    "D_r",
+    "dynamic factor for the rail and the sleeper",
+    "t_r",
+    "dynamic.certainty_rail",
+);
+const BALLAST: Names = (
+    "D_b",
+    "dynamic factor for the pressure on the ballast",
+    "t_b",
+    "dynamic.certainty_ballast",
+);
+const FORMATION: Names = (
+    "D_f",
+    "dynamic factor for the pressure under the ballast",
+    "t_f",
+    "dynamic.certainty_formation",
+);
 
 impl Dynamic {
     /// The description of the method.
@@ -139,7 +173,7 @@ impl Dynamic {
         }
     }
 
-    pub(crate) fn factors(&self) -> Factors {
+    pub(crate) fn factors<R: Recorder>(&self, r: &mut R) -> Factors<Traced<f64>> {
         match *self {
             Self::Eisenmann {
                 speed,
@@ -148,13 +182,22 @@ impl Dynamic {
                 certainty_ballast,
                 certainty_formation,
             } => {
-                let kmh = speed.si() * 3.6;
-                let growth = 1.0 + (kmh - 60.0).max(0.0) / 140.0;
-                let factor = |t: f64| 1.0 + t * track_condition * growth;
+                let v = r.input("V", "speed", "dynamic.speed", speed);
+                let phi = r.input(
+                    "phi",
+                    "condition of the track",
+                    "dynamic.track_condition",
+                    track_condition,
+                );
+                let mut factor = |certainty: f64, (name, meaning, symbol, field): Names| {
+                    let t = r.input(symbol, "statistical certainty", field, certainty);
+                    let factor = dynamic_factor::step(r, t, phi, v);
+                    r.call(factor, name, meaning)
+                };
                 Factors {
-                    rail: factor(certainty_rail),
-                    ballast: factor(certainty_ballast),
-                    formation: factor(certainty_formation),
+                    rail: factor(certainty_rail, RAIL),
+                    ballast: factor(certainty_ballast, BALLAST),
+                    formation: factor(certainty_formation, FORMATION),
                 }
             }
             Self::Given {
@@ -162,9 +205,9 @@ impl Dynamic {
                 ballast,
                 formation,
             } => Factors {
-                rail,
-                ballast,
-                formation,
+                rail: r.input(RAIL.0, RAIL.1, "dynamic.rail", rail),
+                ballast: r.input(BALLAST.0, BALLAST.1, "dynamic.ballast", ballast),
+                formation: r.input(FORMATION.0, FORMATION.1, "dynamic.formation", formation),
             },
         }
     }

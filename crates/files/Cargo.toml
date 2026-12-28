@@ -1,0 +1,12 @@
+[package]
+name = "coypu-designer-files"
+description = "Reads and writes the files of COYPU Designer: size limits, UTF-8, and never a file that is cut off"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

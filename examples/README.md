@@ -23,6 +23,9 @@ replace no standard and no requirement of an infrastructure manager.
 
 The limits name their source themselves. Two of them are not kept: that is meant, so that the report shows it.
 
+`track-section.coypud` is the same design as a file of the app. `track-section.sheet.tex` and `track-section.sheet.md` are its calculation sheet
+with every step.
+
 ## `two-designs-not-passed`
 
 | Values | Source |

@@ -2,6 +2,7 @@
 
 use core::fmt::Write;
 
+use crate::document::NOT_COVERED;
 use crate::input::LimitKind;
 use crate::result::{Calculation, Check, ElementResult, MethodUsed, ResultDocument, Status};
 
@@ -56,17 +57,28 @@ fn write_report(result: &ResultDocument, out: &mut String) -> core::fmt::Result 
         )?;
     }
 
+    if let Some(calculation) = &result.calculation {
+        write!(
+            out,
+            "| Calculation | {}, id `{}`",
+            escape(&calculation.name),
+            escape(&calculation.id)
+        )?;
+        if let Some(name) = &calculation.file_name {
+            write!(out, ", file {}", escape(name))?;
+        }
+        if let Some(sha256) = &calculation.file_sha256 {
+            write!(out, ", SHA-256 `{}`", escape(sha256))?;
+        }
+        writeln!(out, " |")?;
+    }
+
     for element in &result.elements {
         write_element(element, out)?;
     }
     write_methods(result, out)?;
     writeln!(out, "\n## Not covered\n")?;
-    writeln!(
-        out,
-        "Lateral stability of the welded rail, rail on bridges, frost, drainage, fatigue, settlement over time and the \
-         bearing capacity of the ground are not calculated. The limits are the user's input; the program does not \
-         check that they are the right ones."
-    )
+    writeln!(out, "{NOT_COVERED}")
 }
 
 fn write_element(element: &ElementResult, out: &mut String) -> core::fmt::Result {
@@ -219,7 +231,7 @@ fn verdict(status: Status) -> &'static str {
 }
 
 /// Four significant digits. The full number is in the JSON.
-fn number(value: f64) -> String {
+pub(crate) fn number(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
@@ -234,7 +246,7 @@ fn number(value: f64) -> String {
 }
 
 /// A place in centimetres. A few millimetres before the origin are not "-0.00 m".
-fn place(metres: f64) -> String {
+pub(crate) fn place(metres: f64) -> String {
     let text = format!("{metres:.2} m");
     match text.strip_prefix('-') {
         Some(zero @ "0.00 m") => zero.to_owned(),
@@ -243,19 +255,33 @@ fn place(metres: f64) -> String {
 }
 
 /// A number and its unit, without a space at the end where there is no unit.
-fn with_unit(number: &str, unit: &str) -> String {
-    let unit = match unit {
-        "1" => return number.to_owned(),
+pub(crate) fn with_unit(number: &str, unit: &str) -> String {
+    join(number, &escape(&unit_text(unit)))
+}
+
+/// The same as plain text, for the screen.
+pub(crate) fn with_plain_unit(number: &str, unit: &str) -> String {
+    join(number, &unit_text(unit))
+}
+
+fn join(number: &str, unit: &str) -> String {
+    match unit {
+        "" => number.to_owned(),
+        unit => format!("{number} {unit}"),
+    }
+}
+
+/// A unit as people write it; nothing for a pure number.
+fn unit_text(unit: &str) -> String {
+    match unit {
+        "1" => String::new(),
         "degC" => "°C".to_owned(),
-        "kN.m" => "kN·m".to_owned(),
-        "N.m" => "N·m".to_owned(),
-        other => escape(&other.replace('2', "²")),
-    };
-    format!("{number} {unit}")
+        other => other.replace('.', "·").replace('2', "²"),
+    }
 }
 
 /// Rounded up, so that a limit that is just exceeded never reads as 100.0 %.
-fn percent(utilisation: Option<f64>) -> String {
+pub(crate) fn percent(utilisation: Option<f64>) -> String {
     utilisation.map_or("–".to_owned(), |share| {
         // A share such as 0.8 is 800.0000000000001 thousandths in f64; that is not a reason to round up.
         let thousandths = share * 1000.0;
@@ -282,7 +308,7 @@ pub fn one_line(text: &str) -> String {
 /// Text of the user as plain text: one line, nothing that Markdown or HTML could take for markup, and no web
 /// address that GitHub would turn into a link. E-mail addresses still become links there: nothing but an invisible
 /// character in the text would stop it.
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     let text = one_line(text);
     let mut out = String::with_capacity(text.len());
     let mut rest = text.chars().peekable();

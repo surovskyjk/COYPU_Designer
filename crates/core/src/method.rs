@@ -1,6 +1,7 @@
 //! What a calculation method states about itself. The report prints it beside the results.
 
 use crate::error::ValidRange;
+use crate::formula::Law;
 
 /// The description of one method: enough for a reader to check it against its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,8 +10,10 @@ pub struct Method {
     pub id: &'static str,
     /// The method's name.
     pub title: &'static str,
-    /// The formula in plain text, with the units of its symbols.
-    pub formula: &'static str,
+    /// The formulas, sums and searches of the method, in the order of the calculation.
+    pub laws: &'static [Law],
+    /// What the formulas alone do not say.
+    pub remark: &'static str,
     /// The public source.
     pub source: &'static str,
     /// Where the method holds; input outside is refused where it can be recognised.

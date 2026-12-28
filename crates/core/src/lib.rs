@@ -17,9 +17,11 @@ extern crate alloc;
 
 pub mod dynamic;
 pub mod error;
+pub mod formula;
 pub mod method;
 pub mod review;
 pub mod substructure;
+pub mod trace;
 pub mod track;
 pub mod under_ballast;
 pub mod units;

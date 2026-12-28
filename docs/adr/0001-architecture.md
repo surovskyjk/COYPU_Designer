@@ -10,9 +10,10 @@ Builder with Python and Godot, and it owns the 3D model.
 ## Decision
 
 1. **The stack of Launcher:** Rust for everything that calculates, Tauri 2 and TypeScript for the interface. The interface comes
-   in its own pull request and takes Launcher's look: its colours, fonts and three languages.
-2. **Three crates.** `core` calculates, `exchange` reads and writes the format and reviews, `cli` opens files. The app will stand
-   beside `cli` and call the same two crates, so both always give the same result.
+   in its own pull request, in Launcher's three languages and with the look of COYPU and COYPU Builder ([ADR 0007](0007-app.md)).
+2. **Crates with one task each.** `core` calculates, `sheet` sets its formulas ([ADR 0005](0005-formulas.md)), `exchange` reads and writes the
+   formats and reviews, `files` reads and writes files with care. `cli` and the app ([ADR 0007](0007-app.md)) stand beside each other on the same
+   crates, so both always give the same result.
 3. **`core` is `no_std`.** Without the standard library there is no file, network, clock or environment to reach. The compiler
    enforces what a review would have to watch for. Unsafe code is forbidden in the whole workspace.
 4. **`f64`, with units in the types.** Every quantity is an `f64` in SI units behind its own type. Only the products and quotients

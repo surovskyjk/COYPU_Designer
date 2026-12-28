@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The window: the program's own commands and the message that it is about to close. No files, no shell, no network.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-start",
+    "allow-save-settings",
+    "allow-new-calculation",
+    "allow-open-calculation",
+    "allow-save-calculation",
+    "allow-set-changed",
+    "allow-close-window",
+    "allow-evaluate-item",
+    "allow-review",
+    "allow-methods",
+    "allow-examples",
+    "allow-export"
+  ]
+}

@@ -31,15 +31,23 @@ pub enum Problem {
         /// Where the range comes from.
         reason: &'static str,
     },
-    /// Any other refusal, as a sentence.
-    Invalid(String),
+    /// Any other refusal.
+    Invalid {
+        /// The sentence, with `{}` in the place of each value, so that a program can translate it.
+        text: &'static str,
+        /// The values.
+        values: Vec<String>,
+    },
 }
 
 impl InputError {
-    pub(crate) fn invalid(field: impl Into<String>, problem: impl Into<String>) -> Self {
+    pub(crate) fn invalid(field: impl Into<String>, text: &'static str, values: &[String]) -> Self {
         Self {
             field: field.into(),
-            problem: Problem::Invalid(problem.into()),
+            problem: Problem::Invalid {
+                text,
+                values: values.to_vec(),
+            },
         }
     }
 }
@@ -61,7 +69,17 @@ impl fmt::Display for InputError {
                     self.field
                 )
             }
-            Problem::Invalid(text) => write!(f, "{}: {text}", self.field),
+            Problem::Invalid { text, values } => {
+                write!(f, "{}: ", self.field)?;
+                let mut values = values.iter();
+                for (i, part) in text.split("{}").enumerate() {
+                    if i > 0 {
+                        f.write_str(values.next().map_or("", String::as_str))?;
+                    }
+                    f.write_str(part)?;
+                }
+                Ok(())
+            }
         }
     }
 }

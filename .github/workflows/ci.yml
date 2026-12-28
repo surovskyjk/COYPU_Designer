@@ -36,14 +36,137 @@ jobs:
         run: rustup toolchain install
       - name: Formatting
         run: cargo fmt --all --check
+      # Without the app: whoever only calculates needs no web view and no Node.
       - name: Clippy, warnings are errors
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
       - name: Tests
-        run: cargo test --workspace --locked
+        run: cargo test --locked
+      - name: The examples give their known results
+        run: cargo run --locked -- examples
       - name: Fingerprints agree with the second implementation
         run: |
           python tools/fingerprint.py examples/track-section.input.json examples/track-section.result.json
           python tools/fingerprint.py examples/two-designs-not-passed.input.json examples/two-designs-not-passed.result.json
+
+  sheets:
+    name: Calculation sheets compile as LaTeX
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-recommended lmodern
+      - name: Write and compile
+        run: |
+          cargo build --locked
+          mkdir sheets
+          for language in en cs de; do
+            for file in track-section.coypud two-designs-not-passed.input.json; do
+              target/debug/coypu-designer sheet "examples/$file" --language "$language" --latex "sheets/$language-${file%%.*}.tex"
+            done
+          done
+          cd sheets
+          for sheet in *.tex; do
+            pdflatex -interaction=nonstopmode -halt-on-error "$sheet" > "$sheet.out" || { tail -40 "$sheet.out"; exit 1; }
+            grep 'Output written' "$sheet.out"
+          done
+
+  app:
+    name: App (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+          - name: Windows
+            os: windows-2025
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Web view, its driver and a screen
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libsoup-3.0-dev webkit2gtk-driver xvfb
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - run: npm ci
+      - name: Page, types and tests
+        run: |
+          npm run build
+          npm test
+      - name: Notices of the used software are up to date
+        if: runner.os == 'Linux'
+        run: |
+          npm run notices
+          git diff --exit-code ../THIRD_PARTY_NOTICES.md
+      - name: Clippy, warnings are errors
+        run: cargo clippy -p coypu-designer-app --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test -p coypu-designer-app --locked
+      - name: Installer (debug build, not published)
+        if: runner.os == 'Windows'
+        run: npx tauri build --debug --bundles nsis
+      - name: The installer installs and removes the app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem ../target/debug/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $setup.FullName -ArgumentList '/S'
+          $folder = Join-Path $env:LOCALAPPDATA 'COYPU Designer'
+          $app = Join-Path $folder 'coypu-designer-app.exe'
+          # What Windows starts for a calculation file: the kind of the ending, and the command of the kind.
+          $kind = (Get-Item 'HKCU:\Software\Classes\.coypud').GetValue('')
+          $command = (Get-Item "HKCU:\Software\Classes\$kind\shell\open\command").GetValue('')
+          Get-ChildItem $folder | Format-Table Name, Length
+          Write-Output $command
+          if (-not (Test-Path $app)) { throw 'The app is not installed' }
+          if (-not (Test-Path (Join-Path $folder 'THIRD_PARTY_NOTICES.md'))) { throw 'The notices are not installed' }
+          if ($command -ne "`"$app`" `"%1`"") { throw 'Calculation files do not open with the app' }
+          # With "_?=" the uninstaller works in its place, so that the wait is for the work itself. It needs backslashes.
+          Start-Process -Wait -FilePath (Join-Path $folder 'uninstall.exe') -ArgumentList '/S', "_?=$folder"
+          if (Test-Path $app) { throw 'The app is still there' }
+          if (Test-Path "HKCU:\Software\Classes\$kind") { throw 'Calculation files still open with the app' }
+      - name: The app with scripted file dialogs
+        run: npx tauri build --debug --no-bundle --features scripted-dialogs
+      - name: From start to finish in the real window (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' npm run smoke -- ../pictures
+      - name: From start to finish in the real window (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # The test steers the web view through this port. A program with administrator rights, as here, takes the setting
+          # only from this place.
+          $key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          Set-ItemProperty -Path $key -Name 'coypu-designer-app.exe' -Value '--remote-debugging-port=4460'
+          npm run smoke -- ../pictures
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: pictures-${{ matrix.name }}
+          path: pictures/
+          if-no-files-found: ignore
+          retention-days: 7
 
   dependencies:
     name: Dependencies (licences and known faults)
@@ -56,3 +179,6 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check
+      - name: Packages of the page
+        working-directory: app
+        run: npm audit --package-lock-only

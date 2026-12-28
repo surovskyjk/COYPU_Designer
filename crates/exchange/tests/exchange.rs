@@ -10,9 +10,12 @@
 use std::fs;
 use std::path::PathBuf;
 
+use coypu_designer_exchange::document::{of_calculation, Form};
 use coypu_designer_exchange::{
-    compare, evaluate, read_input, read_result, report, schema, ResultDocument, State, Status,
+    compare, evaluate, file_sha256, from_input, read_input, read_result, report, schema, ResultDocument,
+    Source, State, Status,
 };
+use coypu_designer_sheet::language::Language;
 use serde_json::{json, Value};
 
 const EXAMPLES: [&str; 2] = ["track-section", "two-designs-not-passed"];
@@ -70,16 +73,43 @@ fn the_examples_give_the_committed_results() {
             (format!("{name}.result.json"), json),
             (format!("{name}.report.md"), report::markdown(&result)),
         ] {
-            let path = example_path(&file);
-            if std::env::var_os("COYPU_UPDATE_EXAMPLES").is_some() {
-                fs::write(&path, &text).unwrap();
-            }
-            assert!(
-                fs::read_to_string(&path).unwrap() == text,
-                "{file} differs from what the program writes"
-            );
+            assert_committed(&file, &text);
         }
     }
+    // The same as a calculation file of this program, with every formula in LaTeX and in Markdown.
+    let source = Source {
+        name: "track-section.input.json".to_owned(),
+        sha256: file_sha256(example("track-section").as_bytes()),
+    };
+    let id = "6f1d8c52-0b7e-4c1a-9a53-2f4e8d7c6b5a".to_owned();
+    let calculation = from_input(
+        &example("track-section"),
+        id,
+        "Example line".to_owned(),
+        Some(source),
+    )
+    .unwrap();
+    let text = calculation.write().unwrap();
+    assert_committed("track-section.coypud", &text);
+    let saved = Source {
+        name: "track-section.coypud".to_owned(),
+        sha256: file_sha256(text.as_bytes()),
+    };
+    for (form, ending) in [(Form::Latex, "tex"), (Form::Markdown, "md")] {
+        let sheet = of_calculation(&calculation, Some(&saved), form, Language::English).unwrap();
+        assert_committed(&format!("track-section.sheet.{ending}"), &sheet);
+    }
+}
+
+fn assert_committed(file: &str, text: &str) {
+    let path = example_path(file);
+    if std::env::var_os("COYPU_UPDATE_EXAMPLES").is_some() {
+        fs::write(&path, text).unwrap();
+    }
+    assert!(
+        fs::read_to_string(&path).unwrap() == text,
+        "{file} differs from what the program writes"
+    );
 }
 
 #[test]

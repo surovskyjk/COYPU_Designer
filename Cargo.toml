@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/exchange", "crates/cli"]
+members = ["crates/core", "crates/sheet", "crates/exchange", "crates/files", "crates/cli", "app/src-tauri"]
+# The app needs its built pages and, on Linux, the libraries of the web view. Everything else is built without them.
+default-members = ["crates/core", "crates/sheet", "crates/exchange", "crates/files", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,14 +15,20 @@ publish = false
 [workspace.dependencies]
 coypu-designer-core = { path = "crates/core", version = "0.1.0" }
 coypu-designer-exchange = { path = "crates/exchange", version = "0.1.0" }
+coypu-designer-files = { path = "crates/files", version = "0.1.0" }
+coypu-designer-sheet = { path = "crates/sheet", version = "0.1.0" }
 # Why each of these is here: docs/adr/0002-dependencies.md
 clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 jsonschema = { version = "0.67", default-features = false }
 libm = "0.2.16"
+rfd = { version = "0.18", default-features = false, features = ["gtk3", "common-controls-v6"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 serde_path_to_error = "0.1"
 sha2 = "0.11"
+tauri = "2.13"
+tauri-build = "2.8"
+uuid = { version = "1", default-features = false, features = ["v4"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
