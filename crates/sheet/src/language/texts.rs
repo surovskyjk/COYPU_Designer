@@ -69,7 +69,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Linear and evenly spread support, sleeper spacing up to 1.0·Λ (the program's own bound). Shear deformation, the \
          track's own weight, lateral forces and thermal stress are left out. Negative support reactions are kept in the \
          sum; the report gives the greatest uplift.",
-        "Lineární a rovnoměrně rozložené podepření, vzdálenost pražců do 1,0·Λ (vlastní mez programu). Smykové přetvoření, \
+        "Lineární a rovnoměrně rozložené podepření, rozdělení pražců do 1,0·Λ (vlastní mez programu). Smykové přetvoření, \
          vlastní tíha koleje, příčné síly a napětí od teploty nejsou zahrnuty. Záporné reakce podpor zůstávají v součtu; \
          protokol uvádí největší nadzdvižení.",
         "Lineare und gleichmäßig verteilte Stützung, Schwellenabstand bis 1,0·Λ (eigene Grenze des Programms). \
@@ -159,22 +159,22 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "Neutral temperature given by the user",
-        "Neutrální (upínací) teplota zadaná uživatelem",
+        "Upínací teplota zadaná uživatelem",
         "Vom Benutzer gegebene Neutraltemperatur",
     ],
     [
         "The neutral temperature is used as given.",
-        "Neutrální teplota se použije tak, jak je zadána.",
+        "Upínací teplota se použije tak, jak je zadána.",
         "Die Neutraltemperatur wird so verwendet, wie sie gegeben ist.",
     ],
     [
         "Neutral temperatures from −20 °C to 60 °C.",
-        "Neutrální teploty od −20 °C do 60 °C.",
+        "Upínací teploty od −20 °C do 60 °C.",
         "Neutraltemperaturen von −20 °C bis 60 °C.",
     ],
     [
         "Neutral temperature from the extension of a freed rail",
-        "Neutrální teplota z prodloužení uvolněné kolejnice",
+        "Upínací teplota z prodloužení uvolněné kolejnice",
         "Neutraltemperatur aus der Verlängerung einer gelösten Schiene",
     ],
     [
@@ -353,7 +353,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "součinitel ložnosti pod pražcem",
         "Bettungsmodul unter der Schwelle",
     ],
-    ["sleeper spacing", "vzdálenost pražců", "Schwellenabstand"],
+    ["sleeper spacing", "rozdělení pražců", "Schwellenabstand"],
     [
         "width of the loaded area, along the track",
         "šířka zatížené plochy ve směru koleje",
@@ -544,7 +544,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "Width of the spread area along the track, at most the sleeper spacing",
-        "Šířka roznesené plochy ve směru koleje, nejvýše vzdálenost pražců",
+        "Šířka roznesené plochy ve směru koleje, nejvýše rozdělení pražců",
         "Breite der Ausbreitungsfläche längs des Gleises, höchstens der Schwellenabstand",
     ],
     [
@@ -638,10 +638,10 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     // ------------------------------------------------------------------------------------- symbols: welded rail
     [
         "Neutral temperature after tensioning",
-        "Neutrální teplota po napnutí",
+        "Upínací teplota po napnutí",
         "Neutraltemperatur nach dem Spannen",
     ],
-    ["neutral temperature", "neutrální (upínací) teplota", "Neutraltemperatur"],
+    ["neutral temperature", "upínací teplota", "Neutraltemperatur"],
     [
         "rail temperature during the work",
         "teplota kolejnice při práci",
@@ -860,7 +860,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Dynamický součinitel pro tlak pod kolejovým ložem",
         "Dynamischer Faktor für den Druck unter dem Schotter",
     ],
-    ["Neutral temperature", "Neutrální (upínací) teplota", "Neutraltemperatur"],
+    ["Neutral temperature", "Upínací teplota", "Neutraltemperatur"],
     [
         "Greatest tensile thermal force in one rail",
         "Největší tahová síla od teploty v jedné kolejnici",
@@ -1000,7 +1000,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "the sleepers would overlap: wider than sleeper_spacing",
-        "pražce by se překrývaly: plocha je širší než vzdálenost pražců",
+        "pražce by se překrývaly: plocha je širší než rozdělení pražců",
         "die Schwellen würden sich überlappen: breiter als der Schwellenabstand",
     ],
     [
