@@ -4,7 +4,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 export type Language = 'en' | 'cs' | 'de';
-export type Theme = 'system' | 'light' | 'dark';
+export type Theme = 'light' | 'paper' | 'dark' | 'contrast' | 'system';
+export type Accent = 'blue' | 'teal' | 'violet' | 'graphite';
 export type PartName = 'substructure' | 'track' | 'welded_rail';
 
 /** JSON of the exchange format. A calculation may be unfinished, so nothing in it is taken for granted. */
@@ -211,6 +212,7 @@ export interface Settings {
   /** None until the user has chosen one. */
   language: Language | null;
   theme: Theme;
+  accent: Accent;
 }
 
 export interface Start {

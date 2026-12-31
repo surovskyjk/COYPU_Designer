@@ -1,5 +1,5 @@
 // The open calculation and what the page shows of it.
-import { api, isFailure, type CalculationFile, type Failure, type Item, type Opened, type Outcome, type PartName, type Theme } from './api';
+import { api, isFailure, type Accent, type CalculationFile, type Failure, type Item, type Opened, type Outcome, type PartName, type Theme } from './api';
 import { toast } from './dom';
 import { language, t } from './i18n';
 import type { TextKey } from './i18n';
@@ -8,6 +8,7 @@ import { forget, note, remember, type Place } from './history';
 interface Store {
   version: string;
   theme: Theme;
+  accent: Accent;
   calculation: CalculationFile;
   fileName: string | null;
   changed: boolean;
@@ -34,7 +35,8 @@ const NOTHING: CalculationFile = {
 
 export const store: Store = {
   version: '',
-  theme: 'system',
+  theme: 'light',
+  accent: 'blue',
   calculation: NOTHING,
   fileName: null,
   changed: false,

@@ -10,10 +10,11 @@
   --math: 'STIX Two Math', 'Cambria Math', math;
   --arrow: url('../coypu/dist/qt/down-light.svg');
   --badge: url('../coypu/logo/icon-window/designer.svg');
+  --head: url('../coypu/logo/mark/head.svg');
 }
-:root[data-theme='dark'] { --arrow: url('../coypu/dist/qt/down-dark.svg'); --badge: url('../coypu/logo/icon-window-on-dark/designer.svg'); }
+:root[data-theme='dark'] { --arrow: url('../coypu/dist/qt/down-dark.svg'); --badge: url('../coypu/logo/icon-window-on-dark/designer.svg'); --head: url('../coypu/logo/mark/head-on-dark.svg'); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --arrow: url('../coypu/dist/qt/down-dark.svg'); --badge: url('../coypu/logo/icon-window-on-dark/designer.svg'); }
+  :root:not([data-theme]) { --arrow: url('../coypu/dist/qt/down-dark.svg'); --badge: url('../coypu/logo/icon-window-on-dark/designer.svg'); --head: url('../coypu/logo/mark/head-on-dark.svg'); }
 }
 
 * { box-sizing: border-box; }
@@ -358,6 +359,14 @@ table.terms td, table.terms th { padding: 2px 12px; }
 dialog.modal { width: min(500px, calc(100vw - 40px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-floating); background: var(--surface); color: var(--ink); }
 dialog.modal[open] { display: flex; flex-direction: column; }
 dialog.about { width: min(760px, calc(100vw - 40px)); }
+dialog.look { width: min(620px, calc(100vw - 40px)); }
+.about-head { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; }
+.coypu-head { flex: none; width: 168px; height: 168px; background: var(--head) center / contain no-repeat; }
+.about-head > div { flex: 1 1 260px; }
+.about-name { margin: 0; font-size: var(--size-heading); }
+.letters { display: grid; grid-template-columns: 18px auto; gap: 3px 10px; margin: 8px 0 10px; }
+.letters dt { color: var(--accent); font-weight: 600; }
+.letters dd { margin: 0; }
 dialog::backdrop { background: color-mix(in srgb, var(--ground) 70%, transparent); }
 dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: var(--size-text); }
 dialog.modal form { display: flex; flex-direction: column; min-height: 0; }

@@ -316,11 +316,19 @@ export const cs: Texts = {
   disagrees: 'nesouhlasí',
 
   theme: 'Motiv',
-  'theme.system': 'Podle systému',
   'theme.light': 'Světlý',
+  'theme.paper': 'Papír',
   'theme.dark': 'Tmavý',
+  'theme.contrast': 'Kontrast',
+  'theme.system': 'Podle systému',
+  accent: 'Barva zvýraznění',
+  'accent.blue': 'Modrá',
+  'accent.teal': 'Modrozelená',
+  'accent.violet': 'Fialová',
+  'accent.graphite': 'Grafitová',
   aboutTitle: 'O aplikaci',
   aboutLead: 'Dimenzování a posouzení železničního svršku a spodku.',
+  coypu: 'Coypu je anglicky nutrie.',
   version: 'Verze {}',
   responsibility: 'Vaše odpovědnost',
   responsibilityText:
@@ -334,5 +342,6 @@ export const cs: Texts = {
   privacy: 'Vaše data',
   privacyText: 'Program pracuje bez sítě a nic neodesílá. Otevírá a zapisuje jen soubory, které vyberete v okně pro výběr souboru.',
   licence: 'Licence',
-  licenceText: 'MIT. Licence částí od jiných autorů jsou v souboru THIRD_PARTY_NOTICES.md u programu.',
+  licenceText: 'MIT. Písmo IBM Plex Sans má licenci SIL Open Font License. Licence všech částí od jiných autorů jsou v souboru THIRD_PARTY_NOTICES.md u programu.',
+  sourceCode: 'Zdrojový kód: {}',
 };

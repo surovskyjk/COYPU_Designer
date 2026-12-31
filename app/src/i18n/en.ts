@@ -329,11 +329,19 @@ export const en = {
 
   // About
   theme: 'Theme',
-  'theme.system': 'Same as the system',
   'theme.light': 'Light',
+  'theme.paper': 'Paper',
   'theme.dark': 'Dark',
+  'theme.contrast': 'Contrast',
+  'theme.system': 'Same as the system',
+  accent: 'Accent',
+  'accent.blue': 'Blue',
+  'accent.teal': 'Teal',
+  'accent.violet': 'Violet',
+  'accent.graphite': 'Graphite',
   aboutTitle: 'About the program',
   aboutLead: 'Dimensioning and design review of railway track and substructure.',
+  coypu: 'A coypu is a large rodent that lives at the water.',
   version: 'Version {}',
   responsibility: 'Your responsibility',
   responsibilityText:
@@ -347,7 +355,8 @@ export const en = {
   privacy: 'Your data',
   privacyText: 'The program works without a network and sends nothing. It opens and writes only the files that you choose in a dialog.',
   licence: 'Licence',
-  licenceText: 'MIT. The licences of the parts made by others are in THIRD_PARTY_NOTICES.md beside the program.',
+  licenceText: 'MIT. The font IBM Plex Sans is under the SIL Open Font License. The licences of all parts made by others are in THIRD_PARTY_NOTICES.md beside the program.',
+  sourceCode: 'Source code: {}',
 } as const;
 
 export type TextKey = keyof typeof en;

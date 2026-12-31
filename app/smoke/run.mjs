@@ -299,6 +299,10 @@ async function main() {
   await page.press('Dark');
   const dark = await paper();
   check(light !== dark, 'the dark colours are others');
+  const accent = () => page.run(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'));
+  const blue = await accent();
+  await page.press('Teal');
+  check((await accent()) !== blue, 'and so is another accent');
   await page.press('Čeština');
   await page.sees('Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.');
   await page.press('Zavřít');
@@ -306,7 +310,7 @@ async function main() {
   // The app is ended from outside here, and not closed as by a user. So the choices must be in its file first.
   await page.until('the settings are in their file', () => {
     window.__TAURI_INTERNALS__.invoke('start').then(({ settings }) => (window.inFile = settings));
-    return window.inFile?.language === 'cs' && window.inFile.theme === 'dark';
+    return window.inFile?.language === 'cs' && window.inFile.theme === 'dark' && window.inFile.accent === 'teal';
   });
   await page.close();
   page = await Page.open([]);
