@@ -13,7 +13,7 @@
 
 Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má počítat. Formulář řekne, co ještě chybí. Metodu ani hodnotu za vás nikdy nevybere.
 
-V části **Nastavení** je jazyk a barvy: světlé, tmavé, nebo podle nastavení systému.
+V části **Nastavení** je jazyk a motiv: světlý, tmavý, nebo podle systému.
 
 ## Zadání
 
@@ -33,7 +33,7 @@ Každý krok ukazuje
 3. výsledek zaokrouhlený pro čtení; výpočet používá všechny číslice,
 4. význam každé značky a původ její hodnoty: **váš vstup** vede k poli, číslo v závorce k dřívějšímu kroku.
 
-Zelená **fajfka** u kroku znamená: program přečetl vzorec, který vidíte, vypočítal ho podruhé a vyšlo stejné číslo do posledního bitu. Kdyby nevyšlo, krok to
+Zelená **fajfka** u kroku znamená: program přečetl vzorec, který vidíte, vypočítal ho podruhé a vyšlo stejné číslo do poslední číslice. Kdyby nevyšlo, krok to
 řekne červeně. Fajfka dokládá, že vzorec na obrazovce je ten, který byl použit. Zda se metoda hodí pro vaši kolej, rozhodujete vy; zdroj a rozsah každé metody najdete v části
 **Metody**.
 
@@ -46,7 +46,7 @@ zdroj. Pokud některý nesouhlasí, program nepoužívejte a nahlaste to.
 
 | Potřebujete | Zvolte |
 |---|---|
-| každý krok jako dokument | **Výpočetní list**, skupina Export: LaTeX, Markdown nebo Tisk; většina systémů umí tisknout do PDF |
+| každý krok jako dokument | **Výpočetní list**, skupina Export: LaTeX, Markdown nebo Vytisknout; většina systémů umí tisknout do PDF |
 | jeden vzorec | **Kopírovat LaTeX** nebo **Kopírovat pro Word** pod krokem. Druhé vložte do Wordu jen jako text a vznikne vzorec |
 | posouzení všech mezí | **Posouzení** |
 | výsledky pro COYPU Builder | **Posouzení**, skupina Dokumenty pro COYPU Builder |

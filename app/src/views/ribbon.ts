@@ -2,7 +2,7 @@
 import { append, ask, h, icon, type IconName } from '../dom';
 import { openFile, save, startNew } from '../files';
 import { select } from '../form/controls';
-import { t } from '../i18n';
+import { stretch, t } from '../i18n';
 import { badTexts, calculate, edited, item, nameOf, selectItem, store } from '../store';
 import type { Frame } from './view';
 
@@ -116,9 +116,9 @@ export function itemGroups(frame: Frame): HTMLElement[] {
   };
   const remove = async () => {
     if (!now) return;
-    const answer = await ask(t('removeItem'), [t('removeItemText', nameOf(now, store.index))], [
-      { value: 'cancel', label: t('cancel') },
-      { value: 'remove', label: t('remove') },
+    const answer = await ask(t('removeItemTitle'), [t('removeItemText', nameOf(now, store.index))], [
+      { value: 'cancel', label: t('keep') },
+      { value: 'remove', label: t('removeItem') },
     ]);
     if (answer !== 'remove') return;
     items.splice(store.index, 1);
@@ -128,7 +128,7 @@ export function itemGroups(frame: Frame): HTMLElement[] {
   const element = now?.element;
   const about =
     element &&
-    h('small', { title: element.id }, t('builderElement', element.alignment.station_start_m, element.alignment.station_end_m));
+    h('small', { title: element.id }, t('builderElement', stretch(element.alignment.station_start_m, element.alignment.station_end_m)));
   return [
     group(t('names'), names),
     group(

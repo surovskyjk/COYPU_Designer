@@ -2,7 +2,7 @@
 import type { Outcome, Part, Step } from '../api';
 import { h, sign } from '../dom';
 import { exportAs } from '../files';
-import { t } from '../i18n';
+import { shown, t } from '../i18n';
 import { maths } from '../maths';
 import { limitText, statusLine, tableHead, type Column } from '../results';
 import { stepList, titleOf } from '../steps';
@@ -63,9 +63,9 @@ function checks(outcome: Outcome): HTMLElement[] {
   const labels = new Map(outcome.can_have_limit.map(({ key, label }) => [key, label]));
   const rows = outcome.checks.map((check) => [
     labels.get(check.result) ?? check.result,
-    check.shown_value,
+    shown(check.shown_value),
     limitText(check),
-    check.shown_share,
+    shown(check.shown_share),
     check.status === 'passed' ? t('kept') : h('span', { class: 'mark over' }, sign('warning'), t('notKept')),
     [check.source, check.note, check.warning].filter(Boolean).join('. '),
   ]);
@@ -96,7 +96,7 @@ function partSheet(part: Part): HTMLElement {
       columns,
       part.shown.map(({ key, label, value }) => {
         const step = symbols.get(key);
-        return [step ? maths(step.symbol) : '', label, value];
+        return [step ? maths(step.symbol) : '', label, shown(value)];
       }),
       'values',
     ),

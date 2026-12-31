@@ -118,6 +118,8 @@ async function main() {
   page = await Page.open([calculation]);
   await page.sees('line.coypud');
   await page.sees('106.4 MPa', '.result.active');
+  await page.sees('km 1.200–1.450');
+  await page.sees('at −2.46 m');
   const formulas = await page.run(() => ({
     made: document.querySelectorAll('.derivation math').length,
     same: document.querySelectorAll('.derivation .mark.ok').length,
@@ -167,7 +169,7 @@ async function main() {
 
   // The calculation sheet on the page and as a file.
   await page.press('Calculation sheet');
-  await page.sees('All numbers came out the same to the last bit.');
+  await page.sees('All numbers came out the same to the last digit.');
   await page.picture('sheet');
   answer(`${folder}/`);
   await page.press('LaTeX…');

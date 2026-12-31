@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseNumber, writeNumber } from '../src/form/number';
+import { chainage, parseNumber, typeset, writeNumber } from '../src/form/number';
 
 test.each([
   ['210', 210],
@@ -45,4 +45,26 @@ test('nothing is no number and no mistake', () => {
 
 test.each([0.1, 1.234, 210.125, 1.15e-5, 1e-7, 210, -30.25, 1 / 3, 1e21])('%d comes back from its field unchanged', (value) => {
   for (const mark of ['.', ',']) expect(parseNumber(writeNumber(value, mark), mark)).toEqual({ value });
+});
+
+test.each([
+  ['-2.46 m', '\u22122.46 m', '.'],
+  ['-2,46 m', '\u22122,46 m', ','],
+  ['1235 kN', '1,235 kN', '.'],
+  ['1235 kN', '1\u202f235 kN', ','],
+  ['-1234567,1234 N', '\u22121\u202f234\u202f567,1234 N', ','],
+  // Digits after the decimal mark, short numbers, powers and a missing value stay as they are.
+  ['0.08894 mm', '0.08894 mm', '.'],
+  ['0,0000001 %', '0,0000001 %', ','],
+  ['999 cm\u2074', '999 cm\u2074', ','],
+  ['1.234\u00b710^(\u22125)', '1.234\u00b710^(\u22125)', '.'],
+  ['\u2013', '\u2013', ','],
+])('%j is set as %j', (text, set, mark) => {
+  expect(typeset(text, mark)).toBe(set);
+});
+
+test('a stretch of the line stands in kilometres with three decimals', () => {
+  expect(chainage(1200, 1450, ',')).toBe('km 1,200\u20131,450');
+  expect(chainage(1200.4, 12_345_678, '.')).toBe('km 1.200\u201312,345.678');
+  expect(chainage(-50, 0, ',')).toBe('km \u22120,050\u20130,000');
 });
