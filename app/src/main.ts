@@ -8,6 +8,7 @@ import { closeWindow, exportAs, openFile, save, startNew } from './files';
 import { partOfResult } from './form/fields';
 import { nextRedo, nextUndo, redo, seal, undo, type Place } from './history';
 import { language, setLanguage, systemLanguage, t } from './i18n';
+import { messages, news, tellNews } from './notice';
 import { limitsLine } from './results';
 import { calculate, failureText, forgetOutcomes, item, listen, returned, show, store, tell } from './store';
 import { calculationView } from './views/calculation';
@@ -39,7 +40,6 @@ const commands = h('div', { class: 'ribbon' });
 const main = h('main', { id: 'main', class: 'page', tabindex: '-1' });
 const saved = h('b');
 const file = h('span', { class: 'status-file' });
-const lastStep = h('span', { class: 'status-step', role: 'status' });
 const outcome = h('span', { class: 'status-outcome' });
 const responsibility = h('span', { class: 'status-check' });
 const version = h('span', { class: 'status-version' });
@@ -151,7 +151,7 @@ function step(done: 'undone' | 'redone', place: Place | undefined): void {
   frame.go('calculation');
   // The field of the change is in view. Whoever presses the button can press it again.
   button?.focus();
-  lastStep.textContent = t(done, place.step);
+  tellNews(t(done, place.step));
 }
 
 /** The button of undo or redo: with the name of the change, or with the word that there is none. */
@@ -200,14 +200,14 @@ function showStatus(): void {
   saved.hidden = !store.changed && store.fileName === null;
   file.textContent = store.fileName ?? t('notSaved');
   const { outcome: now } = store;
-  outcome.replaceChildren(...(item() && now ? [limitsLine([now])] : []));
+  outcome.replaceChildren(...(store.state === 'late' ? [h('b', null, t('calculating'))] : item() && now ? [limitsLine([now])] : []));
   responsibility.textContent = t('check');
   version.textContent = t('version', store.version);
 }
 
 /** Something else happened: the line at the bottom no longer tells of the last undo or redo. Results alone leave it there. */
 function showHead(): void {
-  lastStep.textContent = '';
+  tellNews('');
   showStatus();
 }
 
@@ -280,8 +280,9 @@ function showShell(): void {
     skip,
     h('header', { class: 'head' }, brand, tabs, h('span', { class: 'grow' }), name, back, again, search),
     commands,
+    messages(),
     main,
-    h('footer', { class: 'status' }, saved, file, outcome, lastStep, h('span', { class: 'grow' }), responsibility, version),
+    h('footer', { class: 'status' }, saved, file, outcome, news(), h('span', { class: 'grow' }), responsibility, version),
   );
 }
 

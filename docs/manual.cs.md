@@ -26,6 +26,12 @@ Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má p
 
 **Ctrl Z** vezme změnu zpět, **Ctrl Y** ji udělá znovu; řádek dole ji pojmenuje. **Ctrl K** vede do pole příkazů: napište část názvu a najdete příkaz, pole zadání, výsledek nebo metodu.
 
+Co program říká o své práci:
+
+- **Počítá se:** při delším výpočtu zůstanou staré výsledky vidět, šedě a s čárkovaným okrajem, a program napíše, že jsou neaktuální.
+- **Nezdařilo se:** zpráva zůstane nad prací, dokud se věc nevyřeší nebo ji nezavřete. Řekne, co se stalo, a nabídne, jak dál. Vaše zadání zůstává.
+- **Podařilo se:** řekne to řádek dole, například že je soubor uložený.
+
 ## Zadání
 
 - Výpočet má libovolný počet **položek**, například „Kolej 1, širá trať“ a „Výhybka“. Každá položka může mít konstrukční a podkladní vrstvy, kolejnici s pražci a

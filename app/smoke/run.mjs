@@ -65,12 +65,12 @@ class Page {
   }
 
   /** Presses the button with this name, as the user would. In a window, that of the window. */
-  async press(name) {
-    const find = (name) =>
-      [...(document.querySelector('dialog') ?? document).querySelectorAll('button')].find((button) =>
+  async press(name, within = 'body') {
+    const find = (name, within) =>
+      [...(document.querySelector('dialog') ?? document.querySelector(within)).querySelectorAll('button')].find((button) =>
         [...button.innerText.split('\n'), button.ariaLabel].some((text) => text?.trim() === name),
       ) ?? null;
-    if (!(await this.window.click(find, name))) throw new Error(`no button "${name}"`);
+    if (!(await this.window.click(find, name, within))) throw new Error(`no button "${name}"`);
   }
 
   /** Types into the field with this label. */
@@ -241,9 +241,17 @@ async function main() {
   });
   check(kept, 'the page cannot be loaded anew');
 
+  // What has failed stays above the work with a way to go on, until it is solved.
+  answer(join(folder, 'no such folder', 'copy'));
+  await page.press('Save as…');
+  await page.sees('The file cannot be written.', '.message.error');
+  await page.sees('Your changes are still open here.', '.message.error');
+  await page.picture('failed');
+
   // Saving keeps the id; a copy gets its own.
   await page.press('Save');
-  await page.sees('Saved in line.coypud.');
+  await page.sees('Saved in line.coypud.', '.status');
+  check(await page.run(() => document.querySelector('.message') === null), 'the message goes when the file is saved');
   check(read(calculation).id === id, 'the id has stayed');
   check(read(calculation).items[0].track.rail.second_moment.value === 3038.3, 'the file holds the change');
   answer(join(folder, 'copy'));
@@ -251,6 +259,11 @@ async function main() {
   await page.sees('Saved in copy.coypud as a separate calculation');
   const copy = read(join(folder, 'copy.coypud'));
   check(copy.id !== id && /^[0-9a-f-]{36}$/.test(copy.id), 'the copy has an id of its own');
+
+  // Whoever presses Enter without reading removes nothing.
+  await page.press('Remove…');
+  check(await page.run(() => document.activeElement.innerText === 'Keep'), 'the safe answer has the keyboard');
+  await page.press('Keep');
 
   // The calculation sheet on the page and as a file.
   await page.press('Calculation sheet');

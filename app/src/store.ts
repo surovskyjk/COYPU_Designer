@@ -1,9 +1,9 @@
 // The open calculation and what the page shows of it.
 import { api, isFailure, type Accent, type CalculationFile, type Failure, type Item, type Opened, type Outcome, type PartName, type Theme } from './api';
-import { toast } from './dom';
 import { language, t } from './i18n';
 import type { TextKey } from './i18n';
 import { forget, note, remember, type Place } from './history';
+import { warn } from './notice';
 
 interface Store {
   version: string;
@@ -18,6 +18,13 @@ interface Store {
   part: PartName;
   /** What the chosen item gives; none while it is being calculated for the first time. */
   outcome: Outcome | null;
+  /**
+   * How that stands. `now`: it belongs to the input, or will in a moment. `late`: the input has changed since, and the new
+   * results take a while. `failed`: the calculation did not work, so there are none.
+   */
+  state: 'now' | 'late' | 'failed';
+  /** Why it did not work. */
+  failure: string;
   /** The field that the page shows first when it is made next. */
   field: string;
   /** The result whose steps are shown, by calculation. */
@@ -43,6 +50,8 @@ export const store: Store = {
   index: 0,
   part: 'track',
   outcome: null,
+  state: 'now',
+  failure: '',
   field: '',
   selected: {},
 };
@@ -133,6 +142,7 @@ export function show(opened: Opened): void {
   store.changed = false;
   store.index = 0;
   store.outcome = null;
+  arrived('now');
   store.selected = {};
   store.field = '';
   const first = opened.calculation.items[0];
@@ -150,6 +160,7 @@ export function selectItem(index: number): void {
   store.index = Math.max(0, Math.min(index, store.calculation.items.length - 1));
   const now = item();
   store.outcome = (now && outcomes.get(now)) ?? null;
+  arrived('now');
   // It was left before the answer to its last change came.
   if (now && stale.has(now)) calculateSoon();
   remember();
@@ -182,7 +193,10 @@ export async function calculateOthers(): Promise<void> {
     });
     // One of them may have been chosen in the meantime.
     const now = item();
-    if (now && others.includes(now)) store.outcome = outcomes.get(now) ?? null;
+    if (now && others.includes(now)) {
+      store.outcome = outcomes.get(now) ?? null;
+      arrived('now');
+    }
     onOutcome();
   } catch (error) {
     tell(error);
@@ -193,14 +207,34 @@ export async function calculateOthers(): Promise<void> {
 export function forgetOutcomes(): void {
   generation += 1;
   store.outcome = null;
+  arrived('now');
   for (const item of store.calculation.items) outcomes.delete(item);
 }
 
 let timer = 0;
 let latest = 0;
 
+/** A wait that people do not notice is not worth a word. */
+const NOTICED = 400;
+let waiting = 0;
+
+/** From now on the results do not belong to the input. */
+function awaits(): void {
+  waiting ||= window.setTimeout(() => {
+    store.state = 'late';
+    onOutcome();
+  }, NOTICED);
+}
+
+function arrived(state: Store['state'], failure = ''): void {
+  window.clearTimeout(waiting);
+  waiting = 0;
+  Object.assign(store, { state, failure });
+}
+
 /** Calculates after a short pause in typing. */
 export function calculateSoon(): void {
+  awaits();
   window.clearTimeout(timer);
   timer = window.setTimeout(() => void calculate(), 150);
 }
@@ -213,20 +247,29 @@ export async function calculate(): Promise<void> {
   const now = item();
   if (!now) {
     store.outcome = null;
+    arrived('now');
     onOutcome();
     return;
   }
+  awaits();
   try {
     const outcome = await api.evaluate(now, language());
     if (asked !== latest) return;
     outcomes.set(now, outcome);
     // The user may have gone to another item in the meantime, whose results are other ones.
-    if (now === item()) store.outcome = outcome;
+    if (now === item()) {
+      store.outcome = outcome;
+      // While the user goes on typing, the next answer is on its way.
+      if (made === edits) arrived('now');
+    }
     if (made === edits) stale.delete(now);
     onOutcome();
   } catch (error) {
-    if (asked === latest && now === item()) store.outcome = null;
-    tell(error);
+    if (asked === latest && now === item()) {
+      store.outcome = null;
+      arrived('failed', failureText(error));
+      onOutcome();
+    }
   }
   void calculateOthers();
 }
@@ -248,7 +291,7 @@ export function failureText(error: unknown): string {
   return [t(KNOWN[error.code], error.detail), ...more].join('\n').trim();
 }
 
-/** Shows a failure in the corner. */
+/** Shows a failure above the work. */
 export function tell(error: unknown): void {
-  toast(failureText(error), 'error');
+  warn('other', 'error', failureText(error));
 }

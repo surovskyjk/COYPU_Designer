@@ -84,6 +84,14 @@ export const cs: Texts = {
   remove: 'Odebrat…',
   keep: 'Ponechat',
   noItems: 'Výpočet zatím nemá žádnou položku.',
+  calculationFailed: 'Výpočet se nezdařil',
+  again: 'Zkusit znovu',
+  changesStay: 'Vaše změny tu zůstávají otevřené.',
+  outdated: 'Neaktuální. Zadání se změnilo a výsledky se počítají znovu.',
+  noResultsYet: 'Výsledky se ukážou, až tento výpočet zadáte.',
+  noItemsHint: 'Položka je místo s jednou konstrukcí koleje, například „Kolej 1, širá trať“.',
+  nothingFor: 'Nic pro „{}“',
+  searchOther: 'Zkuste jiné slovo.',
 
   substructure: 'Konstrukční a podkladní vrstvy',
   track: 'Kolejnice, pražec a lože',
@@ -306,7 +314,6 @@ export const cs: Texts = {
   exportReport: 'Report…',
 
   search: 'Hledat',
-  nothingFound: 'Nic se nenašlo.',
 
   examplesPassed: 'Právě spočítáno na tomto počítači: {} z {} příkladů dává známé výsledky.',
   examplesFailed: 'Některý příklad nedává známý výsledek. Výsledky tohoto programu nepoužívejte a chybu nahlaste.',

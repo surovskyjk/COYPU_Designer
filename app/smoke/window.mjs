@@ -53,13 +53,13 @@ class Linux {
     return this.send('POST', `${this.path}/execute/sync`, { script: `return (${script}).apply(null, arguments)`, args });
   }
 
-  async element(find, name) {
-    const element = await this.run(find, name);
+  async element(find, ...args) {
+    const element = await this.run(find, ...args);
     return element && `${this.path}/element/${Object.values(element)[0]}`;
   }
 
-  async click(find, name) {
-    const element = await this.element(find, name);
+  async click(find, ...args) {
+    const element = await this.element(find, ...args);
     if (element) await this.send('POST', `${element}/click`, {});
     return element !== null;
   }
@@ -127,14 +127,14 @@ class Windows {
   }
 
   /** Presses the mouse in the middle of the element. */
-  async click(find, name) {
-    const place = await this.run(`(name) => {
-      const element = (${find})(name);
+  async click(find, ...args) {
+    const place = await this.run(`(...args) => {
+      const element = (${find})(...args);
       if (!element) return null;
       element.scrollIntoView({ block: 'center' });
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
-    }`, name);
+    }`, ...args);
     if (!place) return false;
     for (const type of ['mousePressed', 'mouseReleased']) {
       await this.send('Input.dispatchMouseEvent', { type, ...place, button: 'left', clickCount: 1 });

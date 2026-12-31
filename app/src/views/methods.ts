@@ -4,7 +4,8 @@ import { entry, h, panel, prose, roving } from '../dom';
 import { language, t } from '../i18n';
 import { grouped, unitText } from '../form/fields';
 import { equation, maths } from '../maths';
-import { tell } from '../store';
+import { calculating, empty, failed } from '../notice';
+import { failureText } from '../store';
 import type { ViewFactory } from './view';
 
 /** The method that was read last, also after a look at another page. */
@@ -18,13 +19,15 @@ export function chooseMethod(method: ListedMethod): void {
 const nameIn = ({ part, id }: ListedMethod): string => `${part}.${id}`;
 
 export const methodsView: ViewFactory = () => {
-  const list = h('div', { class: 'entries' }, h('p', { class: 'muted' }, t('calculating')));
+  const list = h('div', { class: 'entries' });
   const detail = h('div', { class: 'detail' });
   const search = h('input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), spellcheck: 'false' });
   let methods: { method: ListedMethod; text: string }[] = [];
   const rove = roving(list, ['ArrowUp', 'ArrowDown'], '[aria-pressed="true"]');
 
   const show = () => {
+    // Nothing can be searched before the methods are here.
+    if (methods.length === 0) return;
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const found = methods.filter(({ text }) => words.every((word) => text.includes(word))).map(({ method }) => method);
     const groups = grouped(found, ({ part }) => part);
@@ -41,19 +44,26 @@ export const methodsView: ViewFactory = () => {
       );
     // As in the tree: the two groups, and in them the calculations.
     const lines = groups.flatMap(({ title, part, own }) => [h('h3', null, `${t(title)}: ${t(part)}`), ...own.map(line)]);
-    list.replaceChildren(...(lines.length > 0 ? lines : [h('p', { class: 'muted' }, t('nothingFound'))]));
+    list.replaceChildren(...(lines.length > 0 ? lines : [empty(t('nothingFor', search.value.trim()), t('searchOther'))]));
     rove();
     detail.replaceChildren(...(method ? [panel('method', method.title, [h('div', { class: 'panel-body' }, methodText(method, true))])] : []));
   };
   search.addEventListener('input', show);
 
-  api.methods(language()).then((all) => {
-    methods = all.map((method) => {
-      const symbols = method.laws.flatMap((law) => [law.meaning, ...law.symbols.map(({ meaning }) => meaning)]);
-      return { method, text: [method.id, t(method.part), method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
-    });
-    show();
-  }, tell);
+  const read = () => {
+    list.replaceChildren(calculating());
+    api.methods(language()).then(
+      (all) => {
+        methods = all.map((method) => {
+          const symbols = method.laws.flatMap((law) => [law.meaning, ...law.symbols.map(({ meaning }) => meaning)]);
+          return { method, text: [method.id, t(method.part), method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
+        });
+        show();
+      },
+      (error: unknown) => list.replaceChildren(failed(failureText(error), read)),
+    );
+  };
+  read();
 
   return {
     element: h('div', { class: 'split' }, panel('list', t('nav.methods'), [h('div', { class: 'search' }, search), list]), detail),

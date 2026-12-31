@@ -86,6 +86,14 @@ export const en = {
   remove: 'Remove…',
   keep: 'Keep',
   noItems: 'This calculation has no item yet.',
+  calculationFailed: 'The calculation did not work',
+  again: 'Try again',
+  changesStay: 'Your changes are still open here.',
+  outdated: 'Out of date. The input has changed, and the results are being calculated again.',
+  noResultsYet: 'The results come once this calculation is entered.',
+  noItemsHint: 'An item is a place with one track structure, such as “Track 1, open line”.',
+  nothingFor: 'Nothing for “{}”',
+  searchOther: 'Try another word.',
 
   // Parts
   substructure: 'Substructure layers',
@@ -317,7 +325,6 @@ export const en = {
 
   // Methods
   search: 'Search',
-  nothingFound: 'Nothing found.',
 
   // Examples
   examplesPassed: 'Worked out just now on this computer: {} of {} examples give the known results.',

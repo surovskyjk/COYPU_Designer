@@ -27,6 +27,12 @@ To begin with an empty form, choose **New** and then what to calculate. The form
 **Ctrl Z** takes a change back, **Ctrl Y** makes it again; the line at the bottom names it. **Ctrl K** leads to the field for commands: type a part of a name to find a command, an input field, a result or
 a method.
 
+What the program says about its own work:
+
+- **Calculating:** a long calculation leaves the old results in view, in grey and with a dashed edge, and says that they are out of date.
+- **Failed:** a message stays above the work until the matter is solved or you close it. It says what has happened and offers a way to go on. Your input stays.
+- **Worked:** the line at the bottom says so, for example that the file is saved.
+
 ## Input
 
 - One calculation has any number of **items**, for example "Track 1, open line" and "Turnout". Each item can have substructure layers, a rail with

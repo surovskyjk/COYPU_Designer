@@ -43,8 +43,8 @@ export async function askForWheels(there: number, place: string, force: string):
     return true;
   };
   const shown = showDialog(t('wheels.title'), [...fields, h('p', { class: 'muted' }, h('small', null, t('load.hint')))], [
-    { label: t('cancel') },
     { label: t('add'), kind: 'main', press: use },
+    { label: t('cancel') },
   ]);
   rows[0]?.input.focus();
   await shown;

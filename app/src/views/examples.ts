@@ -5,16 +5,17 @@ import { button, entry, h, panel, roving, sign } from '../dom';
 import { openItem } from '../files';
 import { partForm } from '../form/form';
 import { language, shown, t } from '../i18n';
+import { calculating, failed } from '../notice';
 import { tableHead } from '../results';
 import { stepList } from '../steps';
-import { tell } from '../store';
+import { failureText } from '../store';
 import type { Frame, ViewFactory } from './view';
 
 /** The example that was read last, also after a look at another page. */
 let chosen = '';
 
 export const examplesView: ViewFactory = (frame) => {
-  const summary = h('p', { class: 'summary', role: 'status' }, t('calculating'));
+  const summary = h('p', { class: 'summary', role: 'status' });
   const list = h('div', { class: 'entries' });
   const detail = h('div', { class: 'detail' });
   const rove = roving(list, ['ArrowUp', 'ArrowDown'], '[aria-pressed="true"]');
@@ -45,13 +46,21 @@ export const examplesView: ViewFactory = (frame) => {
     detail.replaceChildren(...(now ? [examplePanel(now, frame)] : []));
   };
 
-  api.examples(language()).then((examples) => {
-    const passed = examples.filter((example) => example.passed).length;
-    const all = passed === examples.length;
-    if (!all) summary.classList.add('error');
-    summary.replaceChildren(t('examplesPassed', passed, examples.length), all ? '' : ` ${t('examplesFailed')}`);
-    show(examples);
-  }, tell);
+  const work = () => {
+    detail.replaceChildren();
+    list.replaceChildren(calculating());
+    api.examples(language()).then(
+      (examples) => {
+        const passed = examples.filter((example) => example.passed).length;
+        const all = passed === examples.length;
+        if (!all) summary.classList.add('error');
+        summary.replaceChildren(t('examplesPassed', passed, examples.length), all ? '' : ` ${t('examplesFailed')}`);
+        show(examples);
+      },
+      (error: unknown) => list.replaceChildren(failed(failureText(error), work)),
+    );
+  };
+  work();
   return { element: h('div', { class: 'split' }, panel('list', t('nav.examples'), [summary, list]), detail) };
 };
 
@@ -71,10 +80,15 @@ function inputNames(example: Example): string {
 }
 
 function examplePanel(example: Example, frame: Frame): HTMLElement {
-  const steps = h('div', null, h('p', { class: 'muted' }, t('calculating')));
-  api.evaluate(example.item, language()).then(({ parts }) => {
-    steps.replaceChildren(...parts.flatMap(({ sheet }) => (sheet ? [stepList(sheet, sheet.steps.map((_, number) => number))] : [])));
-  }, tell);
+  const steps = h('div');
+  const work = () => {
+    steps.replaceChildren(calculating());
+    api.evaluate(example.item, language()).then(
+      ({ parts }) => steps.replaceChildren(...parts.flatMap(({ sheet }) => (sheet ? [stepList(sheet, sheet.steps.map((_, number) => number))] : []))),
+      (error: unknown) => steps.replaceChildren(failed(failureText(error), work)),
+    );
+  };
+  work();
   const use = async () => {
     if (await openItem(example.title, example.item)) frame.go('calculation');
   };

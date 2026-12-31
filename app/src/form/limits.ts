@@ -3,7 +3,7 @@
 import { api, type Item, type JsonObject, type Outcome } from '../api';
 import { h, showDialog, type Answer } from '../dom';
 import { language, t } from '../i18n';
-import { badTexts, edited, tell } from '../store';
+import { badTexts, edited, failureText } from '../store';
 import { numberInput, row, select, setOptions, textInput, withUnit, type Row } from './controls';
 import { nearest, pathText } from './path';
 import { Places } from './places';
@@ -113,12 +113,13 @@ export async function openLimit(item: Item, outcome: Outcome | null, at: { numbe
       finish(next);
       window.close();
     } catch (error) {
-      tell(error);
+      // A message behind this window would be out of reach.
+      rows[0]?.problem(failureText(error));
     }
   };
   const remove: Answer = { label: t('removeLimit'), kind: 'left', press: () => finish(limits.filter((_, i) => i !== number)) };
   const window = { close: () => {} };
-  const answers = [...('number' in at ? [remove] : []), { label: t('cancel') }, { label: t('use'), kind: 'main', press: use }];
+  const answers = [...('number' in at ? [remove] : []), { label: t('use'), kind: 'main', press: use }, { label: t('cancel') }];
   const closed = showDialog(t('limit'), body, answers, 'limit-window', window);
   (draft['result'] ? (draft['kind'] ? input : kind) : result).focus();
   await closed;
