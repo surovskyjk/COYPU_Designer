@@ -3,13 +3,14 @@ import './coypu/dist/coypu.css';
 import './styles/main.css';
 
 import { api, type Accent, type PartName, type Theme } from './api';
-import { h, icon, roving, sign } from './dom';
+import { h, icon, roving } from './dom';
 import { closeWindow, exportAs, openFile, save, startNew } from './files';
+import { partOfResult } from './form/fields';
 import { nextRedo, nextUndo, redo, seal, undo, type Place } from './history';
 import { language, setLanguage, systemLanguage, t } from './i18n';
-import { statusLine } from './results';
+import { limitsLine } from './results';
 import { calculate, failureText, forgetOutcomes, item, listen, returned, show, store, tell } from './store';
-import { calculationView, limitsLine } from './views/calculation';
+import { calculationView } from './views/calculation';
 import { examplesView } from './views/examples';
 import { finder, type Found } from './views/finder';
 import { chooseMethod, methodsView } from './views/methods';
@@ -106,12 +107,12 @@ function showPage(): void {
     commands: allCommands,
     field: (part, path) => goTo(part, path),
     result: (key) => {
-      const part = key.split('.')[0] as PartName;
+      const part = partOfResult(key);
       store.selected[part] = key;
       goTo(part, '');
     },
-    method: (id) => {
-      chooseMethod(id);
+    method: (method) => {
+      chooseMethod(method);
       frame.go('methods');
     },
   });
@@ -199,10 +200,7 @@ function showStatus(): void {
   saved.hidden = !store.changed && store.fileName === null;
   file.textContent = store.fileName ?? t('notSaved');
   const { outcome: now } = store;
-  const over = now?.checks.some(({ status }) => status !== 'passed');
-  outcome.replaceChildren(
-    ...(!item() || !now ? [] : now.checks.length > 0 ? [over ? sign('warning') : '', limitsLine(now)] : [statusLine(now.status)]),
-  );
+  outcome.replaceChildren(...(item() && now ? [limitsLine([now])] : []));
   responsibility.textContent = t('check');
   version.textContent = t('version', store.version);
 }

@@ -66,7 +66,7 @@ source. If one does not agree, do not use the program and report it.
 |---|---|
 | every step as a document | **Calculation sheet**, group Export: LaTeX, Markdown or Print; most systems can print to PDF |
 | one formula | **Copy LaTeX** or **Copy for Word** below the step. Paste the second into Word as text only, and it becomes a formula |
-| the verdict on all limits | **Review** |
+| the verdict on all limits, item by item | **Review**; a result there leads to its steps |
 | the results for COYPU Builder | **Review**, group Documents for COYPU Builder |
 
 The LaTeX file compiles as it is with pdfLaTeX, XeLaTeX or LuaLaTeX.

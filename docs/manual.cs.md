@@ -65,7 +65,7 @@ zdroj. Pokud některý nesouhlasí, program nepoužívejte a nahlaste to.
 |---|---|
 | každý krok jako dokument | **Výpočetní list**, skupina Export: LaTeX, Markdown nebo Vytisknout; většina systémů umí tisknout do PDF |
 | jeden vzorec | **Kopírovat LaTeX** nebo **Kopírovat pro Word** pod krokem. Druhé vložte do Wordu jen jako text a vznikne vzorec |
-| posouzení všech mezí | **Posouzení** |
+| posouzení všech mezí po položkách | **Posouzení**; výsledek tam vede ke svému postupu |
 | výsledky pro COYPU Builder | **Posouzení**, skupina Dokumenty pro COYPU Builder |
 
 Soubor LaTeX lze bez úprav přeložit pomocí pdfLaTeX, XeLaTeX nebo LuaLaTeX.

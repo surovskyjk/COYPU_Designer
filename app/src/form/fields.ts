@@ -301,3 +301,12 @@ export const GROUPS: { title: TextKey; parts: PartName[] }[] = [
   { title: 'superstructure', parts: ['track', 'welded_rail'] },
   { title: 'substructures', parts: ['substructure'] },
 ];
+
+/** What belongs to a calculation, in the two groups and in the order of the tree. A group of which there is nothing is left out. */
+export function grouped<T>(all: T[], partOf: (one: T) => PartName): { title: TextKey; part: PartName; own: T[] }[] {
+  const groups = GROUPS.flatMap(({ title, parts }) => parts.map((part) => ({ title, part, own: all.filter((one) => partOf(one) === part) })));
+  return groups.filter(({ own }) => own.length > 0);
+}
+
+/** A result has the name of its calculation in front. */
+export const partOfResult = (key: string): PartName => key.split('.')[0] as PartName;

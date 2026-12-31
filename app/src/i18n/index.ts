@@ -57,6 +57,11 @@ export function shown(number: string): string {
   return typeset(number, decimalMark());
 }
 
+/** A day and time as people of the language write it. */
+export function moment(when: Date): string {
+  return new Intl.DateTimeFormat(current === 'en' ? 'en-GB' : current, { dateStyle: 'medium', timeStyle: 'short' }).format(when);
+}
+
 /** A stretch of the line, from two stations in metres. */
 export function stretch(start: number, end: number): string {
   return chainage(start, end, decimalMark());

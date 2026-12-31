@@ -1,10 +1,11 @@
 // The calculation sheet of an item: everything on one page, to read, print or export.
-import type { Outcome, Part, Step } from '../api';
+import type { Item, Outcome, Part, Step } from '../api';
 import { h, sign } from '../dom';
 import { exportAs } from '../files';
-import { shown, t } from '../i18n';
+import { grouped, partOfResult } from '../form/fields';
+import { moment, shown, stretch, t, type TextKey } from '../i18n';
 import { maths } from '../maths';
-import { limitText, statusLine, tableHead, type Column } from '../results';
+import { limitsLine, limitText, tableHead, type Column } from '../results';
 import { stepList, titleOf } from '../steps';
 import { calculate, item, nameOf, store } from '../store';
 import { methodText } from './methods';
@@ -21,12 +22,12 @@ export const sheetView: ViewFactory = (frame) => {
       paper.replaceChildren(h('p', { class: 'muted' }, t(now ? 'calculating' : 'noItems')));
       return;
     }
-    const finished = outcome.parts.filter((part) => part.sheet);
+    // The superstructure first, as in the tree.
+    const finished = grouped(outcome.parts.filter(({ sheet }) => sheet), ({ type }) => type).flatMap(({ title, own }) => own.map((part) => partSheet(part, t(title))));
     paper.replaceChildren(
-      h('p', { class: 'paper-of' }, store.calculation.name),
       h('h1', null, nameOf(now, store.index)),
-      h('p', null, statusLine(outcome.status)),
-      ...(finished.length > 0 ? [...checks(outcome), ...finished.map(partSheet)] : [h('p', { class: 'muted' }, t('nothingFinished'))]),
+      paperHead(now, outcome),
+      ...(finished.length > 0 ? [...checks(outcome), ...finished] : [h('p', { class: 'muted' }, t('nothingFinished'))]),
       h('p', { class: 'responsibility' }, t('check')),
     );
   };
@@ -49,6 +50,19 @@ export const sheetView: ViewFactory = (frame) => {
   };
 };
 
+/** What somebody else needs to repeat the calculation, and how much there is to check. */
+function paperHead({ element }: Item, outcome: Outcome): HTMLElement {
+  const { calculation, fileName, changed, version } = store;
+  const facts: [TextKey, Node | string | null][] = [
+    ['head.calculation', calculation.name],
+    ['head.stretch', element ? stretch(element.alignment.station_start_m, element.alignment.station_end_m) : null],
+    ['head.file', fileName === null ? t('notSaved') : changed ? t('head.changed', fileName) : fileName],
+    ['head.made', `${moment(new Date())}, COYPU Designer ${version}`],
+    ['head.limits', limitsLine([outcome])],
+  ];
+  return h('dl', { class: 'facts' }, facts.flatMap(([name, text]) => (text === null ? [] : [h('dt', null, t(name)), h('dd', null, text)])));
+}
+
 function table(columns: Column[], rows: (Node | string)[][], name: string): HTMLElement {
   const cell = (content: Node | string, i: number) => h('td', { class: columns[i]?.number ? 'number' : null }, content);
   return h(
@@ -61,7 +75,8 @@ function table(columns: Column[], rows: (Node | string)[][], name: string): HTML
 function checks(outcome: Outcome): HTMLElement[] {
   if (outcome.checks.length === 0) return [];
   const labels = new Map(outcome.can_have_limit.map(({ key, label }) => [key, label]));
-  const rows = outcome.checks.map((check) => [
+  const inOrder = grouped(outcome.checks, ({ result }) => partOfResult(result)).flatMap(({ own }) => own);
+  const rows = inOrder.map((check) => [
     labels.get(check.result) ?? check.result,
     shown(check.shown_value),
     limitText(check),
@@ -80,7 +95,7 @@ function checks(outcome: Outcome): HTMLElement[] {
   return [table(columns, rows, 'checks')];
 }
 
-function partSheet(part: Part): HTMLElement {
+function partSheet(part: Part, group: string): HTMLElement {
   const { sheet } = part;
   if (!sheet) return h('section');
   const steps = sheet.steps.map((step, number) => ({ step, number }));
@@ -90,7 +105,7 @@ function partSheet(part: Part): HTMLElement {
   return h(
     'section',
     { class: 'part' },
-    h('h2', null, t(part.type)),
+    h('h2', null, `${group}: ${t(part.type)}`),
     h('h3', null, t('results')),
     table(
       columns,

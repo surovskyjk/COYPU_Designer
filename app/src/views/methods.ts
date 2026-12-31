@@ -1,8 +1,8 @@
 // Every method of the program: formulas, symbols, source and validity range.
-import { api, type Method } from '../api';
-import { entry, h, panel, prose } from '../dom';
+import { api, type ListedMethod, type Method } from '../api';
+import { entry, h, panel, prose, roving } from '../dom';
 import { language, t } from '../i18n';
-import { unitText } from '../form/fields';
+import { grouped, unitText } from '../form/fields';
 import { equation, maths } from '../maths';
 import { tell } from '../store';
 import type { ViewFactory } from './view';
@@ -11,32 +11,38 @@ import type { ViewFactory } from './view';
 let chosen = '';
 
 /** Shows a method the next time that the page is open. */
-export function chooseMethod(id: string): void {
-  chosen = id;
+export function chooseMethod(method: ListedMethod): void {
+  chosen = nameIn(method);
 }
+
+const nameIn = ({ part, id }: ListedMethod): string => `${part}.${id}`;
 
 export const methodsView: ViewFactory = () => {
   const list = h('div', { class: 'entries' }, h('p', { class: 'muted' }, t('calculating')));
   const detail = h('div', { class: 'detail' });
   const search = h('input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), spellcheck: 'false' });
-  let methods: { method: Method; text: string }[] = [];
+  let methods: { method: ListedMethod; text: string }[] = [];
+  const rove = roving(list, ['ArrowUp', 'ArrowDown'], '[aria-pressed="true"]');
 
   const show = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const found = methods.filter(({ text }) => words.every((word) => text.includes(word))).map(({ method }) => method);
-    const method = found.find(({ id }) => id === chosen) ?? found[0];
-    const lines = found.map((one) =>
+    const groups = grouped(found, ({ part }) => part);
+    const method = found.find((one) => nameIn(one) === chosen) ?? groups[0]?.own[0];
+    const line = (one: ListedMethod) =>
       entry(
         one === method,
         () => {
-          chosen = one.id;
+          chooseMethod(one);
           show();
           list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
         },
         one.title,
-      ),
-    );
+      );
+    // As in the tree: the two groups, and in them the calculations.
+    const lines = groups.flatMap(({ title, part, own }) => [h('h3', null, `${t(title)}: ${t(part)}`), ...own.map(line)]);
     list.replaceChildren(...(lines.length > 0 ? lines : [h('p', { class: 'muted' }, t('nothingFound'))]));
+    rove();
     detail.replaceChildren(...(method ? [panel('method', method.title, [h('div', { class: 'panel-body' }, methodText(method, true))])] : []));
   };
   search.addEventListener('input', show);
@@ -44,7 +50,7 @@ export const methodsView: ViewFactory = () => {
   api.methods(language()).then((all) => {
     methods = all.map((method) => {
       const symbols = method.laws.flatMap((law) => [law.meaning, ...law.symbols.map(({ meaning }) => meaning)]);
-      return { method, text: [method.id, method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
+      return { method, text: [method.id, t(method.part), method.title, method.source, method.validity, ...symbols].join(' ').toLowerCase() };
     });
     show();
   }, tell);

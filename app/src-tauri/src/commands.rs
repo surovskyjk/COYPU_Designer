@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use coypu_designer_core::method::{Method, BY_CALCULATION};
 use coypu_designer_exchange::{work_out_examples, CalculationFile, Item, ItemOutcome, WorkedExample};
 use coypu_designer_sheet::language::Language;
 use coypu_designer_sheet::methods::{describe, Described};
@@ -172,10 +173,23 @@ pub fn review(items: Vec<Item>, language: Language) -> Vec<ItemOutcome> {
     outcomes.collect()
 }
 
+/// A method with the calculation that it belongs to.
+#[derive(Serialize)]
+pub struct Listed {
+    part: &'static str,
+    #[serde(flatten)]
+    method: Described,
+}
+
 #[tauri::command(async)]
-pub fn methods(language: Language) -> Vec<Described> {
-    let all = coypu_designer_core::method::all();
-    all.into_iter().map(|method| describe(method, language)).collect()
+pub fn methods(language: Language) -> Vec<Listed> {
+    let list = |(part, methods): (&'static str, &'static [&'static Method])| {
+        methods.iter().map(move |method| Listed {
+            part,
+            method: describe(method, language),
+        })
+    };
+    BY_CALCULATION.into_iter().flat_map(list).collect()
 }
 
 #[tauri::command(async)]

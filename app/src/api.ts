@@ -109,6 +109,11 @@ export interface Method {
   validity: string;
 }
 
+/** A method in the list of all; its identifier is unique within its calculation only. */
+export interface ListedMethod extends Method {
+  part: PartName;
+}
+
 export interface Sheet {
   type: PartName;
   methods: Method[];
@@ -237,7 +242,7 @@ export const api = {
   closeWindow: () => invoke<void>('close_window'),
   evaluate: (item: Item, language: Language) => invoke<Outcome>('evaluate_item', { item, language }),
   review: (items: Item[], language: Language) => invoke<Outcome[]>('review', { items, language }),
-  methods: (language: Language) => invoke<Method[]>('methods', { language }),
+  methods: (language: Language) => invoke<ListedMethod[]>('methods', { language }),
   examples: (language: Language) => invoke<Example[]>('examples', { language }),
   export: (calculation: CalculationFile, kind: ExportKind, language: Language) =>
     invoke<{ file_name: string; left_out: number } | null>('export', { calculation, kind, language }),

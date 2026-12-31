@@ -5,6 +5,20 @@ use coypu_designer_core::method;
 use coypu_designer_sheet::language::Language;
 use coypu_designer_sheet::methods;
 
+/// The page finds a method by its calculation and its identifier.
+#[test]
+fn an_identifier_is_unique_within_its_calculation() {
+    for (calculation, methods) in method::BY_CALCULATION {
+        for (i, one) in methods.iter().enumerate() {
+            assert!(
+                methods.iter().skip(i + 1).all(|other| other.id != one.id),
+                "{calculation}: {}",
+                one.id
+            );
+        }
+    }
+}
+
 /// A text without a translation stops this test.
 #[test]
 fn every_method_is_described_in_every_language() {

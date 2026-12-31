@@ -20,24 +20,44 @@ pub struct Method {
     pub validity: &'static str,
 }
 
+/// The methods of each calculation, by its name in the exchange format. An identifier is unique within one calculation only:
+/// `given` is a dynamic factor in one and a neutral temperature in another.
+pub const BY_CALCULATION: [(&str, &[&Method]); 3] = [
+    (
+        "substructure",
+        &[
+            &crate::substructure::ODEMARK,
+            &crate::substructure::IVANOV,
+            &crate::substructure::LAYERED_ELASTIC,
+        ],
+    ),
+    (
+        "track",
+        &[
+            &crate::track::ZIMMERMANN,
+            &crate::dynamic::EISENMANN,
+            &crate::dynamic::GIVEN,
+            &crate::under_ballast::LOAD_SPREAD,
+            &crate::under_ballast::BOUSSINESQ,
+        ],
+    ),
+    (
+        "welded_rail",
+        &[
+            &crate::welded_rail::THERMAL_FORCE,
+            &crate::welded_rail::NEUTRAL_GIVEN,
+            &crate::welded_rail::NEUTRAL_TENSIONING,
+            &crate::welded_rail::CONSTANT_RESISTANCE,
+            &crate::welded_rail::ELASTIC_PLASTIC_RESISTANCE,
+        ],
+    ),
+];
+
 /// Every method of this crate.
-#[must_use]
-pub const fn all() -> [&'static Method; 13] {
-    [
-        &crate::substructure::ODEMARK,
-        &crate::substructure::IVANOV,
-        &crate::substructure::LAYERED_ELASTIC,
-        &crate::track::ZIMMERMANN,
-        &crate::dynamic::EISENMANN,
-        &crate::dynamic::GIVEN,
-        &crate::under_ballast::LOAD_SPREAD,
-        &crate::under_ballast::BOUSSINESQ,
-        &crate::welded_rail::THERMAL_FORCE,
-        &crate::welded_rail::NEUTRAL_GIVEN,
-        &crate::welded_rail::NEUTRAL_TENSIONING,
-        &crate::welded_rail::CONSTANT_RESISTANCE,
-        &crate::welded_rail::ELASTIC_PLASTIC_RESISTANCE,
-    ]
+pub fn all() -> impl Iterator<Item = &'static Method> {
+    BY_CALCULATION
+        .into_iter()
+        .flat_map(|(_, methods)| methods.iter().copied())
 }
 
 /// Every numeric validity range with the name of its field.

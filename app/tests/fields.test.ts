@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import calculation from '../../schemas/coypu-designer-calculation-1.schema.json';
 import input from '../../schemas/coypu-designer-input-1.schema.json';
-import { FORM, GROUPS, PARTS, QUANTITIES, unitText, type Field } from '../src/form/fields';
+import { FORM, grouped, GROUPS, partOfResult, PARTS, QUANTITIES, unitText, type Field } from '../src/form/fields';
 import { MOST_WHEELS } from '../src/form/wheels';
 
 interface Schema {
@@ -87,6 +87,16 @@ test('the window for several wheels stops where the format does', () => {
 test('every calculation of an item has a form', () => {
   const item = Object.keys((file['item'] as Schema).properties ?? {});
   expect([...PARTS, 'name', 'element', 'limits'].sort()).toEqual(item.sort());
+});
+
+test('results stand in the two groups, the superstructure first', () => {
+  const keys = ['substructure.equivalent_modulus.base', 'welded_rail.break_gap', 'track.deflection', 'track.uplift'];
+  const lines = grouped(keys, partOfResult).map(({ title, own }) => [title, ...own]);
+  expect(lines).toEqual([
+    ['superstructure', 'track.deflection', 'track.uplift'],
+    ['superstructure', 'welded_rail.break_gap'],
+    ['substructures', 'substructure.equivalent_modulus.base'],
+  ]);
 });
 
 test('units read as people write them', () => {

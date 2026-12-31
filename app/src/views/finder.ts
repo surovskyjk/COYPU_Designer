@@ -1,5 +1,5 @@
 // The field for commands: what the program can do, the fields and results of the chosen item, and the methods.
-import { api, type Method } from '../api';
+import { api, type ListedMethod } from '../api';
 import { h } from '../dom';
 import { PARTS } from '../form/fields';
 import { partForm } from '../form/form';
@@ -33,13 +33,13 @@ export function find(all: Found[], typed: string, most: number): Found[] {
   return groups.flatMap((group) => fits.filter((one) => one.group === group).sort((one, other) => rank(one) - rank(other)).slice(0, share));
 }
 
-let methods: { language: string; all: Method[] } | undefined;
+let methods: { language: string; all: ListedMethod[] } | undefined;
 
 export interface Goals {
   commands: () => Found[];
   field: (part: (typeof PARTS)[number], path: string) => void;
   result: (key: string) => void;
-  method: (id: string) => void;
+  method: (method: ListedMethod) => void;
 }
 
 function everything(goals: Goals): Found[] {
@@ -58,7 +58,7 @@ function everything(goals: Goals): Found[] {
     ...goals.commands(),
     ...fields,
     ...results,
-    ...known.map(({ id, title }): Found => ({ group: 'finder.methods', label: title, run: () => goals.method(id) })),
+    ...known.map((method): Found => ({ group: 'finder.methods', label: method.title, run: () => goals.method(method) })),
   ];
 }
 

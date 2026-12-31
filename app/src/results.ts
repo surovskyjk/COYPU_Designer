@@ -1,7 +1,7 @@
 // Results beside their limits.
 import type { Check, Maths, Outcome, Part, Status } from './api';
 import { h, sign } from './dom';
-import { shown, t } from './i18n';
+import { countKept, shown, t } from './i18n';
 import { maths } from './maths';
 
 /** Where the limit stands in the bar. What is over it still has room to show. */
@@ -31,6 +31,20 @@ export function limitText(check: Check): string {
 export function statusLine(status: Status | undefined): HTMLElement {
   const name = status ?? 'unfinished';
   return h('span', { class: `outcome ${name}` }, name === 'not_passed' && sign('warning'), t(`status.${name}`));
+}
+
+/** How the limits of these items are kept, with their number; in words alone where nothing has a limit. */
+export function limitsLine(outcomes: Outcome[]): HTMLElement {
+  const checks = outcomes.flatMap(({ checks }) => checks);
+  const [only] = outcomes;
+  if (checks.length === 0) return statusLine(outcomes.length === 1 ? only?.status : 'not_checked');
+  const kept = checks.filter(({ status }) => status === 'passed').length;
+  // The limits of what is unfinished are not among them, so the line must not sound like the whole.
+  const unfinished = outcomes.some(
+    ({ missing, refusals, parts }) => missing.length > 0 || refusals.length > 0 || parts.some(({ calculation }) => !calculation),
+  );
+  const line = countKept(kept, checks.length);
+  return h('span', { class: kept < checks.length ? 'outcome not_passed' : 'outcome passed' }, kept < checks.length && sign('warning'), unfinished ? `${line}, ${t('someUnfinished')}` : line);
 }
 
 /** What a check warns of, below its result. */

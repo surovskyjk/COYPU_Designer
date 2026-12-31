@@ -4,7 +4,7 @@ import type { Item, Outcome, Part, PartName } from '../api';
 import { ask, button, h, iconButton, panel, sign } from '../dom';
 import { partForm, type Form } from '../form/form';
 import { openLimit } from '../form/limits';
-import { countKept, t } from '../i18n';
+import { t } from '../i18n';
 import { equation } from '../maths';
 import { resultTable, rowsOf } from '../results';
 import { copyChain, partsOf, stepList, stepsOf } from '../steps';
@@ -256,12 +256,3 @@ export const calculationView: ViewFactory = (frame) => {
     },
   };
 };
-
-/** How the limits of an item are kept, for the line at the bottom. */
-export function limitsLine(outcome: Outcome): string {
-  const { checks, parts, missing, refusals } = outcome;
-  const line = countKept(checks.filter(({ status }) => status === 'passed').length, checks.length);
-  // The limits of what is unfinished are not among them, so the line must not sound like the whole.
-  const unfinished = missing.length > 0 || refusals.length > 0 || parts.some(({ calculation }) => !calculation);
-  return unfinished ? `${line}, ${t('someUnfinished')}` : line;
-}
