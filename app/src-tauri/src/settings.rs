@@ -7,13 +7,13 @@ use coypu_designer_sheet::language::Language;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-/// The colours of the window. COYPU has the same three choices.
+/// The colours of the window. The design manual of COYPU begins with the light ones.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {
     /// As the system is set, also when that changes.
-    #[default]
     System,
+    #[default]
     Light,
     Dark,
 }

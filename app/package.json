@@ -10,11 +10,11 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "node smoke/run.mjs",
+    "look": "node tools/look.mjs",
     "notices": "node tools/notices.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
-    "@fontsource-variable/open-sans": "6.0.1",
     "@fontsource/stix-two-math": "6.0.0",
     "@tauri-apps/api": "2.13.0"
   },

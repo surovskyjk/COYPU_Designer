@@ -125,7 +125,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
             // Layers stand as in the ground: the first of the file is the lowest one.
             layers && iconButton(`${t('moveUp')}: ${title}`, 'up', () => swap(i, i + 1), i === rows.length - 1),
             layers && iconButton(`${t('moveDown')}: ${title}`, 'down', () => swap(i, i - 1), i === 0),
-            iconButton(`${t('removeRow')}: ${title}`, 'trash', () => change(rows.filter((_, j) => j !== i))),
+            iconButton(`${t('removeRow')}: ${title}`, 'delete', () => change(rows.filter((_, j) => j !== i))),
           ]),
         ),
         h('div', { class: 'list-fields' }, inner),
@@ -137,7 +137,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
       t(field.add),
       () => change([...rows, newRow(field.list, rows)], pathText([...path, rows.length, first])),
       'small',
-      'plus',
+      'add',
     );
     const message = h('p', { class: 'problem', role: 'alert' });
     const element = h('div', { class: 'list' }, layers && add, made.length > 0 && h('ol', null, made), !layers && add, message);

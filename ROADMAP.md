@@ -3,7 +3,7 @@
 | Step | Contents | State |
 |---|---|---|
 | 1. Foundation | calculation core, exchange format, design review, command-line program, CI | done |
-| 2. Interface | desktop app in the look of COYPU and COYPU Builder, in Czech, English and German; every step of a calculation as a formula, on the screen, as LaTeX and on paper; examples with known results; the app's own file with a permanent id | this version |
+| 2. Interface | desktop app in the look that all COYPU programs share, in Czech, English and German; every step of a calculation as a formula, on the screen, as LaTeX and on paper; examples with known results; the app's own file with a permanent id | this version |
 | 3. First release | Windows installer with checksums, entry in the catalogue of COYPU Launcher | next |
 | 4. Builder reads and writes the exchange format | export of elements with their layers from Builder; results shown on its elements and marked when out of date | planned, work in Builder |
 

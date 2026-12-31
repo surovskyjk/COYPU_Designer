@@ -1,6 +1,6 @@
 // Results beside their limits.
 import type { Check, Outcome, Part, Status } from './api';
-import { h, icon } from './dom';
+import { h, sign } from './dom';
 import { t } from './i18n';
 
 /** The used share of a limit as a bar. The bar is full from 100 % on; the number says the rest. */
@@ -12,10 +12,10 @@ export function meter(check: Check): HTMLElement {
   const verdict = t(passed ? 'kept' : 'notKept');
   return h(
     'span',
-    { class: passed ? 'meter ok' : 'meter bad', title: `${t('ofLimit', check.shown_share)}, ${verdict}` },
+    { class: passed ? 'meter' : 'meter over', title: `${t('ofLimit', check.shown_share)}, ${verdict}` },
     h('span', { class: 'bar', 'aria-hidden': 'true' }, fill),
     h('span', { class: 'share' }, check.shown_share),
-    icon(passed ? 'check' : 'cross', 16),
+    passed ? null : sign('warning'),
     h('span', { class: 'sr-only' }, verdict),
   );
 }
@@ -27,12 +27,12 @@ export function limitText(check: Check): string {
 /** What an item gives as a whole, in words. */
 export function statusLine(status: Status | undefined): HTMLElement {
   const name = status ?? 'unfinished';
-  return h('span', { class: `status s-${name}` }, t(`status.${name}`));
+  return h('span', { class: `outcome ${name}` }, name === 'not_passed' && sign('warning'), t(`status.${name}`));
 }
 
 /** What a check warns of, below its result. */
 export function warningOf(check: Check): HTMLElement | null {
-  return check.warning ? h('p', { class: 'warning' }, icon('warn', 14), check.warning) : null;
+  return check.warning ? h('p', { class: 'warning' }, sign('warning'), check.warning) : null;
 }
 
 export interface Column {

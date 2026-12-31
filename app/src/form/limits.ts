@@ -110,7 +110,7 @@ export function limitsForm(item: Item, rebuild: (focus?: string) => void): Limit
         'div',
         { class: 'list-head' },
         h('strong', null, title),
-        iconButton(`${t('removeRow')}: ${title}`, 'trash', () => change(limits.filter((_, j) => j !== i))),
+        iconButton(`${t('removeRow')}: ${title}`, 'delete', () => change(limits.filter((_, j) => j !== i))),
       ),
       h(
         'div',
@@ -128,7 +128,7 @@ export function limitsForm(item: Item, rebuild: (focus?: string) => void): Limit
   append(element, [
     h('p', { class: 'muted' }, t('limitsIntro')),
     rows.length > 0 ? h('ol', null, rows) : h('p', { class: 'muted' }, t('noLimits')),
-    button(t('addLimit'), () => change([...limits, newLimit()], `limits[${limits.length}].result`), 'small', 'plus'),
+    button(t('addLimit'), () => change([...limits, newLimit()], `limits[${limits.length}].result`), 'small', 'add'),
   ]);
 
   return {

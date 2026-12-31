@@ -9,7 +9,7 @@ async function mayLeave(): Promise<boolean> {
   if (!store.changed) return true;
   const answer = await ask(t('unsavedTitle'), [t('unsavedText', store.calculation.name)], [
     { value: 'cancel', label: t('cancel') },
-    { value: 'drop', label: t('dontSave'), kind: 'danger' },
+    { value: 'drop', label: t('dontSave') },
     { value: 'save', label: t('save'), kind: 'primary' },
   ]);
   if (answer === 'drop') return true;
@@ -75,7 +75,7 @@ export async function save(elsewhere: boolean): Promise<boolean> {
       if (!isFailure(error) || error.code !== 'changed_on_disk') throw error;
       const answer = await ask(t('changedTitle'), [t('changedText', error.detail)], [
         { value: 'cancel', label: t('cancel') },
-        { value: 'replace', label: t('replace'), kind: 'danger' },
+        { value: 'replace', label: t('replace') },
       ]);
       saved = answer === 'replace' ? await write(true) : null;
     }

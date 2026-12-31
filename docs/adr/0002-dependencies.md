@@ -1,6 +1,6 @@
 # ADR 0002: Few dependencies, each with a reason
 
-Status: accepted (2026-12-26), the app added (2026-12-27)
+Status: accepted (2026-12-26), the app added (2026-12-27), font of the design manual (2026-12-31)
 
 ## Calculation and command line
 
@@ -23,9 +23,11 @@ Status: accepted (2026-12-26), the app added (2026-12-27)
 | `rfd` | the file dialogs of the system, opened from the Rust side, so that the page needs no access to files ([ADR 0007](0007-app.md)) |
 | `uuid` | the random id of a calculation; the system gives the random numbers |
 | `@tauri-apps/api` | calls the commands from the page |
-| `@fontsource-variable/open-sans` | the letters of COYPU Builder |
 | `@fontsource/stix-two-math` | the font of the formulas, with the signs and the high brackets that a text font lacks |
 | `vite`, `typescript`, `vitest`, `@tauri-apps/cli` | build and test; nothing of them is in the app |
+
+The colours, the font IBM Plex Sans, the icons and the logo are no package but unchanged copies from the COYPU design manual
+([ADR 0007](0007-app.md), item 9). The font is under the SIL Open Font License, whose text lies beside it.
 
 `THIRD_PARTY_NOTICES.md` lists everything that the Windows build contains, with the texts of the licences. `npm run notices` in `app/` writes it.
 

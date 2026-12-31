@@ -1,7 +1,7 @@
 // The steps of a calculation: the formula, the same with its values, and the result. Used by the calculation, the
 // calculation sheet and the examples.
 import type { Definition, Maths, Sheet, Step } from './api';
-import { button, h, icon, toast } from './dom';
+import { button, h, sign, toast } from './dom';
 import { t } from './i18n';
 import { equation, latex, mathml, maths } from './maths';
 
@@ -120,7 +120,7 @@ function sameMark(step: Step): HTMLElement | null {
   if (!('same' in step.origin)) return null;
   const { same } = step.origin;
   const words = t(same ? 'same' : 'notSame');
-  return h('span', { class: same ? 'mark ok' : 'mark bad', title: same ? t('sameTitle') : null }, icon(same ? 'check' : 'cross', 14), h('span', { class: same ? 'sr-only' : null }, words));
+  return h('span', { class: same ? 'mark ok' : 'mark error', title: same ? t('sameTitle') : null }, sign(same ? 'ok' : 'error'), h('span', { class: same ? 'sr-only' : null }, words));
 }
 
 function copyButtons(step: Step): HTMLElement | null {

@@ -10,5 +10,6 @@ export default defineConfig({
     // The content security policy allows no data: addresses.
     assetsInlineLimit: 0,
   },
-  test: { environment: 'node', include: ['tests/*.test.ts'] },
+  // Without "css" the tests would read every style as empty.
+  test: { environment: 'node', include: ['tests/*.test.ts'], css: true },
 });
