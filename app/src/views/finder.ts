@@ -79,6 +79,7 @@ export function finder(goals: Goals): { element: HTMLElement; focus: () => void 
   let all: Found[] = [];
   let found: Found[] = [];
   let current = 0;
+  let from: EventTarget | null = null;
 
   const mark = () => {
     list.querySelectorAll('[role="option"]').forEach((option, i) => {
@@ -133,7 +134,10 @@ export function finder(goals: Goals): { element: HTMLElement; focus: () => void 
       if (!list.hidden) show();
     }, tell);
   };
-  input.addEventListener('focus', begin);
+  input.addEventListener('focus', (event) => {
+    from = event.relatedTarget;
+    begin();
+  });
   input.addEventListener('input', show);
   input.addEventListener('blur', close);
   input.addEventListener('keydown', (event) => {
@@ -145,7 +149,15 @@ export function finder(goals: Goals): { element: HTMLElement; focus: () => void 
     } else if (event.key === 'Enter') {
       run(found[current]);
     } else if (event.key === 'Escape') {
-      input.blur();
+      // The first one empties the field, the second one leads back to where the user was.
+      if (input.value) {
+        input.value = '';
+        show();
+      } else if (from instanceof HTMLElement && from.isConnected && from !== document.body) {
+        from.focus();
+      } else {
+        input.blur();
+      }
     } else {
       return;
     }

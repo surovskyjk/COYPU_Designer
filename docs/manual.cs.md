@@ -24,7 +24,7 @@ Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má p
   v měřítku. Modrá čára ukazuje místo vybraného výsledku.
 - Vpravo jsou výsledky s mezemi, nejprve ty, které mez mají, a postup k vybranému z nich.
 
-**Ctrl Z** vezme změnu zpět, **Ctrl Y** ji udělá znovu. **Ctrl K** vede do pole příkazů: napište část názvu a najdete příkaz, pole zadání, výsledek nebo metodu.
+**Ctrl Z** vezme změnu zpět, **Ctrl Y** ji udělá znovu; řádek dole ji pojmenuje. **Ctrl K** vede do pole příkazů: napište část názvu a najdete příkaz, pole zadání, výsledek nebo metodu.
 
 ## Zadání
 

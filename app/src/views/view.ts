@@ -7,6 +7,8 @@ export interface View {
   commands?: HTMLElement[];
   /** What only the field for commands offers, besides the commands of the ribbon. */
   actions?: { label: string; run: () => void }[];
+  /** The element now stands in the window, so it has a size and a field in it can take the keyboard. */
+  shown?: () => void;
   /** New results of the chosen item have arrived. */
   outcome?: () => void;
 }

@@ -77,15 +77,20 @@ small { font-size: var(--size-note); }
 .ribbon-group { display: flex; align-items: center; gap: 4px; }
 .ribbon-group + .ribbon-group { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); }
 .ribbon .tool { white-space: nowrap; }
-.ribbon .tool:active:not(:disabled) { background: var(--soft); }
-.ribbon .tool:disabled:hover { background: none; }
+.ribbon .tool:active { background: var(--soft); }
+.ribbon .tool[aria-disabled='true'] { background: none; }
 .ribbon-field { width: 236px; }
 
 .status { flex-wrap: nowrap; white-space: nowrap; }
-.status-file, .status-outcome { overflow: hidden; text-overflow: ellipsis; }
+.status-file, .status-outcome, .status-step { overflow: hidden; text-overflow: ellipsis; }
 .status-outcome { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--ink); }
 .status-check { overflow: hidden; text-overflow: ellipsis; }
 .status > :last-child { flex: none; }
+.status-step { flex-shrink: 1000; }
+/* For as long as the line tells of the last undo, the count of the limits makes room for it; the tree has it too. */
+@media (max-width: 1560px) {
+  .status:has(.status-step:not(:empty)) .status-outcome { display: none; }
+}
 .outcome { display: inline-flex; align-items: center; gap: 6px; vertical-align: top; }
 .outcome.not_passed { color: var(--ink); font-weight: 600; }
 .outcome.not_checked, .outcome.unfinished { color: var(--ink-soft); }
@@ -177,8 +182,8 @@ small { font-size: var(--size-note); }
 .button.link.quiet { color: var(--ink-soft); }
 :is(.button.link, .link-button, .follow):hover { background: none; text-decoration-thickness: 2px; }
 .icon-button { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--radius-control); background: none; cursor: pointer; }
-.icon-button:hover:not(:disabled) { background: var(--hover); }
-.icon-button:disabled { color: var(--ink-off); cursor: default; }
+.icon-button:hover { background: var(--hover); }
+.icon-button[aria-disabled='true'] { background: none; color: var(--ink-off); cursor: default; }
 
 input[type='text'], input[type='search'], select {
   height: var(--control-compact); width: 100%; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background-color: var(--surface);

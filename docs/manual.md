@@ -24,7 +24,7 @@ To begin with an empty form, choose **New** and then what to calculate. The form
   wheels and sleepers stand where you entered them, but the heights are not to scale. The blue line shows the place of the chosen result.
 - At the right are the results with their limits, those with a limit first, and the steps to the chosen one.
 
-**Ctrl Z** takes a change back, **Ctrl Y** makes it again. **Ctrl K** leads to the field for commands: type a part of a name to find a command, an input field, a result or
+**Ctrl Z** takes a change back, **Ctrl Y** makes it again; the line at the bottom names it. **Ctrl K** leads to the field for commands: type a part of a name to find a command, an input field, a result or
 a method.
 
 ## Input

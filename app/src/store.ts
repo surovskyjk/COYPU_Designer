@@ -83,8 +83,9 @@ export function listen(outcome: Listener, head: Listener): void {
 let edits = 0;
 
 /** Marks a change of the user. Changes of one field that follow each other are taken back together. */
-export function edited(field = ''): void {
-  note(field);
+export function edited(step: string, field = ''): void {
+  // A command that asks first ends with three dots; what it has done does not.
+  note(field, step.replace(/…$/, ''));
   changed();
 }
 

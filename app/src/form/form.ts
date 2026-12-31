@@ -2,7 +2,7 @@
 // says about a field. Typing never rebuilds the form; only a change of method or of the rows does.
 import type { Item, Json, JsonObject, Maths, Part, PartName } from '../api';
 import { append, button, h, iconButton } from '../dom';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { maths } from '../maths';
 import { badTexts, edited } from '../store';
 import { surfacesOf } from '../surfaces';
@@ -41,7 +41,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
   /** Writes a value; one that is taken away leaves no empty text behind. */
   const write = (path: Path, value: Json | undefined) => {
     setAt(root, path, value);
-    edited(pathText(path));
+    edited(places.label(pathText(path)), pathText(path));
   };
 
   /** Keeps a number in the file and a text that is no number beside it. */
@@ -122,20 +122,20 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
   };
 
   /** The rows of a list, and what changes them. */
-  const listAt = (path: Path) => {
+  const listAt = (path: Path, kindOfRow: TextKey) => {
     const value = getAt(root, path);
     const rows = (Array.isArray(value) ? value : []) as JsonObject[];
-    const change = (next: JsonObject[], focus?: string) => {
+    const change = (step: string, next: JsonObject[], focus?: string) => {
       // The numbers of the rows change, and with them the places of texts that are not numbers.
       for (const key of [...texts.keys()]) if (nearest([pathText(path)], key)) texts.delete(key);
       setAt(root, path, next);
-      edited();
+      edited(step);
       rebuild(focus);
     };
     /** The keyboard goes on in the row that takes the place, or at the button for a new one. */
     const remove = (i: number, key: string) => {
       const next = rows.filter((_, j) => j !== i);
-      change(next, pathText(next.length > 0 ? [...path, Math.min(i, next.length - 1), key] : path));
+      change(`${t('removeRow')}: ${t(kindOfRow, i + 1)}`, next, pathText(next.length > 0 ? [...path, Math.min(i, next.length - 1), key] : path));
     };
     return { rows, change, remove };
   };
@@ -158,7 +158,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
 
   /** Wheels stand in a table. Its columns have one unit each, unless the file has several in one column. */
   const wheels = (field: List, path: Path): HTMLElement => {
-    const { rows, change, remove } = listAt(path);
+    const { rows, change, remove } = listAt(path, field.row);
     const columns = field.fields.filter((inner): inner is Measure => inner.kind === 'measure');
     const heads = columns.map((column) => ({ column, shared: commonUnit(rows, column.key, QUANTITIES[column.quantity][0]) }));
     const head = heads.map(({ column, shared }) =>
@@ -173,7 +173,7 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
             (unit) => {
               shared.unit = unit;
               setAt(root, path, withUnits(rows, column.key, unit));
-              edited();
+              edited(t('unitOf', t(column.label)));
             },
             t('unitOf', t(column.label)),
           ),
@@ -192,12 +192,12 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
     // A new wheel has the units of the others.
     const unitOf = (i: number) => heads[i]?.shared?.unit ?? QUANTITIES[(columns[i] as Measure).quantity][0];
     const empty = () => Object.fromEntries(columns.map(({ key }, i) => [key, { unit: unitOf(i) }]));
-    const add = button(t(field.add), () => change([...rows, empty()], pathText([...path, rows.length, columns[0]?.key ?? ''])), 'plain', 'add');
+    const add = button(t(field.add), () => change(t(field.add), [...rows, empty()], pathText([...path, rows.length, columns[0]?.key ?? ''])), 'plain', 'add');
     const several = button(
       t('addWheels'),
       () =>
         void askForWheels(rows.length, unitOf(0), unitOf(1)).then((made) => {
-          if (made.length > 0) change([...rows, ...made], pathText([...path, rows.length, columns[0]?.key ?? '']));
+          if (made.length > 0) change(t('addWheels'), [...rows, ...made], pathText([...path, rows.length, columns[0]?.key ?? '']));
         }),
       'plain',
       'add',
@@ -217,11 +217,11 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
 
   /** Layers stand as in the track, the lowest one last. `ground` are the fields for what lies under them. */
   const layers = (field: List, path: Path, ground: Field[]): HTMLElement => {
-    const { rows, change, remove } = listAt(path);
+    const { rows, change, remove } = listAt(path, field.row);
     const swap = (a: number, b: number) => {
       const next = [...rows];
       [next[a], next[b]] = [next[b] as JsonObject, next[a] as JsonObject];
-      change(next, pathText([...path, b, 'kind']));
+      change(t('moveLayer'), next, pathText([...path, b, 'kind']));
     };
     const cards = rows.map((values, i) => {
       const title = t(field.row, i + 1);
@@ -239,15 +239,15 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
           first,
           // The first layer of the file is the lowest one.
           h('span', { class: 'card-actions' }, [
-            iconButton(`${t('moveUp')}: ${prefix}`, 'up', () => swap(i, i + 1), i === rows.length - 1),
-            iconButton(`${t('moveDown')}: ${prefix}`, 'down', () => swap(i, i - 1), i === 0),
+            iconButton(`${t('moveUp')}: ${prefix}`, 'up', () => swap(i, i + 1), i === rows.length - 1 && t('isTop')),
+            iconButton(`${t('moveDown')}: ${prefix}`, 'down', () => swap(i, i - 1), i === 0 && t('isBottom')),
             iconButton(`${t('removeRow')}: ${prefix}`, 'delete', () => remove(i, 'kind')),
           ]),
         ),
         others.flat(),
       );
     });
-    const add = button(t(field.add), () => change([newRow('layers', rows), ...rows], pathText([...path, 0, 'kind'])), 'plain', 'add');
+    const add = button(t(field.add), () => change(t(field.add), [newRow('layers', rows), ...rows], pathText([...path, 0, 'kind'])), 'plain', 'add');
     // From top to bottom: the surface on a layer, then the layer.
     const stack = cards.flatMap((card, i) => [card, h('li', null, surface(i + 1))]).reverse();
     const under = ground.length > 0 && h('div', { class: 'card' }, ground.flatMap((inner) => make(inner, [part], inner.kind === 'measure' ? t('under_layers') : '')));

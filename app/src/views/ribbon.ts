@@ -14,11 +14,18 @@ export function group(name: string, ...content: (Node | false | undefined)[]): H
 interface More {
   /** What the command does, where its short name does not say it. */
   title?: string;
-  disabled?: boolean;
+  /** Why it cannot be used now. It keeps its place and the keyboard reaches it, so that a reader hears why. */
+  off?: string | false;
 }
 
 export function command(label: string, name: IconName, onclick: () => void, more: More = {}): HTMLButtonElement {
-  const attributes = { type: 'button', class: 'tool', title: more.title, disabled: more.disabled, onclick };
+  const attributes = {
+    type: 'button',
+    class: 'tool',
+    title: more.off || more.title,
+    'aria-disabled': more.off ? 'true' : null,
+    onclick: () => !more.off && onclick(),
+  };
   return h('button', attributes, icon(name), h('span', null, label));
 }
 
@@ -50,17 +57,17 @@ export function itemChoice(frame: Frame): HTMLElement[] {
   return [group(t('item'), h('div', { class: 'ribbon-field' }, select(options, String(store.index), choose, t('item'))))];
 }
 
-function show(frame: Frame, index: number): void {
+function show(frame: Frame, index: number, step: string): void {
   selectItem(index);
   store.part = firstPart(item());
-  edited();
+  edited(step);
   frame.go('calculation');
 }
 
 export function addItem(frame: Frame): void {
   const { items } = store.calculation;
   items.push({});
-  show(frame, items.length - 1);
+  show(frame, items.length - 1, t('addItem'));
 }
 
 export function copyItem(frame: Frame): void {
@@ -72,7 +79,7 @@ export function copyItem(frame: Frame): void {
   delete made.element;
   for (const [path, text] of badTexts(now)) badTexts(made).set(path, text);
   store.calculation.items.splice(store.index + 1, 0, made);
-  show(frame, store.index + 1);
+  show(frame, store.index + 1, t('copyItem'));
 }
 
 export async function renameItem(frame: Frame): Promise<void> {
@@ -83,7 +90,7 @@ export async function renameItem(frame: Frame): Promise<void> {
   if (name === null || name === (now.name ?? '')) return;
   if (name) now.name = name;
   else delete now.name;
-  edited();
+  edited(t('renameItem'));
   frame.renew();
 }
 
@@ -96,25 +103,25 @@ export async function removeItem(frame: Frame): Promise<void> {
   ]);
   if (answer !== 'remove') return;
   store.calculation.items.splice(store.index, 1);
-  show(frame, store.index);
+  show(frame, store.index, t('removeItem'));
 }
 
 export async function renameCalculation(frame: Frame): Promise<void> {
   const name = await askText(t('renameCalculation'), t('name'), store.calculation.name, { cancel: t('cancel'), use: t('use') });
   if (name === null || name === store.calculation.name) return;
   store.calculation.name = name;
-  edited();
+  edited(t('renameCalculation'));
   frame.renew();
 }
 
 /** What can be done with the items. */
 export function itemGroup(frame: Frame): HTMLElement {
-  const none = !item();
+  const off = !item() && t('noItems');
   return group(
     t('items'),
     command(t('add'), 'add', () => addItem(frame), { title: t('addItem') }),
-    command(t('copy'), 'copy', () => copyItem(frame), { title: t('copyItem'), disabled: none }),
-    command(t('rename'), 'edit', () => void renameItem(frame), { title: t('renameItem'), disabled: none }),
-    command(t('remove'), 'delete', () => void removeItem(frame), { title: t('removeItem'), disabled: none }),
+    command(t('copy'), 'copy', () => copyItem(frame), { title: t('copyItem'), off }),
+    command(t('rename'), 'edit', () => void renameItem(frame), { title: t('renameItem'), off }),
+    command(t('remove'), 'delete', () => void removeItem(frame), { title: t('removeItem'), off }),
   );
 }

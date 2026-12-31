@@ -1,6 +1,6 @@
 // The items of the calculation with their calculations, superstructure and substructure, and how each of them stands.
 import type { Item, Outcome, PartName } from '../api';
-import { h, icon, sign, type SignName } from '../dom';
+import { h, icon, roving, sign, type SignName } from '../dom';
 import { GROUPS } from '../form/fields';
 import { countKept, stretch, t } from '../i18n';
 import { nameOf, outcomeOf, store } from '../store';
@@ -98,28 +98,17 @@ export function itemTree(choose: (index: number, part?: PartName) => void): Tree
     return element;
   };
 
-  /** One stop for the key Tab, wherever the arrows have led; else a file with many items would have as many stops. */
-  const rove = (to?: HTMLElement) => {
-    const buttons = [...body.querySelectorAll('button')];
-    const stop = to ?? body.querySelector<HTMLElement>('[aria-current]') ?? buttons[0];
-    for (const button of buttons) button.tabIndex = button === stop ? 0 : -1;
-  };
-  body.addEventListener('focusin', (event) => rove((event.target as Element).closest('button') ?? undefined));
   body.addEventListener('keydown', (event) => {
-    const buttons = [...body.querySelectorAll('button')];
-    const here = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const steps: Record<string, number> = { ArrowDown: here + 1, ArrowUp: here - 1, Home: 0, End: buttons.length - 1 };
-    const next = steps[event.key];
-    const now = buttons[here];
-    const open = now?.getAttribute('aria-expanded');
-    if (next !== undefined) buttons[Math.max(0, Math.min(next, buttons.length - 1))]?.focus();
-    else if ((event.key === 'ArrowRight' && open === 'false') || (event.key === 'ArrowLeft' && open === 'true')) now?.click();
-    else return;
+    const button = event.target as HTMLButtonElement;
+    const open = button.getAttribute('aria-expanded');
+    if (!(event.key === 'ArrowRight' && open === 'false') && !(event.key === 'ArrowLeft' && open === 'true')) return;
+    button.click();
     event.preventDefault();
   });
 
   body.append(...(items.length > 0 ? items.map(itemElement) : [h('p', { class: 'muted' }, t('noItems'))]));
-  rove();
+  // One stop for the key Tab; else a file with many items would have as many stops.
+  const rove = roving(body, ['ArrowUp', 'ArrowDown'], '[aria-current]');
   return {
     element: h('nav', { class: 'panel tree', 'aria-label': t('treeTitle') }, h('header', { class: 'panel-title' }, h('h2', null, t('treeTitle'))), body),
     show: () => {

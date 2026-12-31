@@ -36,7 +36,7 @@ export const reviewView: ViewFactory = (frame) => {
   }
 
   const fromBuilder = items.some((item) => item.element);
-  const more = { title: t(fromBuilder ? 'forBuilderText' : 'notForBuilder'), disabled: !fromBuilder };
+  const more = { title: t('forBuilderText'), off: !fromBuilder && t('notForBuilder') };
   return {
     commands: [
       group(

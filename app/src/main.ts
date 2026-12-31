@@ -2,10 +2,10 @@ import '@fontsource/stix-two-math/math-400.css';
 import './coypu/dist/coypu.css';
 import './styles/main.css';
 
-import { api, type Theme } from './api';
-import { h, icon, sign } from './dom';
+import { api, type PartName, type Theme } from './api';
+import { h, icon, roving, sign } from './dom';
 import { closeWindow, exportAs, openFile, save, startNew } from './files';
-import { canRedo, canUndo, redo, seal, undo, type Place } from './history';
+import { nextRedo, nextUndo, redo, seal, undo, type Place } from './history';
 import { language, setLanguage, systemLanguage, t } from './i18n';
 import { statusLine } from './results';
 import { calculate, failureText, forgetOutcomes, item, listen, returned, show, store, tell } from './store';
@@ -31,19 +31,21 @@ const app = document.getElementById('app') as HTMLElement;
 const skip = h('button', { type: 'button', class: 'skip', onclick: () => main.focus() });
 const tabs = h('nav', { class: 'tabs' });
 const name = h('button', { type: 'button', class: 'calculation-name', onclick: () => void renameCalculation(frame) });
-const back = h('button', { type: 'button', class: 'button square', onclick: () => step(undo()) }, icon('undo'));
-const again = h('button', { type: 'button', class: 'button square', onclick: () => step(redo()) }, icon('redo'));
+const back = h('button', { type: 'button', class: 'button square', onclick: () => step('undone', undo()) }, icon('undo'));
+const again = h('button', { type: 'button', class: 'button square', onclick: () => step('redone', redo()) }, icon('redo'));
 const search = h('div', { class: 'finder-place' });
 const commands = h('div', { class: 'ribbon' });
 const main = h('main', { id: 'main', class: 'page', tabindex: '-1' });
 const saved = h('b');
 const file = h('span', { class: 'status-file' });
+const lastStep = h('span', { class: 'status-step', role: 'status' });
 const outcome = h('span', { class: 'status-outcome' });
 const responsibility = h('span', { class: 'status-check' });
 const version = h('span', { class: 'status-version' });
 let page: PageName = 'calculation';
 let view: View | undefined;
 let toFinder = () => {};
+const enterRibbon = roving(commands, ['ArrowLeft', 'ArrowRight']);
 
 const frame: Frame = {
   go: (next) => {
@@ -81,11 +83,11 @@ function keepFocus(): () => void {
   const place = ['.tree', '.tabs', '.ribbon'].find((place) => before?.closest(place));
   const label = before?.textContent;
   return () => {
-    // A page may already have given the focus to a field.
-    if (!place || document.activeElement?.matches('input, select')) return;
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>(`${place} button`)];
+    // A page may already have given the focus to a field, and what was not made anew has kept it.
+    if (!before || before === document.body || document.activeElement !== document.body) return;
+    const buttons = place ? [...document.querySelectorAll<HTMLButtonElement>(`${place} button`)] : [];
     const same = place === '.ribbon' ? buttons.find(({ textContent }) => textContent === label) : buttons.find((button) => button.hasAttribute('aria-current'));
-    same?.focus({ preventScroll: place === '.ribbon' });
+    (same ?? main).focus({ preventScroll: place !== '.tree' });
   };
 }
 
@@ -99,17 +101,13 @@ function showPage(): void {
       h('button', { type: 'button', 'aria-current': name === page ? 'page' : null, 'data-name': t(`nav.${name}`), onclick: () => frame.go(name) }, t(`nav.${name}`)),
     ),
   );
-  for (const [button, label] of [[back, t('undo')], [again, t('redo')]] as const) {
-    button.title = label;
-    button.setAttribute('aria-label', label);
-  }
   const field = finder({
     commands: allCommands,
-    field: (part, path) => goTo({ index: store.index, part, field: path }),
+    field: (part, path) => goTo(part, path),
     result: (key) => {
-      const part = key.split('.')[0] as Place['part'];
+      const part = key.split('.')[0] as PartName;
       store.selected[part] = key;
-      goTo({ index: store.index, part, field: '' });
+      goTo(part, '');
     },
     method: (id) => {
       chooseMethod(id);
@@ -129,23 +127,37 @@ function showPage(): void {
       command(t('look'), 'settings', () => void lookWindow(frame)),
     ),
   );
+  enterRibbon();
   main.replaceChildren(view.element);
   main.dataset['page'] = page;
-  showStatus();
+  showHead();
+  view.shown?.();
   giveBack();
 }
 
-function goTo({ part, field }: Place): void {
+function goTo(part: PartName, field: string): void {
   store.part = part;
   store.field = field;
   frame.go('calculation');
 }
 
 /** Shows the place of a change that was taken back or made again. */
-function step(place: Place | undefined): void {
+function step(done: 'undone' | 'redone', place: Place | undefined): void {
   if (!place) return;
+  const button = [back, again].find((one) => one === document.activeElement);
   returned(place);
   frame.go('calculation');
+  // The field of the change is in view. Whoever presses the button can press it again.
+  button?.focus();
+  lastStep.textContent = t(done, place.step);
+}
+
+/** The button of undo or redo: with the name of the change, or with the word that there is none. */
+function showStep(button: HTMLButtonElement, step: string | undefined, name: string, none: string): void {
+  const label = step === undefined ? none : step ? `${name}: ${step}` : name;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-disabled', String(step === undefined));
 }
 
 /** Everything that a button does, also on another page, for the field of commands. */
@@ -180,8 +192,8 @@ function allCommands(): Found[] {
 function showStatus(): void {
   name.textContent = store.calculation.name;
   name.title = t('renameCalculation');
-  back.disabled = !canUndo();
-  again.disabled = !canRedo();
+  showStep(back, nextUndo(), t('undo'), t('nothingToUndo'));
+  showStep(again, nextRedo(), t('redo'), t('nothingToRedo'));
   saved.textContent = t(store.changed ? 'notIsSaved' : 'isSaved');
   saved.hidden = !store.changed && store.fileName === null;
   file.textContent = store.fileName ?? t('notSaved');
@@ -192,6 +204,12 @@ function showStatus(): void {
   );
   responsibility.textContent = t('check');
   version.textContent = t('version', store.version);
+}
+
+/** Something else happened: the line at the bottom no longer tells of the last undo or redo. Results alone leave it there. */
+function showHead(): void {
+  lastStep.textContent = '';
+  showStatus();
 }
 
 /** Typing in a field of the calculation is taken back by the program, in any other field by the field itself. */
@@ -208,8 +226,8 @@ function shortcut(event: KeyboardEvent): void {
     n: () => void begin(frame, startNew),
     k: () => toFinder(),
     ...(ownsUndo(event.target) && {
-      z: () => step(event.shiftKey ? redo() : undo()),
-      y: () => step(redo()),
+      z: () => (event.shiftKey ? step('redone', redo()) : step('undone', undo())),
+      y: () => step('redone', redo()),
     }),
   };
   const act = keys[event.key.toLowerCase()];
@@ -242,7 +260,7 @@ async function start(): Promise<void> {
   listen(() => {
     view?.outcome?.();
     showStatus();
-  }, showStatus);
+  }, showHead);
   document.addEventListener('keydown', shortcut);
   document.addEventListener('keydown', stay);
   document.addEventListener('focusout', seal);
@@ -264,7 +282,7 @@ function showShell(): void {
     h('header', { class: 'head' }, brand, tabs, h('span', { class: 'grow' }), name, back, again, search),
     commands,
     main,
-    h('footer', { class: 'status' }, saved, file, outcome, h('span', { class: 'grow' }), responsibility, version),
+    h('footer', { class: 'status' }, saved, file, outcome, lastStep, h('span', { class: 'grow' }), responsibility, version),
   );
 }
 

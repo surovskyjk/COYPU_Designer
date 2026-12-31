@@ -92,7 +92,7 @@ export const calculationView: ViewFactory = (frame) => {
         ]).then((answer) => {
           if (answer !== 'remove') return;
           delete now[part];
-          edited();
+          edited(t('removePartNow'));
           frame.renew();
         }),
       'link quiet',
@@ -113,7 +113,7 @@ export const calculationView: ViewFactory = (frame) => {
           t('addPart'),
           () => {
             now[part] = {};
-            edited();
+            edited(t('addPart'));
             frame.renew();
           },
           'main',
@@ -236,15 +236,18 @@ export const calculationView: ViewFactory = (frame) => {
 
   const { field } = store;
   store.field = '';
-  showForm(field);
+  showForm();
   showResults();
-  reveal();
   if (!store.outcome) void calculate();
 
   return {
     commands: [itemGroup(frame)],
     actions: [{ label: t('addLimit'), run: () => void editLimit({}) }],
     element: h('div', { class: 'calculation' }, tree.element, h('div', { class: 'input-side' }, section.element, panel('entry-panel', t('inputTitle'), [input])), right),
+    shown: () => {
+      if (field) form?.places.focus(field);
+      reveal();
+    },
     outcome: () => {
       tree.show();
       mark();

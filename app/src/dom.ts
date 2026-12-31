@@ -101,9 +101,37 @@ export function button(label: string, onclick: () => void, kind = '', name?: Ico
   return h('button', { type: 'button', class: `button ${kind}`.trim(), onclick }, name && icon(name, 16), label);
 }
 
-/** A button that shows only its icon; the label is for a screen reader and the tooltip. */
-export function iconButton(label: string, name: IconName, onclick: () => void, disabled = false): HTMLButtonElement {
-  return h('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label, disabled, onclick }, icon(name, 16));
+/** A button that shows only its icon; the label is for a screen reader and the tooltip. `off` says why it cannot be used now. */
+export function iconButton(label: string, name: IconName, onclick: () => void, off: string | false = false): HTMLButtonElement {
+  const attributes = { type: 'button', class: 'icon-button', 'aria-label': label, 'aria-disabled': off ? 'true' : null, title: off || label };
+  return h('button', { ...attributes, onclick: () => !off && onclick() }, icon(name, 16));
+}
+
+/**
+ * Buttons that the key Tab enters once, and in which the arrows move. A page may change them at any time. `start` finds
+ * the button where Tab enters first. Gives a function that looks for it anew.
+ */
+export function roving(place: HTMLElement, [back, on]: [string, string], start?: string): () => void {
+  const all = () => [...place.querySelectorAll('button')];
+  const stop = (to?: Element | null) => {
+    const buttons = all();
+    const one = to ?? (start && place.querySelector(start)) ?? buttons[0];
+    for (const button of buttons) button.tabIndex = button === one ? 0 : -1;
+  };
+  place.addEventListener('focusin', (event) => {
+    const button = (event.target as Element).closest('button');
+    if (button) stop(button);
+  });
+  place.addEventListener('keydown', (event) => {
+    const buttons = all();
+    const here = buttons.indexOf(event.target as HTMLButtonElement);
+    const next = { [back]: here - 1, [on]: here + 1, Home: 0, End: buttons.length - 1 }[event.key];
+    if (here < 0 || next === undefined) return;
+    buttons[Math.max(0, Math.min(next, buttons.length - 1))]?.focus();
+    event.preventDefault();
+  });
+  stop();
+  return stop;
 }
 
 /** A docked panel: a bar with its title and, at the right, what can be done with it. */

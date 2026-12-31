@@ -82,7 +82,7 @@ export async function openLimit(item: Item, outcome: Outcome | null, at: { numbe
     for (const key of [...texts.keys()]) if (nearest(['limits'], key)) texts.delete(key);
     if (next.length > 0) item.limits = next;
     else delete item.limits;
-    edited();
+    edited(t('limit'));
     done = true;
   };
   const use = (): boolean => {

@@ -13,6 +13,8 @@ export interface Place {
   index: number;
   part: PartName;
   field: string;
+  /** What the change was, in the words of the page. */
+  step: string;
 }
 
 interface State extends Place {
@@ -34,7 +36,7 @@ let open = false;
 
 const write = (item: Item): string => JSON.stringify([item, [...badTexts(item)]]);
 
-function record(field: string): State {
+function record(field: string, step: string): State {
   remember();
   const before = now?.entries ?? [];
   const entries = store.calculation.items.map((item, i) => {
@@ -42,7 +44,7 @@ function record(field: string): State {
     const same = before[i];
     return same?.item === item && same.text === text ? same : { item, text };
   });
-  return { name: store.calculation.name, index: store.index, part: store.part, field, entries };
+  return { name: store.calculation.name, index: store.index, part: store.part, field, step, entries };
 }
 
 /** Takes note of the chosen item before the user can change it. */
@@ -58,13 +60,13 @@ export function remember(): void {
 export function forget(): void {
   past = [];
   future = [];
-  now = record('');
+  now = record('', '');
   open = false;
 }
 
 /** Takes note of a change that was just made. */
-export function note(field: string): void {
-  const state = record(field);
+export function note(field: string, step: string): void {
+  const state = record(field, step);
   if (now && !(open && field && field === now.field && state.index === now.index)) {
     past.push(now);
     if (past.length > LONGEST) past.shift();
@@ -79,8 +81,9 @@ export function seal(): void {
   open = false;
 }
 
-export const canUndo = (): boolean => past.length > 0;
-export const canRedo = (): boolean => future.length > 0;
+/** The name of the change that would be taken back or made again, or nothing where there is none. */
+export const nextUndo = (): string | undefined => (past.length > 0 ? now?.step : undefined);
+export const nextRedo = (): string | undefined => future[future.length - 1]?.step;
 
 function restore(state: State): void {
   store.calculation.name = state.name;
