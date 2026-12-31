@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { JsonObject } from '../src/api';
 import { FORM, type Field, type Option } from '../src/form/fields';
-import { changeOption, newLayerKey, newRow } from '../src/form/lists';
+import { changeOption, commonUnit, newLayerKey, newRow, wheelsInRow, withUnits } from '../src/form/lists';
 import { getAt, nearest, pathText, setAt } from '../src/form/path';
 
 test('a place is written as the Rust side writes it', () => {
@@ -33,6 +33,20 @@ test('a new layer has a key of its own, also after another one was removed', () 
   expect(newLayerKey([{ key: 'layer_1' }, { key: 'layer_3' }])).toBe('layer_4');
   expect(newLayerKey([{ key: 'layer_2' }])).toBe('layer_3');
   expect(newRow('wheels', [{}])).toEqual({});
+});
+
+test('a column of a table has one unit only where that changes no value', () => {
+  const load = (value: number, unit: string) => ({ load: { value, unit } });
+  expect(commonUnit([], 'load', 'kN')).toEqual({ unit: 'kN' });
+  expect(commonUnit([{}, load(100, 'MN')], 'load', 'kN')).toEqual({ unit: 'MN' });
+  expect(commonUnit([load(100, 'kN'), load(0.1, 'MN')], 'load', 'kN')).toBeUndefined();
+  expect(withUnits([load(100, 'kN'), {}], 'load', 'MN')).toEqual([load(100, 'MN'), { load: { unit: 'MN' } }]);
+});
+
+test('several wheels stand at even distances, without digits that only the computer added', () => {
+  const places = wheelsInRow(4, 0.1, 0.2, 100, 'm', 'kN').map(({ position }) => (position as JsonObject)['value']);
+  expect(places).toEqual([0.1, 0.3, 0.5, 0.7]);
+  expect(wheelsInRow(1, -2.5, 0, 112.5, 'cm', 'kN')).toEqual([{ position: { value: -2.5, unit: 'cm' }, load: { value: 112.5, unit: 'kN' } }]);
 });
 
 function options(part: 'substructure' | 'track' | 'welded_rail', key: string): Option[] {

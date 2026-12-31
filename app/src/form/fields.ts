@@ -37,6 +37,8 @@ export type Field =
   | (Common & { kind: 'number' })
   | (Common & { kind: 'text'; longest: number })
   | (Common & { kind: 'choice'; options: Option[] })
+  /** One of several words. */
+  | (Common & { kind: 'word'; none: TextKey; words: { value: string; label: TextKey }[] })
   | (Common & { kind: 'list'; list: 'layers' | 'wheels'; row: TextKey; add: TextKey; fields: Field[] })
   /** An object of the file whose fields stand among the others. */
   | { kind: 'group'; key: string; fields: Field[] };
@@ -49,7 +51,9 @@ export interface Option {
 }
 
 export interface Section {
-  title?: TextKey;
+  title: TextKey;
+  /** The list of layers comes first, and the other fields are about what lies under them. */
+  ground?: boolean;
   fields: Field[];
 }
 
@@ -65,9 +69,45 @@ const choice = (key: string, label: TextKey, options: Option[]): Field => ({ kin
 
 const certainty = { hint: 'certainty.hint' } as const;
 
+/** The kinds from top to bottom, as they lie in the track. */
+export const LAYER_KINDS: { value: string; label: TextKey }[] = [
+  { value: 'ballast', label: 'layerKind.ballast' },
+  { value: 'sub_ballast', label: 'layerKind.sub_ballast' },
+  { value: 'base', label: 'layerKind.base' },
+];
+export const UNDER_LAYERS: { value: string; label: TextKey }[] = [
+  { value: 'active_zone', label: 'under_layers.active_zone' },
+  { value: 'natural_ground', label: 'under_layers.natural_ground' },
+  { value: 'embankment', label: 'under_layers.embankment' },
+  { value: 'structure', label: 'under_layers.structure' },
+];
+
 export const FORM: Record<PartName, Section[]> = {
   substructure: [
     {
+      title: 'group.layers',
+      ground: true,
+      fields: [
+        {
+          kind: 'list',
+          list: 'layers',
+          key: 'layers_from_bottom',
+          label: 'layers',
+          row: 'layer',
+          add: 'addLayer',
+          fields: [
+            { kind: 'word', key: 'kind', label: 'layerKind', optional: true, none: 'layerKind.none', words: LAYER_KINDS },
+            { kind: 'text', key: 'name', label: 'layerName', optional: true, longest: 200 },
+            measure('thickness', 'layerThickness', 'length'),
+            measure('modulus', 'layerModulus', 'soil_modulus'),
+          ],
+        },
+        { kind: 'word', key: 'under_layers', label: 'under_layers', optional: true, none: 'under_layers.none', words: UNDER_LAYERS },
+        measure('subgrade_modulus', 'subgrade_modulus', 'soil_modulus'),
+      ],
+    },
+    {
+      title: 'group.method',
       fields: [
         choice('method', 'method', [
           {
@@ -81,27 +121,25 @@ export const FORM: Record<PartName, Section[]> = {
         measure('plate_diameter', 'plate_diameter', 'length'),
       ],
     },
+  ],
+  track: [
     {
-      title: 'group.layers',
+      title: 'group.wheels',
       fields: [
         {
           kind: 'list',
-          list: 'layers',
-          key: 'layers_from_bottom',
-          label: 'layers',
-          row: 'layer',
-          add: 'addLayer',
+          list: 'wheels',
+          key: 'wheels',
+          label: 'wheels',
+          row: 'wheel',
+          add: 'addWheel',
           fields: [
-            { kind: 'text', key: 'name', label: 'layerName', optional: true, longest: 200 },
-            measure('thickness', 'layerThickness', 'length'),
-            measure('modulus', 'layerModulus', 'soil_modulus'),
+            measure('position', 'position', 'distance'),
+            measure('load', 'load', 'force', { hint: 'load.hint' }),
           ],
         },
       ],
     },
-    { title: 'subgrade', fields: [measure('subgrade_modulus', 'subgrade_modulus', 'soil_modulus')] },
-  ],
-  track: [
     {
       title: 'group.rail',
       fields: [
@@ -155,23 +193,6 @@ export const FORM: Record<PartName, Section[]> = {
           },
           { type: 'boussinesq', label: 'under_ballast.boussinesq', fields: [] },
         ]),
-      ],
-    },
-    {
-      title: 'group.wheels',
-      fields: [
-        {
-          kind: 'list',
-          list: 'wheels',
-          key: 'wheels',
-          label: 'wheels',
-          row: 'wheel',
-          add: 'addWheel',
-          fields: [
-            measure('position', 'position', 'distance'),
-            measure('load', 'load', 'force', { hint: 'load.hint' }),
-          ],
-        },
       ],
     },
     {
@@ -274,3 +295,9 @@ export function unitText(unit: string): string {
   const raised: Record<string, string> = { '2': '²', '3': '³', '4': '⁴' };
   return unit.replace('.', '·').replace(/(?<=m)[234]/g, (digit) => raised[digit] ?? digit);
 }
+
+/** The calculations by the two parts of the track that they belong to. */
+export const GROUPS: { title: TextKey; parts: PartName[] }[] = [
+  { title: 'superstructure', parts: ['track', 'welded_rail'] },
+  { title: 'substructures', parts: ['substructure'] },
+];

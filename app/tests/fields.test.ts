@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest';
 import calculation from '../../schemas/coypu-designer-calculation-1.schema.json';
 import input from '../../schemas/coypu-designer-input-1.schema.json';
-import { FORM, PARTS, QUANTITIES, unitText, type Field } from '../src/form/fields';
+import { FORM, GROUPS, PARTS, QUANTITIES, unitText, type Field } from '../src/form/fields';
+import { MOST_WHEELS } from '../src/form/wheels';
 
 interface Schema {
   $ref?: string;
@@ -14,6 +15,7 @@ interface Schema {
   items?: Schema;
   oneOf?: Schema[];
   maxLength?: number;
+  maxItems?: number;
 }
 
 type Definitions = Record<string, Schema>;
@@ -49,6 +51,9 @@ function compare(fields: Field[], object: Schema, strictly: Schema, place: strin
       case 'text':
         expect([schema.type, schema.maxLength], here).toEqual(['string', field.longest]);
         break;
+      case 'word':
+        expect(field.words.map(({ value }) => value).sort(), here).toEqual([...(schema.enum ?? [])].sort());
+        break;
       case 'choice': {
         const types = (schema.oneOf ?? []).map((option) => option.properties?.['type']?.const);
         expect(field.options.map(({ type }) => type).sort(), here).toEqual(types.sort());
@@ -68,6 +73,15 @@ function compare(fields: Field[], object: Schema, strictly: Schema, place: strin
 test.each(PARTS)('the form of %s asks for what the file holds', (part) => {
   const fields = FORM[part].flatMap((section) => section.fields);
   compare(fields, file[part] as Schema, strict[part] as Schema, part);
+});
+
+test('the tree shows every calculation once, under superstructure or substructure', () => {
+  expect(GROUPS.map(({ title }) => title)).toEqual(['superstructure', 'substructures']);
+  expect(GROUPS.flatMap(({ parts }) => parts).sort()).toEqual([...PARTS].sort());
+});
+
+test('the window for several wheels stops where the format does', () => {
+  expect(MOST_WHEELS).toBe((file['track'] as Schema).properties?.['wheels']?.maxItems);
 });
 
 test('every calculation of an item has a form', () => {

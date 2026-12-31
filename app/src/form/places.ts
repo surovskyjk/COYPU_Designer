@@ -52,6 +52,16 @@ export class Places {
     }
   }
 
+  /** Every field with its label. */
+  all(): { path: string; label: string }[] {
+    return [...this.places].map(([path, { label }]) => ({ path, label }));
+  }
+
+  /** Shows the symbol of a field beside its label. */
+  symbol(path: string, make: () => Node): void {
+    this.places.get(path)?.row.symbol?.(make());
+  }
+
   /** The label of the field that a path leads to. */
   label(path: string): string {
     return this.find(path)?.label ?? path;

@@ -12,7 +12,7 @@ needed. It is part of the COYPU tools and exchanges its input and results with C
 **Status: early development.** This version has the desktop app and a command-line program. There is no installer to download yet, see
 [ROADMAP.md](ROADMAP.md).
 
-![The app: input on the left, results and the steps behind them on the right](docs/images/app.png)
+![The app: the calculations of an item, its section and input, and the results with the steps behind them](docs/images/app.png)
 
 ## Every number can be checked
 

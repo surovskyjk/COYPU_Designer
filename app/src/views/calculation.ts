@@ -1,78 +1,82 @@
-// The page where a calculation is entered: the input on the left, the results and the steps to one of them on the right.
-import type { Item, JsonObject, Outcome, Part, PartName } from '../api';
-import { ask, button, h, panel, sign } from '../dom';
-import { PARTS } from '../form/fields';
+// The page where a calculation is entered: the tree of all calculations, the small section of the chosen item above its
+// input, and at the right the results and the steps to one of them.
+import type { Item, Outcome, Part, PartName } from '../api';
+import { ask, button, h, iconButton, panel, sign } from '../dom';
 import { partForm, type Form } from '../form/form';
-import { limitsForm, newLimit, type LimitsForm } from '../form/limits';
-import { t } from '../i18n';
+import { openLimit } from '../form/limits';
+import { countKept, t } from '../i18n';
 import { equation } from '../maths';
-import { resultTable, rowsOf, statusLine, type Row } from '../results';
+import { resultTable, rowsOf } from '../results';
 import { copyChain, partsOf, stepList, stepsOf } from '../steps';
-import { calculate, edited, item, store, type Tab } from '../store';
-import { itemGroups } from './ribbon';
+import { calculate, edited, firstPart, item, selectItem, store } from '../store';
+import { itemGroup } from './ribbon';
+import { drawSection, sectionPanel } from './section';
+import { itemTree } from './tree';
 import type { ViewFactory } from './view';
 
+/** Whether the small section is folded away, also after a look at another page. */
+const folded = { now: false };
+
 export const calculationView: ViewFactory = (frame) => {
-  const left = h('div', { class: 'panel-body form-side' });
+  const input = h('div', { class: 'panel-body form-side' });
   const right = h('div', { class: 'result-side', 'aria-live': 'off' });
   let form: Form | null = null;
-  let limits: LimitsForm | null = null;
 
-  const openTab = (tab: Tab, focus?: string) => {
-    store.tab = tab;
-    showTabs();
-    showForm(focus);
-    showResults();
-    reveal();
+  const choose = (index: number, part?: PartName) => {
+    if (index !== store.index) selectItem(index);
+    store.part = part ?? firstPart(item());
+    frame.renew();
+    if (!store.outcome) void calculate();
   };
+  const tree = itemTree(choose);
 
-  const tabs = h('div', { class: 'tabs', role: 'tablist' });
-  const showTabs = () => {
-    const now = item();
-    const names: Tab[] = [...PARTS, 'limits'];
-    tabs.replaceChildren(
-      ...names.map((name) => {
-        const active = name === store.tab;
-        const used = name === 'limits' ? (now?.limits?.length ?? 0) > 0 : now?.[name] !== undefined;
-        return h(
-          'button',
-          {
-            type: 'button',
-            role: 'tab',
-            class: used ? null : 'unused',
-            'aria-selected': String(active),
-            onclick: () => openTab(name),
-          },
-          t(name),
-        );
-      }),
-    );
+  /** The result whose steps are shown: the user's choice, or else the first with a limit, or else the last of all. */
+  const chosenOf = (part: Part | undefined, outcome: Outcome | null): string | undefined => {
+    if (!part || !outcome) return undefined;
+    const has = (key: string | undefined) => part.shown.some((result) => result.key === key);
+    const chosen = store.selected[part.type];
+    // A result that a change of method took away is no longer chosen.
+    if (has(chosen)) return chosen;
+    const checked = outcome.checks.find((check) => has(check.result));
+    const main = outcome.can_have_limit.filter((choice) => has(choice.key));
+    return checked?.result ?? main[main.length - 1]?.key;
   };
+  const partNow = () => store.outcome?.parts.find(({ type }) => type === store.part);
+
+  const fold = iconButton('', 'down', () => {
+    folded.now = !folded.now;
+    showFold();
+    section.show();
+  });
+  const showFold = () => {
+    const label = t(folded.now ? 'section.show' : 'section.hide');
+    fold.setAttribute('aria-label', label);
+    fold.setAttribute('aria-expanded', String(!folded.now));
+    fold.title = label;
+    fold.classList.toggle('closed', folded.now);
+  };
+  showFold();
+  const section = sectionPanel((width) => drawSection(item() ?? {}, store.outcome, chosenOf(partNow(), store.outcome), width), folded, fold);
 
   const showForm = (focus?: string) => {
     const now = item();
     form = null;
-    limits = null;
     if (!now) {
-      left.replaceChildren(h('p', { class: 'muted' }, t('noItems')));
+      input.replaceChildren(h('p', { class: 'muted' }, t('noItems')));
       return;
     }
-    const { tab } = store;
+    const { part } = store;
     const again = (focus?: string) => {
-      const top = left.scrollTop;
-      showTabs();
+      const top = input.scrollTop;
       showForm(focus);
-      if (!focus) left.scrollTop = top;
+      section.show();
+      if (!focus) input.scrollTop = top;
     };
-    if (tab === 'limits') {
-      limits = limitsForm(now, again);
-      form = limits;
-      left.replaceChildren(form.element);
-    } else if (now[tab]) {
-      form = partForm(now, tab, again);
-      left.replaceChildren(form.element, removeButton(now, tab));
+    if (now[part]) {
+      form = partForm(now, part, again);
+      input.replaceChildren(form.element, removeButton(now, part));
     } else {
-      left.replaceChildren(offer(now, tab));
+      input.replaceChildren(offer(now, part));
     }
     mark();
     if (focus) form?.places.focus(focus);
@@ -89,7 +93,7 @@ export const calculationView: ViewFactory = (frame) => {
           if (answer !== 'remove') return;
           delete now[part];
           edited();
-          openTab(part);
+          frame.renew();
         }),
       'link quiet',
     );
@@ -110,9 +114,9 @@ export const calculationView: ViewFactory = (frame) => {
           () => {
             now[part] = {};
             edited();
-            openTab(part);
+            frame.renew();
           },
-          'primary',
+          'main',
         ),
         button(t('beginWithExample'), () => frame.go('examples')),
       ),
@@ -120,12 +124,15 @@ export const calculationView: ViewFactory = (frame) => {
 
   /** Marks the fields with what the Rust side says about them. */
   const mark = () => {
-    const { outcome, tab } = store;
-    if (!outcome) return;
-    limits?.offer(outcome.can_have_limit);
-    const part = outcome.parts.find((part) => part.type === tab);
-    if (tab === 'limits') form?.places.mark(outcome.refusals, outcome.missing);
-    else form?.places.mark(part?.refusals ?? [], part?.missing ?? []);
+    const part = partNow();
+    if (!store.outcome || !form) return;
+    form.places.mark(part?.refusals ?? [], part?.missing ?? []);
+    form.outcome?.(part, chosenOf(part, store.outcome));
+  };
+
+  const editLimit = async (at: { number: number } | { result?: string }) => {
+    const now = item();
+    if (now && (await openLimit(now, store.outcome, at))) void calculate();
   };
 
   /** What is refused and what is still needed; a click leads to the field. */
@@ -145,6 +152,18 @@ export const calculationView: ViewFactory = (frame) => {
     return groups;
   };
 
+  /** Limits that cannot be compared, such as one of a result that is no longer there. A click opens the limit. */
+  const openLimits = ({ refusals, missing }: Outcome) => {
+    const wrong = new Map<number, string>();
+    for (const path of missing) wrong.set(Number(/\d+/.exec(path)?.[0]), t('limitUnfinished'));
+    for (const { path, message } of refusals) wrong.set(Number(/\d+/.exec(path)?.[0]), message);
+    if (wrong.size === 0) return null;
+    const lines = [...wrong].map(([number, message]) =>
+      h('li', null, h('button', { type: 'button', class: 'follow', onclick: () => void editLimit({ number }) }, `${t('limit')} ${number + 1}`), ': ', message),
+    );
+    return h('div', { class: 'open refused' }, h('h3', null, sign('error'), t('wrong')), h('ul', null, lines));
+  };
+
   /** Brings the chosen result into view, once the page has its size. */
   const reveal = () =>
     requestAnimationFrame(() => right.querySelector('.result.active')?.scrollIntoView({ block: 'nearest' }));
@@ -158,79 +177,47 @@ export const calculationView: ViewFactory = (frame) => {
     }
     const top = (name: string) => right.querySelector(name)?.scrollTop ?? 0;
     const [results, steps] = [top('.list-of-results .panel-body'), top('.derivation .panel-body')];
+    // The table is made anew. Whoever has just set a limit in it goes on in the same line.
+    const key = document.activeElement?.closest<HTMLElement>('.results tr')?.dataset['key'];
     showResults();
+    const same = [...right.querySelectorAll<HTMLElement>('.results tr')].find((row) => key && row.dataset['key'] === key);
+    same?.querySelector<HTMLElement>('.limit-value, .link-button, .result-main')?.focus({ preventScroll: true });
     right.querySelector('.list-of-results .panel-body')?.scrollTo({ top: results });
     if (stepsToo) right.querySelector('.derivation .panel-body')?.scrollTo({ top: steps });
   };
 
   const showResults = () => {
     const now = item();
-    const { outcome, tab } = store;
-    const results = (...body: (Node | null)[]) => panel('list-of-results', t('results'), [h('div', { class: 'panel-body' }, body)]);
-    if (!now || (tab !== 'limits' && !now[tab])) {
-      right.replaceChildren(results());
+    const { outcome } = store;
+    const results = (...body: (Node | null)[]) => h('section', { class: 'panel list-of-results', 'aria-label': t('results') }, h('div', { class: 'panel-body' }, body));
+    if (!now?.[store.part]) {
+      right.replaceChildren(results(h('p', { class: 'muted' }, t('state.none'))));
       return;
     }
     if (!outcome) {
       right.replaceChildren(results(h('p', { class: 'muted' }, t('calculating'))));
       return;
     }
-    if (tab === 'limits') {
-      const rows = overview(outcome);
-      const onSelect = (key: string) => {
-        const part = key.split('.')[0] as PartName;
-        store.selected[part] = key;
-        openTab(part);
-      };
-      const status = h('p', { class: 'overall' }, statusLine(outcome.status));
-      right.replaceChildren(
-        panel('list-of-results alone', t('overall'), [
-          h('div', { class: 'panel-body' }, open(outcome.refusals, outcome.missing), status, rows.length > 0 && resultTable(rows, { onSelect })),
-        ]),
-      );
-      return;
-    }
-    const part = outcome.parts.find((part) => part.type === tab);
+    const part = partNow();
     if (!part) return;
-    const { rows, steps } = partResults(now, part, outcome);
-    right.replaceChildren(results(...open(part.refusals, part.missing), rows), ...steps);
+    const { rows, steps } = partResults(part, outcome);
+    right.replaceChildren(results(...open(part.refusals, part.missing), openLimits(outcome), rows), ...steps);
   };
 
-  /** The results of all calculations of the item that have a limit. */
-  const overview = (outcome: Outcome): Row[] => {
-    const labels = new Map(outcome.can_have_limit.map(({ key, label }) => [key, label]));
-    return outcome.checks.map((check) => ({
-      key: check.result,
-      label: labels.get(check.result) ?? check.result,
-      value: check.shown_value,
-      checks: [check],
-    }));
-  };
-
-  const partResults = (now: Item, part: Part, outcome: Outcome): { rows: HTMLElement | null; steps: HTMLElement[] } => {
+  const partResults = (part: Part, outcome: Outcome): { rows: HTMLElement | null; steps: HTMLElement[] } => {
     const { sheet } = part;
     if (!sheet || part.shown.length === 0) return { rows: null, steps: [] };
-    // A result that a change of method took away is no longer chosen.
-    let selected = store.selected[part.type];
-    if (!part.shown.some(({ key }) => key === selected)) {
-      const checked = outcome.checks.find((check) => part.shown.some(({ key }) => key === check.result));
-      const main = outcome.can_have_limit.filter((choice) => part.shown.some(({ key }) => key === choice.key));
-      selected = checked?.result ?? main[main.length - 1]?.key;
-    }
+    const selected = chosenOf(part, outcome);
     const rows = resultTable(rowsOf(part, outcome), {
       selected,
       onSelect: (key) => {
         store.selected[part.type] = key;
         refresh(false);
+        section.show();
+        mark();
         right.querySelector<HTMLElement>('.result.active .result-main')?.focus();
       },
-      onAddLimit: (key) => {
-        const choice = outcome.can_have_limit.find((choice) => choice.key === key);
-        const limits: JsonObject[] = [...(now.limits ?? []), newLimit(choice)];
-        now.limits = limits;
-        edited();
-        openTab('limits', `limits[${limits.length - 1}].kind`);
-      },
+      onLimit: (at) => void editLimit(at),
     });
     const label = part.shown.find(({ key }) => key === selected)?.label ?? '';
     const numbers = selected ? stepsOf(sheet, selected) : [];
@@ -247,18 +234,31 @@ export const calculationView: ViewFactory = (frame) => {
     return { rows, steps: [panel('derivation', t('stepsTo', label), [body], [copyChain(sheet, numbers)])] };
   };
 
-  showTabs();
-  showForm();
+  const { field } = store;
+  store.field = '';
+  showForm(field);
   showResults();
   reveal();
   if (!store.outcome) void calculate();
 
   return {
-    commands: itemGroups(frame),
-    element: h('div', { class: 'calculation' }, tabs, h('div', { class: 'work' }, panel('input', t('inputTitle'), [left]), right)),
+    commands: [itemGroup(frame)],
+    actions: [{ label: t('addLimit'), run: () => void editLimit({}) }],
+    element: h('div', { class: 'calculation' }, tree.element, h('div', { class: 'input-side' }, section.element, panel('entry-panel', t('inputTitle'), [input])), right),
     outcome: () => {
+      tree.show();
       mark();
+      section.show();
       refresh(true);
     },
   };
 };
+
+/** How the limits of an item are kept, for the line at the bottom. */
+export function limitsLine(outcome: Outcome): string {
+  const { checks, parts, missing, refusals } = outcome;
+  const line = countKept(checks.filter(({ status }) => status === 'passed').length, checks.length);
+  // The limits of what is unfinished are not among them, so the line must not sound like the whole.
+  const unfinished = missing.length > 0 || refusals.length > 0 || parts.some(({ calculation }) => !calculation);
+  return unfinished ? `${line}, ${t('someUnfinished')}` : line;
+}

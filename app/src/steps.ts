@@ -86,7 +86,7 @@ export function stepList(sheet: Sheet, numbers: number[], options: StepsOptions 
     return h('span', { class: 'muted' }, t(origin.type === 'fixed' ? 'fixed' : 'input'));
   };
 
-  const list = h('ol', { class: 'steps' });
+  const list = h('ol', { class: 'worked-steps' });
   for (const number of worked) {
     const step = sheet.steps[number] as Step;
     const values =

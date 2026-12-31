@@ -13,23 +13,31 @@ export interface Row {
   problem: (message: string) => void;
   /** Marks a field that is still needed. */
   needed: (needed: boolean) => void;
+  /** Shows the symbol that the formulas have for the field. */
+  symbol?: (symbol: Node) => void;
 }
+
+/** Where the label stands: beside the control, above it, beside a wide control, or nowhere, for a table that names it at its head. */
+export type Shape = 'stacked' | 'wide' | 'cell';
 
 /** A label, its control and the place for a message. */
 export function row(
   label: string,
   control: HTMLInputElement | HTMLSelectElement,
   around: HTMLElement,
-  more: { hint?: string | undefined; optional?: boolean | undefined; shape?: 'stacked' | 'wide' | undefined } = {},
+  more: { hint?: string | undefined; optional?: boolean | undefined; shape?: Shape | undefined } = {},
 ): Row {
   count += 1;
   const id = `field-${count}`;
   control.id = id;
   const message = h('p', { class: 'problem', id: `${id}-problem`, role: 'alert' });
   const hint = more.hint ? h('small', { id: `${id}-hint` }, more.hint) : null;
-  const title = h('label', { for: id }, label, more.optional && h('small', null, ` ${t('optional')}`));
+  const symbol = h('span', { class: 'field-symbol' });
+  const cell = more.shape === 'cell';
+  const title = h('label', { for: id, class: cell ? 'sr-only' : null }, label);
+  const about = cell ? title : h('div', { class: 'field-label' }, h('span', null, title, symbol, more.optional && h('small', null, ` ${t('optional')}`)), hint);
   control.setAttribute('aria-describedby', [hint?.id, message.id].filter(Boolean).join(' '));
-  const element = h('div', { class: more.shape ? `field ${more.shape}` : 'field' }, h('div', { class: 'field-label' }, title, hint), around, message);
+  const element = h('div', { class: more.shape ? `value-row ${more.shape}` : 'value-row' }, about, around, message);
   return {
     element,
     control,
@@ -40,6 +48,7 @@ export function row(
       else control.removeAttribute('aria-invalid');
     },
     needed: (needed) => element.classList.toggle('needed', needed),
+    symbol: (shown) => symbol.replaceChildren(' ', shown),
   };
 }
 
