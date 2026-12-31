@@ -148,6 +148,8 @@ export function selectItem(index: number): void {
   store.index = Math.max(0, Math.min(index, store.calculation.items.length - 1));
   const now = item();
   store.outcome = (now && outcomes.get(now)) ?? null;
+  // It was left before the answer to its last change came.
+  if (now && stale.has(now)) calculateSoon();
   remember();
 }
 
@@ -176,6 +178,9 @@ export async function calculateOthers(): Promise<void> {
       if (outcome) outcomes.set(one, outcome);
       stale.delete(one);
     });
+    // One of them may have been chosen in the meantime.
+    const now = item();
+    if (now && others.includes(now)) store.outcome = outcomes.get(now) ?? null;
     onOutcome();
   } catch (error) {
     tell(error);
@@ -212,12 +217,13 @@ export async function calculate(): Promise<void> {
   try {
     const outcome = await api.evaluate(now, language());
     if (asked !== latest) return;
-    store.outcome = outcome;
     outcomes.set(now, outcome);
+    // The user may have gone to another item in the meantime, whose results are other ones.
+    if (now === item()) store.outcome = outcome;
     if (made === edits) stale.delete(now);
     onOutcome();
   } catch (error) {
-    if (asked === latest) store.outcome = null;
+    if (asked === latest && now === item()) store.outcome = null;
     tell(error);
   }
   void calculateOthers();
