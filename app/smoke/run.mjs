@@ -134,6 +134,11 @@ async function main() {
   check(['IBM Plex Sans', 'STIX Two Math'].every((name) => formulas.fonts.includes(name)), 'the letters of the program are loaded');
   await page.picture('calculation');
 
+  // A link to an earlier step scrolls the steps, and not the window with its commands.
+  await page.run(() => [...document.querySelectorAll('.where .follow')].findLast(({ innerText }) => innerText.startsWith('(')).click());
+  const top = () => [document.querySelector('.ribbon').getBoundingClientRect().top, document.documentElement.scrollHeight - innerHeight].join();
+  check((await page.run(top)) === '0,0', 'the commands stay in their place');
+
   // A change of the user changes the results.
   await page.type('Second moment of area', '3038,3');
   await page.sees('changes not saved');
