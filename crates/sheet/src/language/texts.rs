@@ -229,7 +229,26 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ["thickness of the layer", "tloušťka vrstvy", "Dicke der Schicht"],
     ["correction factor", "opravný součinitel", "Korrekturfaktor"],
     ["modulus of the layer", "modul přetvárnosti vrstvy", "Verformungsmodul der Schicht"],
-    ["modulus of the subgrade", "modul přetvárnosti zemní pláně", "Verformungsmodul des Untergrunds"],
+    [
+        "modulus of the subgrade",
+        "modul přetvárnosti pod nejnižší vrstvou",
+        "Verformungsmodul unter der untersten Schicht",
+    ],
+    [
+        "modulus of the formation",
+        "modul přetvárnosti pláně tělesa železničního spodku",
+        "Verformungsmodul des Planums",
+    ],
+    [
+        "modulus of the subgrade surface",
+        "modul přetvárnosti zemní pláně",
+        "Verformungsmodul des Erdplanums",
+    ],
+    [
+        "modulus under the base layer",
+        "modul přetvárnosti subpláně",
+        "Verformungsmodul unter der unteren Tragschicht",
+    ],
     [
         "equivalent modulus below the layer",
         "ekvivalentní modul pod vrstvou",
@@ -770,6 +789,29 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Ekvivalentní modul přetvárnosti na vrstvě {}",
         "Äquivalenter Verformungsmodul auf {}",
     ],
+    [
+        "Equivalent deformation modulus on top of layer {} from below",
+        "Ekvivalentní modul přetvárnosti na {}. vrstvě zdola",
+        "Äquivalenter Verformungsmodul auf der {}. Schicht von unten",
+    ],
+    [
+        "Equivalent deformation modulus on the formation",
+        "Ekvivalentní modul přetvárnosti na pláni tělesa železničního spodku",
+        "Äquivalenter Verformungsmodul auf dem Planum",
+    ],
+    [
+        "Equivalent deformation modulus on the subgrade surface",
+        "Ekvivalentní modul přetvárnosti na zemní pláni",
+        "Äquivalenter Verformungsmodul auf dem Erdplanum",
+    ],
+    [
+        "Equivalent deformation modulus on the underside of the base layer",
+        "Ekvivalentní modul přetvárnosti na subpláni",
+        "Äquivalenter Verformungsmodul unter der unteren Tragschicht",
+    ],
+    ["Formation", "Pláň tělesa železničního spodku", "Planum"],
+    ["Subgrade surface", "Zemní pláň", "Erdplanum"],
+    ["Underside of the base layer", "Subpláň", "Sohle der unteren Tragschicht"],
     ["Greatest deflection of the rail", "Největší průhyb kolejnice", "Größte Durchbiegung der Schiene"],
     [
         "Greatest uplift of the rail beside the wheels",
@@ -1023,7 +1065,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Jede Formel steht hier so, wie das Programm sie rechnet: Die Funktion und das Gezeigte entstehen aus demselben Text. \
          Gezeigte Werte sind gerundet; die Rechnung verwendet alle ihre Ziffern.",
     ],
-    ["Substructure layers", "Vrstvy železničního spodku", "Schichten des Unterbaus"],
+    ["Substructure layers", "Konstrukční a podkladní vrstvy", "Schichten des Unterbaus"],
     ["Rail, sleeper and ballast", "Kolejnice, pražec a kolejové lože", "Schiene, Schwelle und Schotter"],
     ["Continuous welded rail", "Bezstyková kolej", "Durchgehend geschweißte Schiene"],
     ["No limits are given.", "Nejsou zadány žádné meze.", "Es sind keine Grenzen gegeben."],

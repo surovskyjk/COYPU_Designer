@@ -15,7 +15,7 @@
   "sources": [
     {
       "name": "track-section.input.json",
-      "sha256": "6688e973fc18749c43c53f6da2f6a4aad056a7a88dc1fd9f2477ac540f1a234b"
+      "sha256": "98f8048ab1d342d98eab94db345b952a53e74fcba1e2e91459d6111271391b93"
     }
   ],
   "items": [
@@ -33,6 +33,7 @@
         "layers_from_bottom": [
           {
             "key": "sub_ballast",
+            "kind": "sub_ballast",
             "modulus": {
               "unit": "MPa",
               "value": 140
@@ -45,6 +46,7 @@
           },
           {
             "key": "ballast",
+            "kind": "ballast",
             "modulus": {
               "unit": "MPa",
               "value": 280

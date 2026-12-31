@@ -4,11 +4,11 @@
 
 Calculation 6f1d8c52-0b7e-4c1a-9a53-2f4e8d7c6b5a
 
-Saved as track-section.coypud, SHA-256 4f1e02f187e672599b3a42913f1081aac04833b52a358f208f0f4d401976ec1a
+Saved as track-section.coypud, SHA-256 864d327cbff3ffdb99ac894b36b3a570d4de56156f79d0b017310f685eab4190
 
 Project 5f0c1d2e3b4a49788796a5b4c3d2e1f0, revision 7
 
-Made from track-section.input.json, SHA-256 6688e973fc18749c43c53f6da2f6a4aad056a7a88dc1fd9f2477ac540f1a234b
+Made from track-section.input.json, SHA-256 98f8048ab1d342d98eab94db345b952a53e74fcba1e2e91459d6111271391b93
 
 Calculated with COYPU Designer 0.1.0
 
@@ -20,7 +20,7 @@ Element 9b2f6c1e8d7a4b3c9e0f1a2b3c4d5e6f on alignment 0a1b2c3d4e5f40718293a4b5c6
 
 | Result | Value | Limit | Used | Outcome | Source of the limit |
 |---|---|---|---|---|---|
-| Equivalent deformation modulus on top of Sub-ballast | 90.18 MPa | ≥ 80 MPa | 88.8 % | kept | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good |
+| Equivalent deformation modulus on the formation | 90.18 MPa | ≥ 80 MPa | 88.8 % | kept | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good |
 | Bending stress in the rail foot | 106.4 MPa | ≤ 220 MPa | 48.4 % | kept | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, repeated loading, steel of 900 N/mm² |
 | Pressure between the sleeper and the ballast | 263.9 kPa | ≤ 300 kPa | 88.0 % | kept | C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4 |
 | Vertical pressure under the ballast | 113.7 kPa | ≤ 89 kPa | 127.8 % | NOT KEPT | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, for a modulus of 80 N/mm² and 2 million cycles |
@@ -34,7 +34,7 @@ Bending stress in the rail foot: Bending alone; the source has already taken off
 
 | Result | Symbol | Value |
 |---|---|---|
-| Equivalent deformation modulus on top of Sub-ballast | $E_{\mathrm{e}, 1}$ | $90.18\,\mathrm{MPa}$ |
+| Equivalent deformation modulus on the formation | $E_{\mathrm{e}, 1}$ | $90.18\,\mathrm{MPa}$ |
 | Equivalent deformation modulus on top of Ballast | $E_{\mathrm{e}, 2}$ | $176.8\,\mathrm{MPa}$ |
 
 #### Given values
@@ -45,7 +45,7 @@ Bending stress in the rail foot: Bending alone; the source has already taken off
 | $f$ | Correction factor | $0.9$ |
 | $\nu $ | Poisson's ratio of all layers | $0.35$ |
 | $z$ | Depth of the surface | $0\,\mathrm{m}$ |
-| $E_{\mathrm{s}}$ | Modulus of the subgrade | $70\,\mathrm{MPa}$ |
+| $E_{\mathrm{s}}$ | Modulus of the subgrade surface | $70\,\mathrm{MPa}$ |
 | $h_{1}$ | Thickness of the layer – Layer 1 from below: Sub-ballast | $0.15\,\mathrm{m}$ |
 | $E_{1}$ | Modulus of the layer – Layer 1 from below: Sub-ballast | $140\,\mathrm{MPa}$ |
 | $h_{2}$ | Thickness of the layer – Layer 2 from below: Ballast | $0.3\,\mathrm{m}$ |

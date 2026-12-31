@@ -56,8 +56,26 @@ A value with a unit is `{"value": 60, "unit": "MPa"}`:
 ### `substructure`
 
 `method`: `{"type": "odemark", "correction_factor", "poisson_ratio"}`, `{"type": "ivanov"}` or
-`{"type": "layered_elastic", "poisson_ratio"}`. Then `plate_diameter`, `subgrade_modulus`, and `layers_from_bottom[]` with `key` (`a-z`, `0-9`,
-`_`; unique in the element), optional `name`, `thickness` and `modulus`.
+`{"type": "layered_elastic", "poisson_ratio"}`. Then `plate_diameter`, `subgrade_modulus`, optional `under_layers`, and `layers_from_bottom[]` with
+`key` (`a-z`, `0-9`, `_`; unique in the element), optional `name` and `kind`, `thickness` and `modulus`.
+
+`kind` and `under_layers` say what the layers are. They give the surfaces, and the labels of the results, their names. They change no number.
+
+| `kind` | Meaning |
+|---|---|
+| `ballast` | the ballast, where the calculation includes it; in Czech *kolejové lože* |
+| `sub_ballast` | a layer between the ballast and the subgrade surface; *konstrukční vrstva* |
+| `base` | a layer under the subgrade surface, for weak ground; *podkladní vrstva* |
+
+| Surface | Lies under | In Czech |
+|---|---|---|
+| formation | the ballast | *pláň tělesa železničního spodku* |
+| subgrade surface | the lowest `sub_ballast` layer | *zemní pláň* |
+| underside of the base layer | the lowest `base` layer | *subpláň* |
+
+`under_layers` is what lies under the lowest layer, where `subgrade_modulus` belongs: `active_zone`, `natural_ground`, `embankment` or `structure`, such as a
+bridge or a culvert. The program does not calculate the structure: its modulus is the user's input. A surface has no name where the kinds do not
+say it, between two layers of one kind, on a structure without a `base` layer, and while the kinds contradict the order of the layers.
 
 ### `track`
 
@@ -138,6 +156,8 @@ input document; `input_fingerprint` of an element is that of its object in `elem
    below U+0020. Everything else stands as it is.
 
 [tools/fingerprint.py](../../tools/fingerprint.py) does this with Python's standard library.
+
+`kind` and `under_layers` of a substructure are not left out, although they change no number: the labels in the result come from them.
 
 **Out of date:** a result belongs to an element when `id` and `alignment` agree, and it is current when the fingerprints agree too. The project's
 `revision` says which state of the project was calculated; it does not decide whether a result is current.

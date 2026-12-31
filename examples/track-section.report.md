@@ -8,7 +8,7 @@
 |---|---|
 | Project | `5f0c1d2e3b4a49788796a5b4c3d2e1f0`, revision 7 |
 | Calculated with | COYPU Designer 0.1.0 |
-| Fingerprint of the input | `2427619442e3d51057476252b9ed413e1be5e838a186424a32feab9fe3b2bd93` |
+| Fingerprint of the input | `2be89e43c1bccaa864809fd5f1954a2e272276cb6836831209aaeef999747ab7` |
 
 ## Track 1, open line
 
@@ -16,7 +16,7 @@ Element `9b2f6c1e8d7a4b3c9e0f1a2b3c4d5e6f` on alignment `0a1b2c3d4e5f40718293a4b
 
 | Result | Value | Limit | Used | Outcome | Source of the limit |
 |---|---:|---:|---:|---|---|
-| Equivalent deformation modulus on top of Sub-ballast | 90.18 MPa | ≥ 80 MPa | 88.8 % | passed | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good |
+| Equivalent deformation modulus on the formation | 90.18 MPa | ≥ 80 MPa | 88.8 % | passed | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, ground called good |
 | Bending stress in the rail foot | 106.4 MPa | ≤ 220 MPa | 48.4 % | passed | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.3, repeated loading, steel of 900 N/mm² |
 | Pressure between the sleeper and the ballast | 263.9 kPa | ≤ 300 kPa | 88.0 % | passed | C. Esveld, Modern Railway Track, digital edition 4.1, exercise 5.9.4 |
 | Vertical pressure under the ballast | 113.7 kPa | ≤ 89 kPa | 127.8 % | **NOT PASSED** | C. Esveld, Modern Railway Track, digital edition 4.1, table 5.7, for a modulus of 80 N/mm² and 2 million cycles |
@@ -30,7 +30,7 @@ Methods: Method of equivalent thickness (Odemark, with Boussinesq's settlements)
 
 | Result | Value | Place along the rail | Limit |
 |---|---:|---:|---|
-| Equivalent deformation modulus on top of Sub-ballast | 90.18 MPa |  | see above |
+| Equivalent deformation modulus on the formation | 90.18 MPa |  | see above |
 | Equivalent deformation modulus on top of Ballast | 176.8 MPa |  | none given |
 
 For comparison, the exact elastic solution (layered\_elastic, Poisson's ratio 0.35) gives sub\_ballast: 93.1 MPa (+3 %); ballast: 172.7 MPa (-2 %).

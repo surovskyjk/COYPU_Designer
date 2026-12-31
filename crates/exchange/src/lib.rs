@@ -28,6 +28,7 @@ mod result;
 pub mod schema;
 mod sheet;
 mod structure;
+mod surfaces;
 mod worked;
 
 pub use calculate::{evaluate, evaluate_in, evaluate_work, Outcome};
@@ -46,6 +47,7 @@ pub use result::{
 };
 
 pub use sheet::{sheets, CalculationSheet, ResultStep};
+pub use surfaces::ShownSurfaces;
 pub use worked::{
     examples, work_out_examples, Comparison, Example, Expected, Group, WorkedExample, WORKED_EXAMPLES,
 };

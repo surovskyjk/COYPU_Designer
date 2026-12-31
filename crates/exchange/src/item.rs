@@ -15,6 +15,7 @@ use crate::report::{number, percent, place, with_plain_unit};
 use crate::result::{Calculation, Check, Status};
 use crate::sheet::{sheets_at, CalculationSheet};
 use crate::structure::Findings;
+use crate::surfaces::ShownSurfaces;
 
 /// What an item gives as it stands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -52,6 +53,9 @@ pub struct PartOutcome {
     pub calculation: Option<Calculation>,
     /// The same results as the reports show them.
     pub shown: Vec<ShownResult>,
+    /// The names of the surfaces between the layers, for `substructure` alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub surfaces: Option<ShownSurfaces>,
     /// The steps.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sheet: Option<CalculationSheet>,
@@ -193,6 +197,10 @@ impl Item {
             refusals: findings.refusals,
             calculation: None,
             shown: Vec::new(),
+            surfaces: self
+                .part(kind)
+                .filter(|_| kind == "substructure")
+                .map(|value| ShownSurfaces::of(value, language)),
             sheet: None,
         };
         let Some(value) = self.part(kind) else {

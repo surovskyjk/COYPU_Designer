@@ -11,7 +11,7 @@
     "name": "Example line",
     "revision": 7
   },
-  "input_fingerprint": "2427619442e3d51057476252b9ed413e1be5e838a186424a32feab9fe3b2bd93",
+  "input_fingerprint": "2be89e43c1bccaa864809fd5f1954a2e272276cb6836831209aaeef999747ab7",
   "summary": {
     "status": "not_passed",
     "elements": 1,
@@ -28,7 +28,7 @@
         "station_start_m": 1200.0,
         "station_end_m": 1450.0
       },
-      "input_fingerprint": "6ed4a9521973fc5bd6e4d15fa0c73314aabd6a3996c6d3f10a00fbf6d0c1203c",
+      "input_fingerprint": "929132723c808b1c7b753e01002d134424a4a2106807d085c8bc61117967aa4f",
       "status": "not_passed",
       "calculations": [
         {
@@ -45,7 +45,7 @@
           "results": [
             {
               "key": "substructure.equivalent_modulus.sub_ballast",
-              "label": "Equivalent deformation modulus on top of Sub-ballast",
+              "label": "Equivalent deformation modulus on the formation",
               "value": {
                 "value": 90.17691708508457,
                 "unit": "MPa"
