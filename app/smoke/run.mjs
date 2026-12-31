@@ -213,6 +213,11 @@ async function main() {
   await page.press('Čeština');
   await page.sees('Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.');
   await page.picture('czech');
+  // The app is ended from outside here, and not closed as by a user. So the choices must be in its file first.
+  await page.until('the settings are in their file', () => {
+    window.__TAURI_INTERNALS__.invoke('start').then(({ settings }) => (window.inFile = settings));
+    return window.inFile?.language === 'cs' && window.inFile.theme === 'dark';
+  });
   await page.close();
   page = await Page.open([]);
   await page.sees('Metody zvolte sami');
