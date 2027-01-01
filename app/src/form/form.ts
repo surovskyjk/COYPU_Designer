@@ -45,12 +45,10 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
   };
 
   /** Keeps a number in the file and a text that is no number beside it. */
-  const take = (path: Path, typed: Typed, made: Row, set: (value: number | undefined) => void) => {
+  const take = (path: Path, typed: Typed, set: (value: number | undefined) => void) => {
     const key = pathText(path);
-    const wrong = 'problem' in typed;
-    if (wrong) texts.set(key, typed.text);
+    if ('problem' in typed) texts.set(key, typed.text);
     else texts.delete(key);
-    made.problem(wrong ? typed.problem : '');
     set('value' in typed ? typed.value : undefined);
   };
 
@@ -61,8 +59,10 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
     const start = isObject(value) ? value : {};
     const own = { unit: typeof start['unit'] === 'string' ? start['unit'] : units[0] };
     const used = shared ?? own;
-    const input = numberInput({ value: numberOf(start['value']), text: texts.get(pathText(path)) }, (typed) =>
-      take(path, typed, made, (value) => write(path, value === undefined ? undefined : { value, unit: used.unit })),
+    const input = numberInput(
+      { value: numberOf(start['value']), text: texts.get(pathText(path)) },
+      (typed) => take(path, typed, (value) => write(path, value === undefined ? undefined : { value, unit: used.unit })),
+      (problem) => made.problem(problem),
     );
     const around = shared
       ? input
@@ -88,8 +88,10 @@ export function partForm(item: Item, part: PartName, rebuild: (focus?: string) =
       case 'measure':
         return [measure(field, path, full, shape)];
       case 'number': {
-        const input = numberInput({ value: numberOf(value), text: texts.get(pathText(path)) }, (typed) =>
-          take(path, typed, made, (value) => write(path, value)),
+        const input = numberInput(
+          { value: numberOf(value), text: texts.get(pathText(path)) },
+          (typed) => take(path, typed, (value) => write(path, value)),
+          (problem) => made.problem(problem),
         );
         const made = row(label, input, h('div', { class: 'measure' }, input), more);
         return [places.add(path, made, full, field.optional)];

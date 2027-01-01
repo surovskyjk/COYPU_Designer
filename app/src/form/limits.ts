@@ -54,11 +54,14 @@ export async function openLimit(item: Item, outcome: Outcome | null, at: { numbe
   const kind = select([], '', (value) => write('kind', value));
   setOptions(kind, kinds, String(draft['kind'] ?? ''));
 
-  const input = numberInput({ value, text }, (read) => {
-    value = 'value' in read ? read.value : undefined;
-    text = 'problem' in read ? read.text : undefined;
-    valueRow.problem('problem' in read ? read.problem : '');
-  });
+  const input = numberInput(
+    { value, text },
+    (read) => {
+      value = 'value' in read ? read.value : undefined;
+      text = 'problem' in read ? read.text : undefined;
+    },
+    (problem) => valueRow.problem(problem),
+  );
   const units = h('div', null);
   const showUnits = () => {
     units.replaceChildren(withUnit(input, unitsOf(draft['result']) ?? [unit], unit, t('limitValue'), (next) => (unit = next)));

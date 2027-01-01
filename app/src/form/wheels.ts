@@ -14,7 +14,7 @@ export async function askForWheels(there: number, place: string, force: string):
   let made: JsonObject[] = [];
   const rows: { row: Row; input: HTMLInputElement }[] = [];
   const ask = (label: TextKey, unit: string) => {
-    const input = numberInput({}, () => made.problem(''));
+    const input = numberInput({}, () => {}, (problem) => made.problem(problem));
     const made = row(t(label), input, h('div', { class: 'measure' }, input, unit && h('span', { class: 'unit' }, unitText(unit))));
     rows.push({ row: made, input });
     return made.element;
