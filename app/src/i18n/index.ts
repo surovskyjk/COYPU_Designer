@@ -1,5 +1,6 @@
 // The language of the page.
 import type { Language } from '../api';
+import { chainage, typeset } from '../form/number';
 import { cs } from './cs';
 import { de } from './de';
 import { en, type TextKey, type Texts } from './en';
@@ -43,4 +44,14 @@ export function t(key: TextKey, ...values: (string | number)[]): string {
 /** The mark before the decimals. */
 export function decimalMark(): string {
   return current === 'en' ? '.' : ',';
+}
+
+/** A number with or without its unit, as people of the language read it. */
+export function shown(number: string): string {
+  return typeset(number, decimalMark());
+}
+
+/** A stretch of the line, from two stations in metres. */
+export function stretch(start: number, end: number): string {
+  return chainage(start, end, decimalMark());
 }

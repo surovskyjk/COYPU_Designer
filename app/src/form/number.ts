@@ -26,3 +26,18 @@ export function parseNumber(text: string, decimalMark: string): Parsed {
 export function writeNumber(value: number, decimalMark: string): string {
   return String(value).replace('.', decimalMark);
 }
+
+/**
+ * A number of the Rust side as the design manual sets it: with a minus sign, and with a comma in English or a narrow
+ * space in Czech and German between the thousands. It changes no digit; `text` may go on with a unit.
+ */
+export function typeset(text: string, decimalMark: string): string {
+  const between = decimalMark === '.' ? ',' : '\u202f';
+  return text.replace(/^-/, '\u2212').replace(/\d+/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, between));
+}
+
+/** Two stations in metres as places on the line, `km 1.200–1.450`. */
+export function chainage(start: number, end: number, decimalMark: string): string {
+  const kilometres = (metres: number) => typeset((Math.round(metres) / 1000).toFixed(3).replace('.', decimalMark), decimalMark);
+  return `km ${kilometres(start)}\u2013${kilometres(end)}`;
+}

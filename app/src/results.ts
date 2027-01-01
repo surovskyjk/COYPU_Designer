@@ -1,7 +1,7 @@
 // Results beside their limits.
 import type { Check, Outcome, Part, Status } from './api';
 import { h, sign } from './dom';
-import { t } from './i18n';
+import { shown, t } from './i18n';
 
 /** The used share of a limit as a bar. The bar is full from 100 % on; the number says the rest. */
 export function meter(check: Check): HTMLElement {
@@ -12,16 +12,16 @@ export function meter(check: Check): HTMLElement {
   const verdict = t(passed ? 'kept' : 'notKept');
   return h(
     'span',
-    { class: passed ? 'meter' : 'meter over', title: `${t('ofLimit', check.shown_share)}, ${verdict}` },
+    { class: passed ? 'meter' : 'meter over', title: `${t('ofLimit', shown(check.shown_share))}, ${verdict}` },
     h('span', { class: 'bar', 'aria-hidden': 'true' }, fill),
-    h('span', { class: 'share' }, check.shown_share),
+    h('span', { class: 'share' }, shown(check.shown_share)),
     passed ? null : sign('warning'),
     h('span', { class: 'sr-only' }, verdict),
   );
 }
 
 export function limitText(check: Check): string {
-  return `${check.kind === 'max' ? '≤' : '≥'} ${check.shown_limit}`;
+  return `${check.kind === 'max' ? '≤' : '≥'} ${shown(check.shown_limit)}`;
 }
 
 /** What an item gives as a whole, in words. */
@@ -93,7 +93,7 @@ export function resultTable(rows: Row[], actions: RowActions): HTMLElement {
       'button',
       { type: 'button', class: 'result-main', 'aria-pressed': String(active), onclick: select },
       row.label,
-      row.place && h('small', null, ` ${t('atPlace', row.place)}`),
+      row.place && h('small', null, ` ${t('atPlace', shown(row.place))}`),
     );
     const kind = active ? 'result active' : 'result';
     return [
@@ -101,7 +101,7 @@ export function resultTable(rows: Row[], actions: RowActions): HTMLElement {
         'tr',
         { class: kind, onclick: click },
         h('td', { rowspan: spans }, name),
-        h('td', { class: 'number value', rowspan: spans }, row.value),
+        h('td', { class: 'number value', rowspan: spans }, shown(row.value)),
         limits[0] ?? none,
       ),
       ...limits.slice(1).map((cells) => h('tr', { class: kind, onclick: click }, cells)),

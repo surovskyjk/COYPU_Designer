@@ -82,9 +82,9 @@ export const calculationView: ViewFactory = (frame) => {
     button(
       t('removePart'),
       () =>
-        void ask(t('removePart'), [t('removePartText', t(part))], [
-          { value: 'cancel', label: t('cancel') },
-          { value: 'remove', label: t('remove') },
+        void ask(t('removePartTitle'), [t('removePartText', t(part))], [
+          { value: 'cancel', label: t('keep') },
+          { value: 'remove', label: t('removePartNow') },
         ]).then((answer) => {
           if (answer !== 'remove') return;
           delete now[part];

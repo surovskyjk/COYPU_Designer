@@ -4,7 +4,7 @@ import { api, type Example, type PartName } from '../api';
 import { button, entry, h, panel, sign } from '../dom';
 import { openItem } from '../files';
 import { partForm } from '../form/form';
-import { language, t } from '../i18n';
+import { language, shown, t } from '../i18n';
 import { tableHead } from '../results';
 import { stepList } from '../steps';
 import { tell } from '../store';
@@ -84,12 +84,12 @@ function examplePanel(example: Example, frame: Frame): HTMLElement {
     { title: t('tolerance'), number: true },
     { title: '' },
   ];
-  const rows = example.comparisons.map(({ label, shown, passed }) =>
+  const rows = example.comparisons.map(({ label, shown: texts, passed }) =>
     h(
       'tr',
       null,
       h('td', null, label),
-      [shown.expected, shown.calculated, shown.difference, shown.tolerance].map((value) => h('td', { class: 'number' }, value)),
+      [texts.expected, texts.calculated, texts.difference, texts.tolerance].map((value) => h('td', { class: 'number' }, shown(value))),
       h('td', null, agreement(passed)),
     ),
   );

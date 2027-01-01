@@ -1,6 +1,7 @@
 // Formulas on the page. They come as data from the Rust side, and only the elements and attributes listed here are made.
 import type { MathNode, Maths } from './api';
 import { h } from './dom';
+import { shown } from './i18n';
 
 const MATHML = 'http://www.w3.org/1998/Math/MathML';
 
@@ -16,7 +17,7 @@ function make(node: MathNode): Element {
     if (!ATTRIBUTES.includes(name)) throw new Error(`unknown attribute in a formula: ${name}`);
     element.setAttribute(name, value);
   }
-  if (node.text !== undefined) element.textContent = node.text;
+  if (node.text !== undefined) element.textContent = node.tag === 'mn' ? shown(node.text) : node.text;
   element.append(...(node.nodes ?? []).map(make));
   return element;
 }

@@ -2,7 +2,7 @@
 import { api, type Item, type Outcome } from '../api';
 import { h, panel } from '../dom';
 import { exportAs } from '../files';
-import { language, t } from '../i18n';
+import { language, shown, t } from '../i18n';
 import { limitText, meter, statusLine, tableHead, warningOf } from '../results';
 import { nameOf, selectItem, store, tell } from '../store';
 import { command, group } from './ribbon';
@@ -67,7 +67,7 @@ function itemRows(item: Item, index: number, outcome: Outcome, open: () => void)
         'tr',
         null,
         h('td', null, labels.get(check.result) ?? check.result, warningOf(check)),
-        h('td', { class: 'number value' }, check.shown_value),
+        h('td', { class: 'number value' }, shown(check.shown_value)),
         h('td', { class: 'number' }, limitText(check)),
         h('td', null, meter(check)),
         h('td', { class: 'muted' }, check.source ?? ''),

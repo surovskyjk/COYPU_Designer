@@ -118,6 +118,8 @@ async function main() {
   page = await Page.open([calculation]);
   await page.sees('line.coypud');
   await page.sees('106.4 MPa', '.result.active');
+  await page.sees('km 1.200–1.450');
+  await page.sees('at −2.46 m');
   const formulas = await page.run(() => ({
     made: document.querySelectorAll('.derivation math').length,
     same: document.querySelectorAll('.derivation .mark.ok').length,
@@ -131,6 +133,11 @@ async function main() {
   check(formulas.fraction > 1.5 * formulas.line, 'a fraction is set as a fraction');
   check(['IBM Plex Sans', 'STIX Two Math'].every((name) => formulas.fonts.includes(name)), 'the letters of the program are loaded');
   await page.picture('calculation');
+
+  // A link to an earlier step scrolls the steps, and not the window with its commands.
+  await page.run(() => [...document.querySelectorAll('.where .follow')].findLast(({ innerText }) => innerText.startsWith('(')).click());
+  const top = () => [document.querySelector('.ribbon').getBoundingClientRect().top, document.documentElement.scrollHeight - innerHeight].join();
+  check((await page.run(top)) === '0,0', 'the commands stay in their place');
 
   // A change of the user changes the results.
   await page.type('Second moment of area', '3038,3');
@@ -167,7 +174,7 @@ async function main() {
 
   // The calculation sheet on the page and as a file.
   await page.press('Calculation sheet');
-  await page.sees('All numbers came out the same to the last bit.');
+  await page.sees('All numbers came out the same to the last digit.');
   await page.picture('sheet');
   answer(`${folder}/`);
   await page.press('LaTeX…');

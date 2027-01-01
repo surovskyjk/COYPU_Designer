@@ -13,7 +13,7 @@
 
 To begin with an empty form, choose **New** and then what to calculate. The form says what is still missing. It never chooses a method or a value for you.
 
-**Settings** has the language and the colours: light, dark, or as the system is set.
+**Settings** has the language and the theme: light, dark, or the same as the system.
 
 ## Input
 
@@ -35,7 +35,7 @@ Each step shows
 4. what each symbol means, and where its value comes from: **your input** leads to the field, a number in brackets to the earlier step.
 
 The green **tick** beside a step means: the program has read the formula that you see and calculated it a second time, and the same number came out to the last
-bit. If it did not, the step says so in red. The tick shows that the formula on the screen is the one that was used. Whether the method fits your track is your decision; **Methods** gives the
+digit. If it did not, the step says so in red. The tick shows that the formula on the screen is the one that was used. Whether the method fits your track is your decision; **Methods** gives the
 source and the range of each.
 
 Some values have no closed formula, such as the place of the greatest moment. The step then says how the value was found.
