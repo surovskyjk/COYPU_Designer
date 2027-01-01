@@ -1,7 +1,7 @@
 // Examples with known results. They are worked out anew each time this page is opened, in the same way as a
 // calculation of the user.
 import { api, type Example, type PartName } from '../api';
-import { button, entry, h, panel, sign } from '../dom';
+import { button, entry, h, panel, roving, sign } from '../dom';
 import { openItem } from '../files';
 import { partForm } from '../form/form';
 import { language, shown, t } from '../i18n';
@@ -17,6 +17,7 @@ export const examplesView: ViewFactory = (frame) => {
   const summary = h('p', { class: 'summary', role: 'status' }, t('calculating'));
   const list = h('div', { class: 'entries' });
   const detail = h('div', { class: 'detail' });
+  const rove = roving(list, ['ArrowUp', 'ArrowDown'], '[aria-pressed="true"]');
 
   const show = (examples: Example[]) => {
     const now = examples.find(({ id }) => id === chosen) ?? examples[0];
@@ -40,6 +41,7 @@ export const examplesView: ViewFactory = (frame) => {
         ),
     ];
     list.replaceChildren(...group('easy'), ...group('published'));
+    rove();
     detail.replaceChildren(...(now ? [examplePanel(now, frame)] : []));
   };
 

@@ -88,6 +88,8 @@ small { font-size: var(--size-note); }
 .status-check { overflow: hidden; text-overflow: ellipsis; }
 .status > :last-child { flex: none; }
 .status-step { flex-shrink: 1000; }
+/* The page of all items has a count of its own; that of one item beside it would only confuse. */
+.app:has(.page[data-page='review']) .status-outcome { display: none; }
 /* For as long as the line tells of the last undo, the count of the limits makes room for it; the tree has it too. */
 @media (max-width: 1560px) {
   .status:has(.status-step:not(:empty)) .status-outcome { display: none; }
@@ -280,6 +282,10 @@ p.warning .sign { margin-top: 1px; }
 .review .panel-body > .muted { padding: 10px 14px; }
 .review td:first-child { width: 28%; }
 .review td:nth-child(4) { width: 230px; }
+.review > .panel-title h2 { flex: none; }
+.review > .panel-title .outcome, .status .outcome { font-weight: 400; }
+.review .group-row th { padding: 8px 14px 3px; color: var(--ink-soft); font-weight: 400; }
+.review details p { margin: 4px 0; }
 .review .item-row th { padding: 12px 14px 5px; }
 .review .item-row .outcome { margin-left: 16px; }
 .review .item-row .outcome:not(.not_passed) { font-weight: 400; }
@@ -347,7 +353,7 @@ table.terms td, table.terms th { padding: 2px 12px; }
 .desk { height: 100%; overflow-y: auto; padding: 18px; background: var(--ground); }
 .paper { max-width: 1000px; margin: 0 auto; padding: 36px 44px; background: var(--surface); border: 1px solid var(--line); }
 .paper h1 { font-size: var(--size-heading); margin-bottom: 4px; }
-.paper-of { margin: 0; color: var(--ink-soft); }
+.paper > .facts { margin: 6px 0 16px; }
 .paper .part { margin-top: 26px; }
 .paper .part > h2 { font-size: var(--size-title); padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
 .paper .part > h3 { margin: 18px 0 6px; }

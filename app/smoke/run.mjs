@@ -265,6 +265,8 @@ async function main() {
   // What goes to Builder names the calculation and its file.
   await page.press('Review');
   await page.sees('A limit is not kept', 'table.review');
+  await page.sees('Superstructure', 'table.review');
+  await page.sees('Substructure', 'table.review');
   await page.picture('review');
   answer(`${folder}/`);
   await page.press('Result…');
@@ -274,6 +276,16 @@ async function main() {
 
   await page.press('Methods');
   await page.sees('Odemark');
+  // Two methods share the identifier "given", each in its own calculation.
+  for (const name of ['Dynamic factor given by the user', 'Neutral temperature given by the user']) {
+    await page.press(name);
+    await page.sees(name, '.method .panel-title');
+  }
+  // A result in the review leads to its place in the calculation.
+  await page.press('Review');
+  await page.sees('Vertical pressure under the ballast', 'table.review');
+  await page.press('Vertical pressure under the ballast');
+  await page.sees('Vertical pressure under the ballast', '.result.active');
   await page.press('Examples');
   await page.sees('28 of 28 examples give the known results');
   await page.picture('examples');
