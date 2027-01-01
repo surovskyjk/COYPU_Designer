@@ -20,7 +20,7 @@ test('the tree has a sign and words for every state of a calculation', () => {
   expect(stateOf(item, 'track', outcome([{ ...worked, calculation: undefined }]))).toEqual({ sign: 'waiting', text: 'Unfinished' });
   expect(stateOf(item, 'track', outcome([{ ...worked, refusals: [{}] }]))).toEqual({ sign: 'error', text: 'Not accepted' });
   // What has no limit is worked out, and nothing more is said about it.
-  expect(stateOf(item, 'track', outcome([worked], [check('welded_rail.gap', 'not_passed')]))).toEqual({ sign: 'done', text: 'Worked out, no limit' });
+  expect(stateOf(item, 'track', outcome([worked], [check('welded_rail.gap', 'not_passed')]))).toEqual({ sign: 'done', text: 'Calculated, no limit' });
   const checks = [check('track.a', 'passed'), check('track.b', 'passed')];
   expect(stateOf(item, 'track', outcome([worked], checks))).toEqual({ sign: 'done', text: '2 of 2 limits kept' });
   expect(stateOf(item, 'track', outcome([worked], [...checks, check('track.c', 'not_passed')]))).toEqual({ sign: 'warning', text: '1 of 3 limits is not kept' });

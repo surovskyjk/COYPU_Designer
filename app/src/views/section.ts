@@ -187,7 +187,7 @@ export function sectionPanel(draw: (width: number) => SVGElement, folded: { now:
   const element = h(
     'section',
     { class: 'panel section', 'aria-label': t('section') },
-    h('header', { class: 'panel-title' }, h('h2', null, t('section')), h('span', { class: 'muted title-note' }, t('section.note')), fold),
+    h('header', { class: 'panel-title' }, h('h2', null, t('section')), h('span', { class: 'muted title-note', title: t('section.note') }, t('section.note')), fold),
     place,
   );
   return { element, show };

@@ -317,7 +317,7 @@ async function main() {
   // The colours and the language are remembered.
   const paper = () => page.run(() => getComputedStyle(document.body).backgroundColor);
   const start = await paper();
-  await page.press('Look');
+  await page.press('Appearance');
   await page.press('Light');
   const light = await paper();
   check(start === light, 'the program begins in the light colours');

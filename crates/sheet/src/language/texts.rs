@@ -72,14 +72,14 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Lineární a rovnoměrně rozložené podepření, rozdělení pražců do 1,0·Λ (vlastní mez programu). Smykové přetvoření, \
          vlastní tíha koleje, příčné síly a napětí od teploty nejsou zahrnuty. Záporné reakce podpor zůstávají v součtu; \
          protokol uvádí největší nadzdvižení.",
-        "Lineare und gleichmäßig verteilte Stützung, Schwellenabstand bis 1,0·Λ (eigene Grenze des Programms). \
+        "Lineare und gleichmäßig verteilte Lagerung, Schwellenabstand bis 1,0·Λ (eigene Grenze des Programms). \
          Schubverformung, Eigengewicht des Gleises, Querkräfte und Temperaturspannungen sind nicht erfasst. Negative \
          Stützkräfte bleiben in der Summe; der Bericht nennt die größte Abhebung.",
     ],
     [
         "Dynamic factor from speed and track condition (Eisenmann)",
         "Dynamický součinitel z rychlosti a stavu koleje (Eisenmann)",
-        "Dynamischer Faktor aus Geschwindigkeit und Gleiszustand (Eisenmann)",
+        "Dynamischer Faktor aus Geschwindigkeit und Oberbauzustand (Eisenmann)",
     ],
     [
         "Speeds up to 200 km/h, φ from 0.1 (very good track) to 0.3 (bad track), t from 0 to 3. For t, Esveld takes 3 for \
@@ -247,7 +247,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "modulus under the base layer",
         "modul přetvárnosti subpláně",
-        "Verformungsmodul unter der unteren Tragschicht",
+        "Verformungsmodul unter der Tragschicht",
     ],
     [
         "equivalent modulus below the layer",
@@ -311,7 +311,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     // ------------------------------------------------------------------------------ symbols: rail, sleeper, ballast
     ["Dynamic factor", "Dynamický součinitel", "Dynamischer Faktor"],
     ["statistical certainty", "součinitel statistické jistoty", "Faktor der statistischen Sicherheit"],
-    ["condition of the track", "stav koleje", "Zustand des Gleises"],
+    ["condition of the track", "stav koleje", "Oberbauzustand"],
     ["speed", "rychlost", "Geschwindigkeit"],
     [
         "dynamic factor for the rail and the sleeper",
@@ -415,13 +415,13 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "Load of a wheel, weighted by its share in the deflection",
         "Síla kola vážená jeho podílem na průhybu",
-        "Radkraft, gewichtet mit ihrem Anteil an der Durchbiegung",
+        "Radlast, gewichtet mit ihrem Anteil an der Durchbiegung",
     ],
-    ["load of the wheel", "kolová síla", "Radkraft"],
+    ["load of the wheel", "kolová síla", "Radlast"],
     [
         "loads of the wheels, weighted by their shares",
         "kolové síly vážené jejich podíly",
-        "Radkräfte, gewichtet mit ihren Anteilen",
+        "Radlasten, gewichtet mit ihren Anteilen",
     ],
     ["Deflection of the rail", "Průhyb kolejnice", "Durchbiegung der Schiene"],
     [
@@ -755,7 +755,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Délka dýchajícího konce, když se 99 % síly dosáhne ještě v prokluzu",
         "Atmungslänge, wenn 99 % der Kraft noch im Gleiten erreicht werden",
     ],
-    ["Gap after a rail break", "Mezera po lomu kolejnice", "Lücke nach einem Schienenbruch"],
+    ["Gap after a rail break", "Mezera po lomu kolejnice", "Bruchlücke"],
     [
         "movement of a free end at the lowest temperature",
         "posun volného konce při nejnižší teplotě",
@@ -807,11 +807,11 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "Equivalent deformation modulus on the underside of the base layer",
         "Ekvivalentní modul přetvárnosti na subpláni",
-        "Äquivalenter Verformungsmodul unter der unteren Tragschicht",
+        "Äquivalenter Verformungsmodul unter der Tragschicht",
     ],
     ["Formation", "Pláň tělesa železničního spodku", "Planum"],
     ["Subgrade surface", "Zemní pláň", "Erdplanum"],
-    ["Underside of the base layer", "Subpláň", "Sohle der unteren Tragschicht"],
+    ["Underside of the base layer", "Subpláň", "Sohle der Tragschicht"],
     ["Greatest deflection of the rail", "Největší průhyb kolejnice", "Größte Durchbiegung der Schiene"],
     [
         "Greatest uplift of the rail beside the wheels",
@@ -894,7 +894,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "Gap after a rail break at the lowest temperature",
         "Mezera po lomu kolejnice při nejnižší teplotě",
-        "Lücke nach einem Schienenbruch bei der tiefsten Temperatur",
+        "Bruchlücke bei der tiefsten Temperatur",
     ],
     // ----------------------------------------------------------------------------------------------------- notes
     [
@@ -917,7 +917,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Podepření se bere jako rovnoměrně rozložené. Na jednotlivých pražcích je moment až o 3 %, 6 % a 9 % větší při \
          vzdálenosti 0,6, 0,8 a 1,0 charakteristické délky, když kolo stojí uprostřed mezi dvěma pražci; zde je \
          vzdálenost {}.",
-        "Die Stützung wird als gleichmäßig verteilt angenommen. Auf einzelnen Schwellen ist das Moment bis zu 3 %, 6 % und \
+        "Die Lagerung wird als gleichmäßig verteilt angenommen. Auf einzelnen Schwellen ist das Moment bis zu 3 %, 6 % und \
          9 % größer bei einem Abstand von 0,6, 0,8 und 1,0 charakteristischen Längen, wenn ein Rad in der Mitte zwischen \
          zwei Schwellen steht; hier beträgt der Abstand {}.",
     ],
@@ -937,12 +937,12 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "The rail is shorter than four breathing lengths, so the gap after a break is at most the one given.",
         "Kolejnice je kratší než čtyři délky dýchajícího konce, takže mezera po lomu je nejvýše uvedená.",
-        "Die Schiene ist kürzer als vier Atmungslängen, daher ist die Lücke nach einem Bruch höchstens die angegebene.",
+        "Die Schiene ist kürzer als vier Atmungslängen, daher ist die Bruchlücke höchstens die angegebene.",
     ],
     [
         "Kept only with the approximate method: the exact elastic solution (layered_elastic) does not keep this limit.",
         "Dodrženo jen přibližnou metodou: přesné pružné řešení (layered_elastic) tuto mez nedodrží.",
-        "Nur mit dem Näherungsverfahren eingehalten: Die genaue elastische Lösung (layered_elastic) hält diese Grenze nicht \
+        "Nur mit dem Näherungsverfahren eingehalten: Die genaue elastische Lösung (layered_elastic) hält diesen Grenzwert nicht \
          ein.",
     ],
     // -------------------------------------------------------------------------------------------------- refusals
@@ -1016,7 +1016,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "the spacing is {} times the characteristic length of {} m; evenly spread support holds up to {}",
         "vzdálenost je {} násobek charakteristické délky {} m; rovnoměrně rozložené podepření platí do {}",
-        "der Abstand ist das {}-Fache der charakteristischen Länge von {} m; gleichmäßig verteilte Stützung gilt bis {}",
+        "der Abstand ist das {}-Fache der charakteristischen Länge von {} m; gleichmäßig verteilte Lagerung gilt bis {}",
     ],
     [
         "it is above highest_temperature",
@@ -1039,12 +1039,12 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "\"{}\" cannot have a limit, because a share of it has no meaning",
         "„{}“ nemůže mít mez, protože podíl z něj nemá smysl",
-        "„{}“ kann keine Grenze haben, weil ein Anteil davon keinen Sinn ergibt",
+        "„{}“ kann keinen Grenzwert haben, weil ein Anteil davon keinen Sinn ergibt",
     ],
     [
         "the limit {} {} must be above zero",
         "mez {} {} musí být větší než nula",
-        "die Grenze {} {} muss über null liegen",
+        "der Grenzwert {} {} muss über null liegen",
     ],
     // ------------------------------------------------------------------------------------- the sheet as a document
     [
@@ -1055,7 +1055,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Diese Ergebnisse müssen vor ihrer Verwendung von einer Fachperson geprüft werden. Das Programm ersetzt weder das \
          Urteil eines Ingenieurs noch die Normen, die für das Projekt gelten.",
     ],
-    ["Calculation sheet", "Výpočetní list", "Rechenblatt"],
+    ["Calculation sheet", "Výpočetní list", "Berechnungsblatt"],
     ["Without a name", "Bez názvu", "Ohne Namen"],
     [
         "Every formula stands here as the program calculates it: the function and what is shown are made of the same text. Shown \
@@ -1067,15 +1067,15 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     ["Substructure layers", "Konstrukční a podkladní vrstvy", "Schichten des Unterbaus"],
     ["Rail, sleeper and ballast", "Kolejnice, pražec a kolejové lože", "Schiene, Schwelle und Schotter"],
-    ["Continuous welded rail", "Bezstyková kolej", "Durchgehend geschweißte Schiene"],
-    ["No limits are given.", "Nejsou zadány žádné meze.", "Es sind keine Grenzen gegeben."],
+    ["Continuous welded rail", "Bezstyková kolej", "Lückenloses Gleis"],
+    ["No limits are given.", "Nejsou zadány žádné meze.", "Es sind keine Grenzwerte gegeben."],
     ["Result", "Výsledek", "Ergebnis"],
     ["Results", "Výsledky", "Ergebnisse"],
     ["Value", "Hodnota", "Wert"],
-    ["Limit", "Mez", "Grenze"],
+    ["Limit", "Mez", "Grenzwert"],
     ["Used", "Využití", "Ausnutzung"],
-    ["Outcome", "Závěr", "Ausgang"],
-    ["Source of the limit", "Zdroj meze", "Quelle der Grenze"],
+    ["Outcome", "Posouzení", "Nachweis"],
+    ["Source of the limit", "Zdroj meze", "Quelle des Grenzwerts"],
     ["kept", "dodrženo", "eingehalten"],
     ["NOT KEPT", "NEDODRŽENO", "NICHT EINGEHALTEN"],
     ["not given", "neuveden", "nicht angegeben"],
@@ -1109,8 +1109,8 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
          the right ones.",
         "Příčná stabilita bezstykové koleje, kolej na mostech, mráz, odvodnění, únava, sedání v čase a únosnost zeminy se \
          nepočítají. Meze zadává uživatel; program nekontroluje, zda jsou správné.",
-        "Lagestabilität der geschweißten Schiene, Schiene auf Brücken, Frost, Entwässerung, Ermüdung, Setzungen mit der Zeit \
-         und die Tragfähigkeit des Bodens werden nicht berechnet. Die Grenzen gibt der Benutzer ein; das Programm prüft \
+        "Lagestabilität des lückenlosen Gleises, Gleis auf Brücken, Frost, Entwässerung, Ermüdung, Setzungen mit der Zeit \
+         und die Tragfähigkeit des Bodens werden nicht berechnet. Die Grenzwerte gibt der Benutzer ein; das Programm prüft \
          nicht, ob es die richtigen sind.",
     ],
     ["Calculation {}", "Výpočet {}", "Berechnung {}"],
@@ -1168,7 +1168,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "{} Zeichen; höchstens {} werden angenommen",
     ],
     ["{} files given; up to {} are accepted", "souborů: {}; přijímá se nejvýše {}", "{} Dateien gegeben; höchstens {} werden angenommen"],
-    ["{} limits given; up to {} are accepted", "mezí: {}; přijímá se nejvýše {}", "{} Grenzen gegeben; höchstens {} werden angenommen"],
+    ["{} limits given; up to {} are accepted", "mezí: {}; přijímá se nejvýše {}", "{} Grenzwerte gegeben; höchstens {} werden angenommen"],
     [
         "the stations {} m to {} m are refused: the first must be below the last, and both within ±{} m",
         "staničení {} m až {} m se nepřijímá: první musí být menší než poslední a obě v mezích ±{} m",
@@ -1198,7 +1198,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     [
         "an earlier limit has the same result and kind",
         "dřívější mez má stejný výsledek a druh",
-        "eine frühere Grenze hat dasselbe Ergebnis und dieselbe Art",
+        "ein früherer Grenzwert hat dasselbe Ergebnis und dieselbe Art",
     ],
     [
         "an earlier element has the same id and the same station range",

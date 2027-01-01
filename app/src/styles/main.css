@@ -197,7 +197,9 @@ option { background: var(--surface); color: var(--ink); }
 input:hover, select:hover { border-color: var(--ink-soft); }
 input::placeholder { color: var(--ink-soft); opacity: 1; font-weight: 400; }
 input.number { text-align: right; font-weight: 600; }
-.measure { display: grid; grid-template-columns: 86px 86px; gap: 6px; }
+.measure { display: grid; grid-template-columns: 92px 80px; gap: 6px; }
+/* One unit needs less room than a choice, and a number such as 0.0000115 needs more. */
+.measure:has(> .unit) { grid-template-columns: 106px 66px; }
 .measure select { padding-right: 20px; background-position: right 4px center; }
 .measure .unit { display: flex; align-items: center; padding-left: 8px; color: var(--ink-soft); }
 
@@ -422,7 +424,8 @@ dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--
   /* The version is in the window about the program too, the words beside it are not. */
   .status { gap: 14px; }
   .status-version { display: none; }
-  .measure { grid-template-columns: 78px 84px; }
+  .measure { grid-template-columns: 86px 76px; }
+  .measure:has(> .unit) { grid-template-columns: 102px 60px; }
   .value-row.wide { grid-template-columns: minmax(0, 1fr) 190px; }
 }
 
