@@ -160,22 +160,22 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "Neutral temperature given by the user",
-        "Upínací teplota zadaná uživatelem",
+        "Neutrální teplota zadaná uživatelem",
         "Vom Benutzer gegebene Neutraltemperatur",
     ],
     [
         "The neutral temperature is used as given.",
-        "Upínací teplota se použije tak, jak je zadána.",
+        "Neutrální teplota se použije tak, jak je zadána.",
         "Die Neutraltemperatur wird so verwendet, wie sie gegeben ist.",
     ],
     [
         "Neutral temperatures from −20 °C to 60 °C.",
-        "Upínací teploty od −20 °C do 60 °C.",
+        "Neutrální teploty od −20 °C do 60 °C.",
         "Neutraltemperaturen von −20 °C bis 60 °C.",
     ],
     [
         "Neutral temperature from the extension of a freed rail",
-        "Upínací teplota z prodloužení uvolněné kolejnice",
+        "Upínací teplota z prodloužení uvolněné kolejnice, použitá jako neutrální teplota",
         "Neutraltemperatur aus der Verlängerung einer gelösten Schiene",
     ],
     [
@@ -639,10 +639,10 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     // ------------------------------------------------------------------------------------- symbols: welded rail
     [
         "Neutral temperature after tensioning",
-        "Upínací teplota po napnutí",
+        "Upínací teplota po napnutí, použitá jako neutrální teplota",
         "Neutraltemperatur nach dem Spannen",
     ],
-    ["neutral temperature", "upínací teplota", "Neutraltemperatur"],
+    ["neutral temperature", "neutrální teplota", "Neutraltemperatur"],
     [
         "rail temperature during the work",
         "teplota kolejnice při práci",
@@ -861,7 +861,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Dynamický součinitel pro tlak pod kolejovým ložem",
         "Dynamischer Faktor für den Druck unter dem Schotter",
     ],
-    ["Neutral temperature", "Upínací teplota", "Neutraltemperatur"],
+    ["Neutral temperature", "Neutrální teplota", "Neutraltemperatur"],
     [
         "Greatest tensile thermal force in one rail",
         "Největší tahová síla od teploty v jedné kolejnici",

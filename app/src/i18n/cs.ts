@@ -208,7 +208,7 @@ export const cs: Texts = {
   area: 'Plocha průřezu',
   expansion: 'Teplotní roztažnost',
   'group.temperatures': 'Teploty kolejnice',
-  neutral: 'Upínací teplota',
+  neutral: 'Neutrální teplota',
   'neutral.given': 'Zadaná',
   'neutral.tensioning': 'Z napínání',
   neutral_temperature: 'Teplota',

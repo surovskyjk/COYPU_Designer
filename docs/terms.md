@@ -7,8 +7,10 @@ SŽ S3/2, Bezstyková kolej, change 1 (2025), and with TNŽ 01 0101-1 (2011). Wh
 lies under the *zemní pláň*, as in S4.
 
 - *Modul přetvárnosti* belongs to a surface, measured or calculated. *Modul deformace materiálu* belongs to the material of a layer, the input.
-- *Upínací teplota* is the word for the temperature at which the rail has no thermal force, although TNŽ 01 0101-1 calls it *neutrální
-  teplota* and keeps *upínací teplota* for the temperature at which the rail is fastened. The owner of the program decided so.
+- Three temperatures of the welded rail have three words, as in TNŽ 01 0101-1. *Neutrální teplota* is the one without thermal force; the program
+  calculates with it, so the input and the result have this word. *Upínací teplota* is the one at which the rail was welded and fastened; the
+  program works it out from tensioning and then takes it as the neutral one. *Dovolená upínací teplota* is the range that a rule permits for it;
+  the program does not know it and does not compare with it.
 - Not in these three: *modul podloží*, *součinitel ložnosti*, *dynamický součinitel*, *nápravové zatížení*, *uvolněná délka* and *mezera po lomu kolejnice*.
 
 **The German words have not been read by a railway engineer who speaks German.** The last column says where a word was seen in use. A word without a
@@ -31,7 +33,9 @@ place is marked: it is a translation, and it needs that check first.
 | modul deformace materiálu | deformation modulus, of a layer | Verformungsmodul | [5] |
 | modul přetvárnosti | deformation modulus, on a surface | Verformungsmodul | [5] |
 | bezstyková kolej | continuous welded rail | Lückenloses Gleis | [3], [5] |
-| upínací teplota | neutral temperature | Neutraltemperatur | [4]; **to be checked:** [3] and [4] also say Verspanntemperatur, [5] says Null-Temperatur |
+| neutrální teplota | neutral temperature | Neutraltemperatur | [4]; [5] says Null-Temperatur |
+| upínací teplota | fastening temperature | Verspannungstemperatur | [5]; **to be checked:** [3] and [4] say Verspanntemperatur, also for the neutral one |
+| dovolená upínací teplota | allowable fastening temperature | Soll-Verspannungstemperatur | [5] |
 | délka dýchajícího konce | breathing length | Atmungslänge | [4] |
 | uvolněná délka | freed length | Gelöste Länge | **to be checked** |
 | podélný odpor | longitudinal resistance | Längsverschiebewiderstand | [3], [5] |
