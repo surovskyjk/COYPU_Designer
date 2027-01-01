@@ -11,7 +11,7 @@
       "hint": {
         "en": "E·I is 5 MN·m² and the track modulus is 20 MN/m², so the characteristic length is the fourth root of 4 · 5 / 20, exactly 1 m. Then the deflection is 100 kN / (2 · 20 MN/m² · 1 m) = 2.5 mm, the moment 100 kN · 1 m / 4 = 25 kN·m and the sleeper load 20 MN/m² · 0.6 m · 2.5 mm = 30 kN. It stands on 0.2 m², and 0.1 m deeper on 0.4 m · 1.2 m.",
         "cs": "E·I je 5 MN·m² a modul podloží 20 MN/m², charakteristická délka je tedy čtvrtá odmocnina z 4 · 5 / 20, přesně 1 m. Průhyb je pak 100 kN / (2 · 20 MN/m² · 1 m) = 2,5 mm, moment 100 kN · 1 m / 4 = 25 kN·m a zatížení pražce 20 MN/m² · 0,6 m · 2,5 mm = 30 kN. Působí na 0,2 m² a o 0,1 m níže na 0,4 m · 1,2 m.",
-        "de": "E·I ist 5 MN·m² und der Gleismodul 20 MN/m², also ist die charakteristische Länge die vierte Wurzel aus 4 · 5 / 20, genau 1 m. Dann ist die Einsenkung 100 kN / (2 · 20 MN/m² · 1 m) = 2,5 mm, das Moment 100 kN · 1 m / 4 = 25 kN·m und die Schwellenlast 20 MN/m² · 0,6 m · 2,5 mm = 30 kN. Sie steht auf 0,2 m² und 0,1 m tiefer auf 0,4 m · 1,2 m."
+        "de": "E·I ist 5 MN·m² und der Gleismodul 20 MN/m², also ist die charakteristische Länge die vierte Wurzel aus 4 · 5 / 20, genau 1 m. Dann ist die Durchbiegung 100 kN / (2 · 20 MN/m² · 1 m) = 2,5 mm, das Moment 100 kN · 1 m / 4 = 25 kN·m und die Schwellenlast 20 MN/m² · 0,6 m · 2,5 mm = 30 kN. Sie steht auf 0,2 m² und 0,1 m tiefer auf 0,4 m · 1,2 m."
       },
       "item": {
         "track": {

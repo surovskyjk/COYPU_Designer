@@ -13,7 +13,7 @@
 
 To begin with an empty form, choose **New** and then what to calculate. The form says what is still missing. It never chooses a method or a value for you.
 
-**Look**, at the right of the commands, has the language, the theme (light, paper, dark, contrast, or the same as the system) and the accent, the colour of what is chosen. The colours of warnings stay the same.
+**Appearance**, at the right of the commands, has the language, the theme (light, paper, dark, contrast, or the same as the system) and the accent, the colour of what is chosen. The colours of warnings stay the same.
 
 ## The main screen
 

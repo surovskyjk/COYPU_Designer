@@ -80,7 +80,8 @@ Few and well known. Each one has its reason in `docs/adr/0002-dependencies.md`; 
 ## Languages
 
 - Texts of the Rust side: `crates/sheet/src/language/texts.rs`, by the English text. Texts of the page: `app/src/i18n`. All three languages change together;
-  the tests find a missing one. Titles of sources stay as they are.
+  the tests find a missing one, and a word that differs between the two. Titles of sources stay as they are.
+- Words of the trade: `docs/terms.md`. One thing has one word. Say there where a German word was seen, or that nobody has checked it.
 
 ## Style
 
