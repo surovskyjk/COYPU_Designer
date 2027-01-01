@@ -16,8 +16,9 @@
         "title": "COYPU Designer",
         "width": 1400,
         "height": 900,
-        "minWidth": 1100,
-        "minHeight": 700,
+        "minWidth": 900,
+        "minHeight": 440,
+        "preventOverflow": { "width": 32, "height": 64 },
         "center": true
       }
     ],
@@ -41,6 +42,7 @@
     "active": true,
     "targets": ["nsis"],
     "category": "Utility",
+    "publisher": "COYPU",
     "copyright": "© 2026 surovskyjk and contributors, MIT License",
     "shortDescription": "COYPU Designer",
     "longDescription": "Dimensioning and design review of railway track and substructure.",

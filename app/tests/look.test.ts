@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import program from '../src-tauri/tauri.conf.json';
 import source from '../src/coypu/source.json';
 import style from '../src/styles/main.css?raw';
 
@@ -37,4 +38,13 @@ test('an icon is one drawing of plain shapes, as the page reads it', () => {
   for (const file of Object.keys(source.files).filter((file) => file.startsWith('icons/'))) {
     expect(read(file).trim(), file).toMatch(/^<svg( [\w-]+="[^"]*")+>(<(path|circle)( [\w-]+="[^"]*")+\/>)+<\/svg>$/);
   }
+});
+
+test('the first window fits the usable screen, also on Full HD at 200 %', () => {
+  const [window] = program.app.windows;
+  // Counts the taskbar. The title bar of Windows is a little higher than Tauri reckons, so some space stays around the window.
+  expect(window?.preventOverflow).toEqual({ width: 32, height: 64 });
+  // The system enforces the smallest size, so a larger one would push the window under the taskbar again.
+  expect(window?.minWidth).toBeLessThanOrEqual(900);
+  expect(window?.minHeight).toBeLessThanOrEqual(440);
 });

@@ -119,6 +119,9 @@ async function main() {
   // The program starts with a calculation, as when a user opens it from a folder.
   page = await Page.open([calculation]);
   await page.sees('line.coypud');
+  const room = await page.run(() => ({ inside: [innerWidth, innerHeight], usable: [screen.availWidth, screen.availHeight] }));
+  console.log(`the window has ${room.inside.join(' × ')} on a usable screen of ${room.usable.join(' × ')}`);
+  check(room.inside.every((size, i) => size < room.usable[i]), 'the first window fits the usable screen');
   await page.sees('106.4 MPa', '.result.active');
   await page.sees('km 1.200–1.450');
   await page.sees('−2.46 m');

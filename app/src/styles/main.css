@@ -428,6 +428,37 @@ dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--
   .measure:has(> .unit) { grid-template-columns: 102px 60px; }
   .value-row.wide { grid-template-columns: minmax(0, 1fr) 190px; }
 }
+/* Full HD at 200 % leaves about 944 × 444 for the page. Down to the smallest window everything is in reach; what does not fit scrolls in its place. */
+@media (max-width: 1080px) {
+  .calculation { grid-template-columns: 172px 336px minmax(0, 1fr); }
+  .split { grid-template-columns: 232px minmax(0, 1fr); }
+  /* The title bar of the window names the program. */
+  .brand-name { display: none; }
+  /* The name of the file is shortened first, so that the words on who must check stay whole. */
+  .status-file { flex-shrink: 1; }
+  .status-check { flex-shrink: 0; }
+  .status { gap: 8px; padding-inline: 8px; }
+  .finder-place { min-width: 150px; }
+  /* The number, its sign and the limit say what the bar shows. */
+  .meter { display: block; }
+  .meter .bar { display: none; }
+  .results td:last-child { width: auto; }
+  .share { min-width: 0; }
+  .results :is(th, td) { padding-inline: 5px; }
+  .result-main { hyphens: auto; }
+  .results .link-button { text-align: right; white-space: normal; }
+  /* The symbol of a result stands in its steps too. */
+  .results :is(.result-symbol, thead th:nth-child(2)) { display: none; }
+  .tree :is(h3, .tree-part) { padding-left: 14px; }
+  .loads thead select { width: 60px; margin-left: 4px; }
+  .step-copy { flex-direction: column; align-items: flex-end; gap: 2px; }
+}
+@media (max-height: 560px) {
+  /* The section and the input share one scroll bar, or nothing would be left of the input. */
+  .input-side { display: block; overflow-y: auto; }
+  .input-side > .panel { height: auto; }
+  .input-side .panel-body { overflow: visible; }
+}
 
 /* ------------------------------------------------------------------ on paper: only the sheet, dark on white */
 @media print {

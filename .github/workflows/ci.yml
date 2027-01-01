@@ -141,6 +141,8 @@ jobs:
           if (-not (Test-Path $app)) { throw 'The app is not installed' }
           if (-not (Test-Path (Join-Path $folder 'THIRD_PARTY_NOTICES.md'))) { throw 'The notices are not installed' }
           if ($command -ne "`"$app`" `"%1`"") { throw 'Calculation files do not open with the app' }
+          $listed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\COYPU Designer'
+          if ($listed.Publisher -ne 'COYPU') { throw "Windows lists the publisher '$($listed.Publisher)'" }
           # With "_?=" the uninstaller works in its place, so that the wait is for the work itself. It needs backslashes.
           Start-Process -Wait -FilePath (Join-Path $folder 'uninstall.exe') -ArgumentList '/S', "_?=$folder"
           if (Test-Path $app) { throw 'The app is still there' }
