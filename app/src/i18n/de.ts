@@ -317,11 +317,19 @@ export const de: Texts = {
   disagrees: 'stimmt nicht überein',
 
   theme: 'Farbschema',
-  'theme.system': 'Wie das System',
   'theme.light': 'Hell',
+  'theme.paper': 'Papier',
   'theme.dark': 'Dunkel',
+  'theme.contrast': 'Kontrast',
+  'theme.system': 'Wie das System',
+  accent: 'Akzentfarbe',
+  'accent.blue': 'Blau',
+  'accent.teal': 'Blaugrün',
+  'accent.violet': 'Violett',
+  'accent.graphite': 'Graphit',
   aboutTitle: 'Über das Programm',
   aboutLead: 'Bemessung und Nachweis von Oberbau und Unterbau der Eisenbahn.',
+  coypu: 'Coypu ist der englische Name der Nutria.',
   version: 'Version {}',
   responsibility: 'Ihre Verantwortung',
   responsibilityText:
@@ -335,5 +343,6 @@ export const de: Texts = {
   privacy: 'Ihre Daten',
   privacyText: 'Das Programm arbeitet ohne Netz und sendet nichts. Es öffnet und schreibt nur die Dateien, die Sie im Dateifenster wählen.',
   licence: 'Lizenz',
-  licenceText: 'MIT. Die Lizenzen der Teile von anderen stehen in THIRD_PARTY_NOTICES.md beim Programm.',
+  licenceText: 'MIT. Die Schrift IBM Plex Sans steht unter der SIL Open Font License. Die Lizenzen aller Teile von anderen stehen in THIRD_PARTY_NOTICES.md beim Programm.',
+  sourceCode: 'Quellcode: {}',
 };

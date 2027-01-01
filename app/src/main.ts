@@ -2,7 +2,7 @@ import '@fontsource/stix-two-math/math-400.css';
 import './coypu/dist/coypu.css';
 import './styles/main.css';
 
-import { api, type PartName, type Theme } from './api';
+import { api, type Accent, type PartName, type Theme } from './api';
 import { h, icon, roving, sign } from './dom';
 import { closeWindow, exportAs, openFile, save, startNew } from './files';
 import { nextRedo, nextUndo, redo, seal, undo, type Place } from './history';
@@ -53,8 +53,8 @@ const frame: Frame = {
     showPage();
   },
   renew: () => showPage(),
-  set: ({ language: name, theme }) => {
-    if (theme) setTheme(theme);
+  set: ({ language: name, theme, accent }) => {
+    setColours(theme ?? store.theme, accent ?? store.accent);
     if (name) {
       setLanguage(name);
       // Labels, formulas and messages come from the Rust side in the new language.
@@ -62,13 +62,14 @@ const frame: Frame = {
       void calculate();
     }
     showPage();
-    void api.saveSettings({ language: language(), theme: store.theme }).catch(tell);
+    void api.saveSettings({ language: language(), theme: store.theme, accent: store.accent }).catch(tell);
   },
 };
 
-function setTheme(theme: Theme): void {
-  store.theme = theme;
+function setColours(theme: Theme, accent: Accent): void {
+  Object.assign(store, { theme, accent });
   showTheme(theme);
+  document.documentElement.dataset['accent'] = accent;
 }
 
 /** Without a name of a theme the values of the manual follow the system. */
@@ -248,7 +249,7 @@ function stay(event: KeyboardEvent | MouseEvent): void {
 async function start(): Promise<void> {
   const { version, settings, opened, failure } = await api.start();
   setLanguage(settings.language ?? systemLanguage(navigator.languages));
-  setTheme(settings.theme);
+  setColours(settings.theme, settings.accent);
   store.version = version;
   if (opened) {
     show(opened);

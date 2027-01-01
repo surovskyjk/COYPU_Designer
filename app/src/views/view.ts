@@ -1,5 +1,5 @@
 // What a page of the program gives to the frame around it.
-import type { Language, Theme } from '../api';
+import type { Accent, Language, Theme } from '../api';
 
 export interface View {
   element: HTMLElement;
@@ -19,7 +19,7 @@ export interface Frame {
   /** Builds the page on the screen anew. */
   renew: () => void;
   /** Changes the language or the colours, and remembers them. */
-  set: (change: { language?: Language; theme?: Theme }) => void;
+  set: (change: { language?: Language; theme?: Theme; accent?: Accent }) => void;
 }
 
 export type PageName = 'calculation' | 'review' | 'sheet' | 'methods' | 'examples';

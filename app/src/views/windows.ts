@@ -1,5 +1,5 @@
 // The small windows of the program: how it looks, and what it is.
-import type { Language, Theme } from '../api';
+import type { Accent, Language, Theme } from '../api';
 import { h, showDialog } from '../dom';
 import { language, LANGUAGES, t } from '../i18n';
 import { store } from '../store';
@@ -18,10 +18,11 @@ function segment<T extends string>(label: string, choices: { value: T; label: st
   return h('div', { class: 'choice-row', role: 'group', 'aria-label': label }, h('span', null, label), h('div', { class: 'segment' }, buttons));
 }
 
-/** The language and the colours. Both change at once, behind the window. */
+/** The language and the colours. They change at once, behind the window. The status colours are the same with every accent. */
 export async function lookWindow(frame: Frame): Promise<void> {
   const languages = (Object.keys(LANGUAGES) as Language[]).map((value) => ({ value, label: LANGUAGES[value].name, lang: value }));
-  const themes = (['system', 'light', 'dark'] as Theme[]).map((value) => ({ value, label: t(`theme.${value}`) }));
+  const themes = (['light', 'paper', 'dark', 'contrast', 'system'] as const).map((value: Theme) => ({ value, label: t(`theme.${value}`) }));
+  const accents = (['blue', 'teal', 'violet', 'graphite'] as const).map((value: Accent) => ({ value, label: t(`accent.${value}`) }));
   let again = false;
   const window = { close: () => {} };
   const body = [
@@ -32,10 +33,20 @@ export async function lookWindow(frame: Frame): Promise<void> {
       window.close();
     }),
     segment(t('theme'), themes, store.theme, (theme) => frame.set({ theme })),
+    segment(t('accent'), accents, store.accent, (accent) => frame.set({ accent })),
   ];
-  await showDialog(t('look'), body, [{ label: t('close') }], '', window);
+  await showDialog(t('look'), body, [{ label: t('close') }], 'look', window);
   if (again) await lookWindow(frame);
 }
+
+/** What the letters of the name stand for. It is a name, so it is the same in every language. */
+const LETTERS = [
+  ['C', 'Cant'],
+  ['O', 'Optimizer for'],
+  ['Y', 'Yielding'],
+  ['P', 'Potential and'],
+  ['U', 'Utilization'],
+] as const;
 
 export async function aboutWindow(): Promise<void> {
   const sections = [
@@ -46,9 +57,22 @@ export async function aboutWindow(): Promise<void> {
     ['licence', 'licenceText'],
   ] as const;
   const body = [
-    h('h3', null, `COYPU Designer ${store.version}`),
-    h('p', null, t('aboutLead')),
+    h(
+      'div',
+      { class: 'about-head' },
+      h('span', { class: 'coypu-head', 'aria-hidden': 'true' }),
+      h(
+        'div',
+        null,
+        h('p', { class: 'about-name' }, h('b', null, 'COYPU'), ' Designer'),
+        h('p', null, t('aboutLead')),
+        h('dl', { class: 'letters', lang: 'en' }, LETTERS.flatMap(([letter, words]) => [h('dt', null, letter), h('dd', null, words)])),
+        h('p', { class: 'muted' }, t('coypu'), ' ', t('version', store.version)),
+      ),
+    ),
     ...sections.flatMap(([title, text]) => [h('h3', null, t(title)), h('p', null, t(text))]),
+    // As text and not as a link: the program opens no page of the network.
+    h('p', null, t('sourceCode', 'https://github.com/surovskyjk/COYPU_Designer')),
   ];
   await showDialog(t('aboutTitle'), body, [{ label: t('close') }], 'about');
 }

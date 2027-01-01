@@ -13,7 +13,7 @@
 
 Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má počítat. Formulář řekne, co ještě chybí. Metodu ani hodnotu za vás nikdy nevybere.
 
-**Vzhled** vpravo mezi příkazy má jazyk a motiv: světlý, tmavý, nebo podle systému.
+**Vzhled** vpravo mezi příkazy má jazyk, motiv (světlý, papír, tmavý, kontrast, nebo podle systému) a barvu zvýraznění, tedy barvu toho, co je vybráno. Barvy varování zůstávají stejné.
 
 ## Hlavní obrazovka
 
