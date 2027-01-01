@@ -1,0 +1,30 @@
+{
+  "repository": "https://github.com/surovskyjk/COYPU_UI",
+  "version": "1.0.0",
+  "commit": "287e103db8a0482c0a51cecd8805642bff14a8ee",
+  "files": {
+    "dist/coypu.css": "397aa0baa225128029fc660c5963ac263b031f28e9b08717d8447a875fbb9808",
+    "dist/qt/down-dark.svg": "b9fe082eba4b1ca9bb81bf3468a12ff756e6fc2f96456eaf537a949c047fd261",
+    "dist/qt/down-light.svg": "80a051b9a8fa84bc4cf346e03182295e09800dbba72aaf8d9792f9a6b28744ca",
+    "fonts/IBMPlexSans-Italic.ttf": "fbcfd6c96fb6188d3d65498e6f8e9719c2a3c0c2932e09255b01bd6d7c78ca12",
+    "fonts/IBMPlexSans-Regular.ttf": "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6",
+    "fonts/IBMPlexSans-SemiBold.ttf": "c51119b25f4a296da2b66edf3201b9aa1735091ed7efc1fca0313346f3851a4d",
+    "fonts/OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "icons/add.svg": "d3a2cf4f6aca731061b75110a653b25a1581d76c0f796693d1f9843d59dfcdda",
+    "icons/copy.svg": "616d0fccf76250ec5a49ff7c7fff7eeca73cfd085d6efc2071495c3fc44fd21e",
+    "icons/delete.svg": "e6816fb3fcf99fe8e97377ac55b5784c96e4f69a46e9a7ea8c2f2d014f9d88fe",
+    "icons/down.svg": "989a6d4f7f529da5f66209b5f5792dad5b026ae480d722ddcb46589ffb3b7892",
+    "icons/export.svg": "e0348e13bd8f4cfe52ca812be1fab71faf22ef5127426cfcea6f456d6965000f",
+    "icons/file.svg": "895eb4754c7923d3248f2c371e1f99becdc7072fba6c27bcce9cb60139420bd1",
+    "icons/open.svg": "e164c437f9c75daf425665f11b365e79079a16bbc6f3c7883219b7d1388e1c2b",
+    "icons/print.svg": "4b41f03e31e9e465bc9b191746bda929a8f4e0081714c1d4852ee3e8e4a19a9a",
+    "icons/report.svg": "71263013b9c9445fb2e383ce3432170a3d5042ee2a05c6676c82011e19c1c7b8",
+    "icons/save.svg": "0fedeb4024e65c0f0989a351571d7ccbf173c136fab15deb3cfc2d3edb012edc",
+    "icons/signs/error.svg": "e2887cebcde05f773e9dffee4716972c97e64a258dee693c283a534d2244628c",
+    "icons/signs/ok.svg": "3f68db524366545ed49067943a5a82f4086ca317dc173ee588ae4fc566dd8e22",
+    "icons/signs/warning.svg": "e7f4506742c4dc3336e01b0f7ead7e8212a2481e6ee56bea5489adf2cc7668f1",
+    "logo/icon-16/designer.svg": "dbbe3e51fae006f27dbe57af48238662eef6be05624ba233cefe5ab0b000d996",
+    "logo/icon-small/designer.svg": "983a441835206a03dc5f95e2981e478b4666b9936e3c1639eeb2a395e023c12c",
+    "logo/icon/designer.svg": "16ab6c6159d3f3c58a36924c57fc0ef35cb7bea79c3ebfbcb0f7f230eea7d917"
+  }
+}

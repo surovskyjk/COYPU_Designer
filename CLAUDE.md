@@ -22,7 +22,8 @@ npm run build && npm test
 cargo clippy -p coypu-designer-app --all-targets --locked -- -D warnings
 cargo test -p coypu-designer-app --locked
 npx tauri build --debug --no-bundle --features scripted-dialogs && xvfb-run -a npm run smoke -- <folder for pictures>
-npm run notices                                    # after a change of a lock file
+npm run notices                                    # after a change of a lock file or a font
+npm run look -- <folder with a clone of COYPU_UI>  # a new version of the design manual, or one more file of it
 ```
 
 CI runs all of these on Windows and Linux. `COYPU_UPDATE_EXAMPLES=1 cargo test -p coypu-designer-exchange` rewrites the
@@ -36,6 +37,8 @@ committed example results after an intended change; read the diff before you com
 - `crates/files` reads and writes files for both programs: whole or not at all.
 - `crates/cli` and `app/src-tauri` do the input and output. They hold no formula and no comparison with a limit.
 - The page in `app/src` gets every number as text. It never sees a path, and it has no HTML from strings and no style in the markup.
+- `app/src/coypu` holds unchanged copies from the design manual COYPU_UI. Never edit them, and write no colour and no size of letters elsewhere.
+  An orange triangle is a limit that is not kept, a red octagon is what cannot be used or has failed, a green tick is what has worked.
 - Elementary functions come from `libm`, never from `std`: the results must be the same bits on every system.
 
 ## Calculations

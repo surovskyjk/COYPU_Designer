@@ -37,10 +37,10 @@ export function fileGroup(frame: Frame): HTMLElement {
   };
   return group(
     t('file'),
-    command(t('new'), 'new', () => void begin(startNew)(), { title: `${t('new')} (Ctrl+N)` }),
+    command(t('new'), 'file', () => void begin(startNew)(), { title: `${t('new')} (Ctrl+N)` }),
     command(t('open'), 'open', () => void begin(openFile)(), { title: `${t('open')} (Ctrl+O)` }),
     command(t('save'), 'save', () => void save(false), { title: `${t('save')} (Ctrl+S)` }),
-    command(t('saveAs'), 'saveAs', () => void save(true), { title: `${t('saveAs')} (Ctrl+Shift+S)` }),
+    command(t('saveAs'), 'save', () => void save(true), { title: `${t('saveAs')} (Ctrl+Shift+S)` }),
   );
 }
 
@@ -118,7 +118,7 @@ export function itemGroups(frame: Frame): HTMLElement[] {
     if (!now) return;
     const answer = await ask(t('removeItem'), [t('removeItemText', nameOf(now, store.index))], [
       { value: 'cancel', label: t('cancel') },
-      { value: 'remove', label: t('remove'), kind: 'danger' },
+      { value: 'remove', label: t('remove') },
     ]);
     if (answer !== 'remove') return;
     items.splice(store.index, 1);
@@ -134,9 +134,9 @@ export function itemGroups(frame: Frame): HTMLElement[] {
     group(
       t('items'),
       (items.length > 1 || about) && h('div', { class: 'ribbon-fields' }, items.length > 1 && choose, about),
-      command(t('add'), 'plus', add, { title: t('addItem') }),
+      command(t('add'), 'add', add, { title: t('addItem') }),
       command(t('copy'), 'copy', copy, { title: t('copyItem'), disabled: !now }),
-      command(t('remove'), 'trash', () => void remove(), { title: t('removeItem'), disabled: !now }),
+      command(t('remove'), 'delete', () => void remove(), { title: t('removeItem'), disabled: !now }),
     ),
   ];
 }

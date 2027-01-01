@@ -121,15 +121,15 @@ async function main() {
   const formulas = await page.run(() => ({
     made: document.querySelectorAll('.derivation math').length,
     same: document.querySelectorAll('.derivation .mark.ok').length,
-    differs: document.querySelectorAll('.mark.bad').length,
+    differs: document.querySelectorAll('.mark.error').length,
     fraction: document.querySelector('.final mfrac')?.getBoundingClientRect().height ?? 0,
     line: document.querySelector('.final mi')?.getBoundingClientRect().height ?? 0,
-    fonts: new Set([...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family)).size,
+    fonts: [...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', '')),
   }));
   check(formulas.made > 20, 'the steps have formulas');
   check(formulas.same > 3 && formulas.differs === 0, 'every step came out the same when worked out again');
   check(formulas.fraction > 1.5 * formulas.line, 'a fraction is set as a fraction');
-  check(formulas.fonts === 2, 'the letters of the program are loaded');
+  check(['IBM Plex Sans', 'STIX Two Math'].every((name) => formulas.fonts.includes(name)), 'the letters of the program are loaded');
   await page.picture('calculation');
 
   // A change of the user changes the results.
@@ -204,9 +204,11 @@ async function main() {
 
   // The colours and the language are remembered.
   const paper = () => page.run(() => getComputedStyle(document.body).backgroundColor);
+  const start = await paper();
   await page.press('Settings');
   await page.press('Light');
   const light = await paper();
+  check(start === light, 'the program begins in the light colours');
   await page.press('Dark');
   const dark = await paper();
   check(light !== dark, 'the dark colours are others');

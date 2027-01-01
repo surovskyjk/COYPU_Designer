@@ -1,6 +1,6 @@
 // The calculation sheet of an item: everything on one page, to read, print or export.
 import type { Outcome, Part, Step } from '../api';
-import { h, icon } from '../dom';
+import { h, sign } from '../dom';
 import { exportAs } from '../files';
 import { t } from '../i18n';
 import { maths } from '../maths';
@@ -66,7 +66,7 @@ function checks(outcome: Outcome): HTMLElement[] {
     check.shown_value,
     limitText(check),
     check.shown_share,
-    h('span', { class: check.status === 'passed' ? 'mark ok' : 'mark bad' }, t(check.status === 'passed' ? 'kept' : 'notKept')),
+    check.status === 'passed' ? t('kept') : h('span', { class: 'mark over' }, sign('warning'), t('notKept')),
     [check.source, check.note, check.warning].filter(Boolean).join('. '),
   ]);
   const columns = [
@@ -104,7 +104,7 @@ function partSheet(part: Part): HTMLElement {
     table(columns, given.map(({ step }) => [maths(step.symbol), titleOf(step), maths(step.value)]), 'values'),
     h('h3', null, t('steps')),
     stepList(sheet, steps.map(({ number }) => number)),
-    sheet.same && h('p', { class: 'all-same' }, icon('check', 14), t('allSame')),
+    sheet.same && h('p', { class: 'all-same' }, sign('ok'), t('allSame')),
     (part.calculation?.notes.length ?? 0) > 0 && h('ul', { class: 'notes' }, part.calculation?.notes.map((note) => h('li', null, note)) ?? []),
     h('h3', null, t('nav.methods')),
     sheet.methods.map((method) => h('div', { class: 'method' }, h('h4', null, method.title), methodText(method, false))),

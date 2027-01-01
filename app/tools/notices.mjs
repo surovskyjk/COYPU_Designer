@@ -1,5 +1,5 @@
 // Writes THIRD_PARTY_NOTICES.md: what the Windows build contains besides this repository, with the texts of the licences.
-// Run after a change of Cargo.lock or package-lock.json: npm run notices
+// Run after a change of Cargo.lock, package-lock.json or a font in src/coypu: npm run notices
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -41,7 +41,13 @@ function modules() {
     .sort(byName);
 }
 
-const LICENCE_FILE = /^(licen[cs]e|copying|copyright|notice|unlicense)/i;
+/** The fonts that lie in the repository itself. */
+function fonts() {
+  const folder = join(root, 'app', 'src', 'coypu', 'fonts');
+  return [{ name: 'IBM Plex Sans', version: '3.006', license: 'OFL-1.1', folder }];
+}
+
+const LICENCE_FILE = /^(licen[cs]e|copying|copyright|notice|ofl|unlicense)/i;
 
 /** Every text once, with the packages that carry it. */
 function licences(all) {
@@ -58,7 +64,7 @@ function licences(all) {
 }
 
 const table = (all) => all.map(({ name, version, license }) => `| ${name} | ${version} | ${license} |`).join('\n');
-const [rust, npm] = [crates(), modules()];
+const [rust, npm] = [crates(), [...fonts(), ...modules()].sort(byName)];
 const missing = [...rust, ...npm].filter(({ license }) => !license);
 if (missing.length > 0) throw new Error(`no licence is named by ${missing.map(({ name }) => name).join(', ')}`);
 
@@ -71,7 +77,8 @@ const texts = [...found].map(
 const document = `# Third-party notices
 
 COYPU Designer is under the MIT licence, see LICENSE. The app for Windows contains the components below, each under its own
-licence. \`app/tools/notices.mjs\` writes this file from the lock files; do not change it by hand.
+licence. \`app/tools/notices.mjs\` writes this file from the lock files and the fonts in
+\`app/src/coypu\`; do not change it by hand.
 
 Crates under MPL-2.0 are used unchanged. Their source is on [crates.io](https://crates.io).
 

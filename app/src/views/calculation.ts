@@ -1,6 +1,6 @@
 // The page where a calculation is entered: the input on the left, the results and the steps to one of them on the right.
 import type { Item, JsonObject, Outcome, Part, PartName } from '../api';
-import { ask, button, h, icon, panel } from '../dom';
+import { ask, button, h, panel, sign } from '../dom';
 import { PARTS } from '../form/fields';
 import { partForm, type Form } from '../form/form';
 import { limitsForm, newLimit, type LimitsForm } from '../form/limits';
@@ -84,14 +84,14 @@ export const calculationView: ViewFactory = (frame) => {
       () =>
         void ask(t('removePart'), [t('removePartText', t(part))], [
           { value: 'cancel', label: t('cancel') },
-          { value: 'remove', label: t('remove'), kind: 'danger' },
+          { value: 'remove', label: t('remove') },
         ]).then((answer) => {
           if (answer !== 'remove') return;
           delete now[part];
           edited();
           openTab(part);
         }),
-      'link danger',
+      'link quiet',
     );
 
   /** A calculation that the item does not have yet. */
@@ -136,7 +136,7 @@ export const calculationView: ViewFactory = (frame) => {
     const groups: HTMLElement[] = [];
     if (refusals.length > 0) {
       const list = refusals.map(({ path, message }) => h('li', null, link(path, places?.label(path) ?? path), ': ', message));
-      groups.push(h('div', { class: 'open refused' }, h('h3', null, icon('cross', 16), t('wrong')), h('ul', null, list)));
+      groups.push(h('div', { class: 'open refused' }, h('h3', null, sign('error'), t('wrong')), h('ul', null, list)));
     }
     if (missing.length > 0) {
       const list = (places?.needed(missing) ?? missing).map((path) => h('li', null, link(path, places?.label(path) ?? path)));
@@ -241,7 +241,7 @@ export const calculationView: ViewFactory = (frame) => {
       { class: 'panel-body' },
       last && h('div', { class: 'final' }, equation(partsOf(last))),
       stepList(sheet, numbers, { toField: (path) => form?.places.focus(path) }),
-      sheet.same && h('p', { class: 'all-same' }, icon('check', 14), t('allSame')),
+      sheet.same && h('p', { class: 'all-same' }, sign('ok'), t('allSame')),
       notes.length > 0 && h('div', { class: 'notes' }, h('h3', null, t('notes')), h('ul', null, notes.map((note) => h('li', null, note)))),
     );
     return { rows, steps: [panel('derivation', t('stepsTo', label), [body], [copyChain(sheet, numbers)])] };

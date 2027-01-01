@@ -1,7 +1,7 @@
 // Examples with known results. They are worked out anew each time this page is opened, in the same way as a
 // calculation of the user.
 import { api, type Example, type PartName } from '../api';
-import { button, entry, h, icon, panel } from '../dom';
+import { button, entry, h, panel, sign } from '../dom';
 import { openItem } from '../files';
 import { partForm } from '../form/form';
 import { language, t } from '../i18n';
@@ -46,7 +46,7 @@ export const examplesView: ViewFactory = (frame) => {
   api.examples(language()).then((examples) => {
     const passed = examples.filter((example) => example.passed).length;
     const all = passed === examples.length;
-    summary.classList.add(all ? 'ok' : 'bad');
+    if (!all) summary.classList.add('error');
     summary.replaceChildren(t('examplesPassed', passed, examples.length), all ? '' : ` ${t('examplesFailed')}`);
     show(examples);
   }, tell);
@@ -54,7 +54,7 @@ export const examplesView: ViewFactory = (frame) => {
 };
 
 function agreement(passed: boolean): HTMLElement {
-  return h('span', { class: passed ? 'mark ok' : 'mark bad' }, icon(passed ? 'check' : 'cross', 14), h('span', { class: 'sr-only' }, t(passed ? 'agrees' : 'disagrees')));
+  return h('span', { class: passed ? 'mark ok' : 'mark error' }, sign(passed ? 'ok' : 'error'), h('span', { class: 'sr-only' }, t(passed ? 'agrees' : 'disagrees')));
 }
 
 /** The names of inputs given as JSON pointers, in the words of the form. */

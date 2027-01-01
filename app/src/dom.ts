@@ -47,33 +47,43 @@ export function svg(tag: string, attributes: Record<string, string | number>, ..
   return element;
 }
 
-/** Icons of 24 × 24, drawn with a line. Most are those of COYPU Builder and COYPU, so that a command looks the same there. */
-const ICONS = {
-  new: 'M6 3h8l4 4v14H6zM12 11v6M9 14h6',
-  open: 'M3 7h6l2 2h10v10H3z',
-  save: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v6h10V3M7 21v-7h10v7',
-  saveAs: 'M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6M7 3v5h6V3M18 14v7M14.5 17.5h7',
-  copy: 'M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
-  export: 'M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M12 4v11M8 11l4 4 4-4',
-  report: 'M5 3h9l5 5v13H5zM14 3v5h5M9 13h6M9 17h6',
-  print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
+// The icons and signs of the COYPU design manual, as they are in its files.
+const FILES = import.meta.glob<string>('./coypu/icons/**/*.svg', { query: '?raw', import: 'default', eager: true });
+
+export type IconName = 'add' | 'copy' | 'delete' | 'down' | 'export' | 'file' | 'open' | 'print' | 'report' | 'save' | 'up' | keyof typeof OWN;
+/** Warning: a limit of the user is not kept. Error: something cannot be used or has failed. Ok: something has worked. */
+export type SignName = 'error' | 'ok' | 'warning';
+
+/** The manual has no icons for the choice of colours yet, so these stay until that choice has its own window. */
+const OWN = {
   system: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16M15 5v14M18 7.5v9',
   light: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   dark: 'M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z',
-  check: 'M5 12l5 5 9-10',
-  cross: 'M6 6l12 12M18 6 6 18',
-  warn: 'M12 3 2 21h20zM12 10v5M12 18h.01',
-  plus: 'M12 5v14M5 12h14',
-  up: 'M12 19V5M6 11l6-6 6 6',
-  down: 'M12 5v14M6 13l6 6 6-6',
 } as const;
 
-export type IconName = keyof typeof ICONS;
+/** Makes the elements that a file of the manual names. It holds one `svg` with shapes and nothing else, which a test checks. */
+function drawing(file: string, size: number, kind: string): SVGElement {
+  const [root, ...shapes] = [...(FILES[`./coypu/icons/${file}.svg`] ?? '').matchAll(/<(\w+)([^>]*)>/g)].map(([, tag = '', attributes = '']) =>
+    svg(tag, Object.fromEntries([...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]))),
+  );
+  if (!root) throw new Error(`no drawing ${file}`);
+  root.append(...shapes);
+  for (const [name, value] of Object.entries({ width: size, height: size, class: kind, 'aria-hidden': 'true' })) root.setAttribute(name, String(value));
+  return root;
+}
 
-export function icon(name: IconName, size = 18): SVGElement {
-  const attributes = { viewBox: '0 0 24 24', width: size, height: size, class: 'icon', 'aria-hidden': 'true' };
-  return svg('svg', attributes, svg('path', { d: ICONS[name] }));
+export function icon(name: IconName, size = 20): SVGElement {
+  // The manual has the arrow down alone.
+  if (name === 'up') return drawing('down', size, 'icon turned');
+  if (!(name in OWN)) return drawing(name, size, 'icon');
+  const line = { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  const attributes = { viewBox: '0 0 24 24', width: size, height: size, class: 'icon', 'aria-hidden': 'true', ...line };
+  return svg('svg', attributes, svg('path', { d: OWN[name as keyof typeof OWN] }));
+}
+
+/** The sign of a state. Its colour never says anything alone: words stand beside it, for the eye or for a screen reader. */
+export function sign(name: SignName): SVGElement {
+  return drawing(`signs/${name}`, 16, `sign ${name}`);
 }
 
 export function button(label: string, onclick: () => void, kind = '', name?: IconName): HTMLButtonElement {
@@ -108,7 +118,7 @@ export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
     toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     document.body.append(toasts);
   }
-  const element = h('div', { class: `toast toast-${kind}` }, icon(kind === 'ok' ? 'check' : 'warn', 16), h('span', null, message));
+  const element = h('div', { class: `toast toast-${kind}` }, sign(kind), h('span', null, message));
   // The newest good news is enough; what went wrong stays until its time is over.
   toasts.querySelector('.toast-ok')?.remove();
   toasts.append(element);
@@ -119,7 +129,7 @@ export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
 export function ask<T extends string>(
   title: string,
   body: (Node | string)[],
-  buttons: { value: T; label: string; kind?: 'primary' | 'danger' }[],
+  buttons: { value: T; label: string; kind?: 'primary' }[],
 ): Promise<T | null> {
   return new Promise((resolve) => {
     const dialog = h('dialog', { class: 'modal', 'aria-labelledby': 'dialog-title' });

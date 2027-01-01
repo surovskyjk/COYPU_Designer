@@ -1,5 +1,5 @@
-import '@fontsource-variable/open-sans';
 import '@fontsource/stix-two-math/math-400.css';
+import './coypu/dist/coypu.css';
 import './styles/main.css';
 
 import { api, type Theme } from './api';
@@ -59,7 +59,13 @@ const frame: Frame = {
 
 function setTheme(theme: Theme): void {
   store.theme = theme;
-  document.documentElement.dataset['theme'] = theme;
+  showTheme(theme);
+}
+
+/** Without a name of a theme the values of the manual follow the system. */
+function showTheme(theme: Theme): void {
+  if (theme === 'system') delete document.documentElement.dataset['theme'];
+  else document.documentElement.dataset['theme'] = theme;
 }
 
 function showPage(): void {
@@ -136,6 +142,9 @@ async function start(): Promise<void> {
   document.addEventListener('keydown', shortcut);
   document.addEventListener('keydown', stay);
   document.addEventListener('contextmenu', stay);
+  // Paper is light, whatever the window is.
+  addEventListener('beforeprint', () => showTheme('light'));
+  addEventListener('afterprint', () => showTheme(store.theme));
   await api.onCloseRequested(() => void closeWindow());
   showShell();
   showPage();

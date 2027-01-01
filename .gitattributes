@@ -1,2 +1,6 @@
 * text=auto eol=lf
 THIRD_PARTY_NOTICES.md linguist-generated
+# Copies from the design manual stay as they are, to the byte.
+app/src/coypu/** -text
+app/src/coypu/README.md text
+app/src/coypu/source.json text
