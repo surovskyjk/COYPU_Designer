@@ -42,6 +42,9 @@ What the program says about its own work:
 - **Layers** stand as in the track, the lowest one last. A new one is added at the bottom; the arrows move it. The kind of a layer and what lies below the layers
   are not needed for the calculation. They give the surfaces their names: the **formation** under the ballast, the **subgrade surface** under the sub-ballast
   layers, and the underside of the base layers. Without them the results are named by the layer.
+- The **neutral temperature** is that of the rail without thermal force. You give it, or the program finds it from tensioning: it works out the
+  **fastening temperature** from the extension and takes it as the neutral one. It does not compare it with the **allowable fastening temperature**; check
+  that yourself by your standard.
 - A comma and a point are both a decimal mark. Do not separate thousands: a number such as 1,234, which could be meant as thousands, is refused.
 - A field also takes a sum, such as 300+64 or 900/2. When you leave the field, the result takes its place, to 12 digits. The signs are + − * and /, without brackets.
 - A new unit does not change the number that you typed.

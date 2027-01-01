@@ -86,7 +86,8 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
          the rail and its supports, 2 for the ballast and 1 for the formation; the Compendium takes 2 for the ground as \
          well.",
         "Rychlosti do 200 km/h, φ od 0,1 (velmi dobrá kolej) do 0,3 (špatná kolej), t od 0 do 3. Pro t bere Esveld 3 pro \
-         kolejnici a její podpory, 2 pro kolejové lože a 1 pro pláň; Compendium bere 2 i pro zeminu.",
+         kolejnici a její podpory, 2 pro kolejové lože a 1 pro pláň tělesa železničního spodku; Compendium bere 2 i \
+         pro zeminu.",
         "Geschwindigkeiten bis 200 km/h, φ von 0,1 (sehr gutes Gleis) bis 0,3 (schlechtes Gleis), t von 0 bis 3. Für t \
          nimmt Esveld 3 für die Schiene und ihre Stützpunkte, 2 für den Schotter und 1 für das Planum; das Compendium \
          nimmt 2 auch für den Untergrund.",
@@ -159,22 +160,22 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "Neutral temperature given by the user",
-        "Upínací teplota zadaná uživatelem",
+        "Neutrální teplota zadaná uživatelem",
         "Vom Benutzer gegebene Neutraltemperatur",
     ],
     [
         "The neutral temperature is used as given.",
-        "Upínací teplota se použije tak, jak je zadána.",
+        "Neutrální teplota se použije tak, jak je zadána.",
         "Die Neutraltemperatur wird so verwendet, wie sie gegeben ist.",
     ],
     [
         "Neutral temperatures from −20 °C to 60 °C.",
-        "Upínací teploty od −20 °C do 60 °C.",
+        "Neutrální teploty od −20 °C do 60 °C.",
         "Neutraltemperaturen von −20 °C bis 60 °C.",
     ],
     [
         "Neutral temperature from the extension of a freed rail",
-        "Upínací teplota z prodloužení uvolněné kolejnice",
+        "Upínací teplota z prodloužení uvolněné kolejnice, použitá jako neutrální teplota",
         "Neutraltemperatur aus der Verlängerung einer gelösten Schiene",
     ],
     [
@@ -228,7 +229,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     ["thickness of the layer", "tloušťka vrstvy", "Dicke der Schicht"],
     ["correction factor", "opravný součinitel", "Korrekturfaktor"],
-    ["modulus of the layer", "modul přetvárnosti vrstvy", "Verformungsmodul der Schicht"],
+    ["modulus of the layer", "modul deformace materiálu vrstvy", "Verformungsmodul der Schicht"],
     [
         "modulus of the subgrade",
         "modul přetvárnosti pod nejnižší vrstvou",
@@ -251,12 +252,12 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "equivalent modulus below the layer",
-        "ekvivalentní modul pod vrstvou",
+        "ekvivalentní modul přetvárnosti pod vrstvou",
         "äquivalenter Modul unter der Schicht",
     ],
     [
         "Equivalent modulus on top of the layer",
-        "Ekvivalentní modul na povrchu vrstvy",
+        "Ekvivalentní modul přetvárnosti na povrchu vrstvy",
         "Äquivalenter Modul auf der Schicht",
     ],
     [
@@ -414,7 +415,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     [
         "Load of a wheel, weighted by its share in the deflection",
-        "Síla kola vážená jeho podílem na průhybu",
+        "Kolová síla vážená podílem kola na průhybu",
         "Radlast, gewichtet mit ihrem Anteil an der Durchbiegung",
     ],
     ["load of the wheel", "kolová síla", "Radlast"],
@@ -638,10 +639,10 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     // ------------------------------------------------------------------------------------- symbols: welded rail
     [
         "Neutral temperature after tensioning",
-        "Upínací teplota po napnutí",
+        "Upínací teplota po napnutí, použitá jako neutrální teplota",
         "Neutraltemperatur nach dem Spannen",
     ],
-    ["neutral temperature", "upínací teplota", "Neutraltemperatur"],
+    ["neutral temperature", "neutrální teplota", "Neutraltemperatur"],
     [
         "rail temperature during the work",
         "teplota kolejnice při práci",
@@ -811,7 +812,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
     ],
     ["Formation", "Pláň tělesa železničního spodku", "Planum"],
     ["Subgrade surface", "Zemní pláň", "Erdplanum"],
-    ["Underside of the base layer", "Subpláň", "Sohle der Tragschicht"],
+    ["Underside of the base layer", "Subpláň", "Erdplanumsunterfläche"],
     ["Greatest deflection of the rail", "Největší průhyb kolejnice", "Größte Durchbiegung der Schiene"],
     [
         "Greatest uplift of the rail beside the wheels",
@@ -860,7 +861,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Dynamický součinitel pro tlak pod kolejovým ložem",
         "Dynamischer Faktor für den Druck unter dem Schotter",
     ],
-    ["Neutral temperature", "Upínací teplota", "Neutraltemperatur"],
+    ["Neutral temperature", "Neutrální teplota", "Neutraltemperatur"],
     [
         "Greatest tensile thermal force in one rail",
         "Největší tahová síla od teploty v jedné kolejnici",
@@ -1107,7 +1108,7 @@ pub(super) const TEXTS: &[[&str; 3]] = &[
         "Lateral stability of the welded rail, rail on bridges, frost, drainage, fatigue, settlement over time and the bearing \
          capacity of the ground are not calculated. The limits are the user's input; the program does not check that they are \
          the right ones.",
-        "Příčná stabilita bezstykové koleje, kolej na mostech, mráz, odvodnění, únava, sedání v čase a únosnost zeminy se \
+        "Příčná stabilita bezstykové koleje, kolejnice na mostech, promrzání, odvodnění, únava, sedání v čase a únosnost zeminy se \
          nepočítají. Meze zadává uživatel; program nekontroluje, zda jsou správné.",
         "Lagestabilität des lückenlosen Gleises, Gleis auf Brücken, Frost, Entwässerung, Ermüdung, Setzungen mit der Zeit \
          und die Tragfähigkeit des Bodens werden nicht berechnet. Die Grenzwerte gibt der Benutzer ein; das Programm prüft \

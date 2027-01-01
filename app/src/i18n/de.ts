@@ -137,10 +137,10 @@ export const de: Texts = {
   'layerKind.base': 'Tragschicht',
   under_layers: 'Unter den Schichten',
   'under_layers.none': 'Nicht angegeben',
-  'under_layers.active_zone': 'Aktive Zone',
+  'under_layers.active_zone': 'Aktivzone',
   'under_layers.natural_ground': 'Gewachsener Boden',
   'under_layers.embankment': 'Damm',
-  'under_layers.structure': 'Bauwerk (Brücke, Durchlass)',
+  'under_layers.structure': 'Kunstbauwerk (Brücke, Durchlass)',
   topOfLayer: 'Oberseite der Schicht',
   wrongOrder:
     'Die Arten passen nicht zur Reihenfolge: Von oben nach unten liegen Schotter, Schutzschichten und Tragschichten. Bis dahin haben die Flächen keine Namen.',

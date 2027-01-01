@@ -41,6 +41,8 @@ Co program říká o své práci:
 - **Vrstvy** leží jako v koleji, nejnižší je poslední. Nová se přidá dole; šipkami ji posunete. Druh vrstvy a to, co leží pod vrstvami, výpočet nepotřebuje. Dávají
   plochám jména: **pláň tělesa železničního spodku** pod kolejovým ložem, **zemní pláň** pod konstrukční vrstvou a **subpláň** pod podkladní vrstvou. Bez nich se
   výsledky jmenují podle vrstvy.
+- **Neutrální teplota** je teplota kolejnice bez síly od teploty. Buď ji zadáte, nebo ji program určí z napínání: spočítá **upínací teplotu**
+  z prodloužení a dál ji bere jako neutrální. S **dovolenou upínací teplotou** ji neporovnává, to zkontrolujte sami podle předpisu.
 - Desetinnou značkou může být čárka i tečka. Tisíce neoddělujte: číslo jako 1.234, které by mohlo znamenat tisíce, program odmítne.
 - Do pole lze napsat i výpočet, například 300+64 nebo 900/2. Až pole opustíte, nahradí ho výsledek na 12 číslic. Znaménka jsou + − * a /, bez závorek.
 - Změna jednotky nemění číslo, které jste zadali.
