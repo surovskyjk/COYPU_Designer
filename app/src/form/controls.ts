@@ -2,7 +2,7 @@
 import { h } from '../dom';
 import { decimalMark, t } from '../i18n';
 import { unitText } from './fields';
-import { parseNumber, writeNumber } from './number';
+import { isSum, parseNumber, writeNumber } from './number';
 
 let count = 0;
 
@@ -75,16 +75,29 @@ export function textInput(value: string, longest: number, onchange: (value: stri
   return element;
 }
 
-/** What a number field tells: a number, nothing, or a text that is not a number. */
+/** What a number field tells: a number or a sum, nothing, or a text that is neither. */
 export type Typed = { value: number } | { empty: true } | { text: string; problem: string };
 
+/**
+ * `onproblem` gets what is wrong once the field is left or the key Enter is pressed, and nothing while the user still
+ * types: half a number is no mistake. A sum then gives place to its result.
+ */
 export function numberInput(
   start: { value?: number | undefined; text?: string | undefined },
   onchange: (typed: Typed) => void,
+  onproblem: (problem: string) => void,
 ): HTMLInputElement {
   const shown = start.text ?? (start.value === undefined ? '' : writeNumber(start.value, decimalMark()));
   const element = h('input', { type: 'text', inputmode: 'decimal', value: shown, autocomplete: 'off', spellcheck: 'false', class: 'number' });
-  element.addEventListener('input', () => onchange(typed(element.value)));
+  element.addEventListener('input', () => {
+    onproblem('');
+    onchange(typed(element.value));
+  });
+  element.addEventListener('change', () => {
+    const read = typed(element.value);
+    if ('problem' in read) onproblem(read.problem);
+    else if ('value' in read && isSum(element.value)) element.value = writeNumber(read.value, decimalMark());
+  });
   return element;
 }
 
@@ -101,7 +114,7 @@ export function problemOf(text: string): string {
   if (problem === 'both') return t('bothSeparators');
   // A text that was refused in one language and is a number in the other one still has to be looked at.
   if (problem === 'two_ways') {
-    const plain = text.trim();
+    const plain = ('part' in parsed && parsed.part) || text.trim();
     return t('twoWays', plain, plain.replace(/[.,]/, ''), plain.replace(/[.,]/, decimalMark()));
   }
   return t('notANumber', text.trim());

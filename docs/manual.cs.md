@@ -42,6 +42,7 @@ Co program říká o své práci:
   plochám jména: **pláň tělesa železničního spodku** pod kolejovým ložem, **zemní pláň** pod konstrukční vrstvou a **subpláň** pod podkladní vrstvou. Bez nich se
   výsledky jmenují podle vrstvy.
 - Desetinnou značkou může být čárka i tečka. Tisíce neoddělujte: číslo jako 1.234, které by mohlo znamenat tisíce, program odmítne.
+- Do pole lze napsat i výpočet, například 300+64 nebo 900/2. Až pole opustíte, nahradí ho výsledek na 12 číslic. Znaménka jsou + − * a /, bez závorek.
 - Změna jednotky nemění číslo, které jste zadali.
 - **Mezní hodnoty** zadáváte vy podle norem a požadavků projektu. Program žádné neobsahuje.
   U výsledku zvolte **Přidat mez**, nebo na mez klepněte a upravte ji. Napište k ní zdroj, objeví se v každém dokumentu.

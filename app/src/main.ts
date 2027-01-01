@@ -263,6 +263,8 @@ async function start(): Promise<void> {
   document.addEventListener('keydown', shortcut);
   document.addEventListener('keydown', stay);
   document.addEventListener('focusout', seal);
+  // The key Enter in a field ends a step too.
+  document.addEventListener('change', seal);
   document.addEventListener('contextmenu', stay);
   // Paper is light, whatever the window is.
   addEventListener('beforeprint', () => showTheme('light'));

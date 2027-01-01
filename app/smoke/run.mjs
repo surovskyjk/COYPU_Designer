@@ -80,6 +80,8 @@ class Page {
       return found ? document.getElementById(found.htmlFor) : null;
     };
     if (!(await this.window.write(find, label, text))) throw new Error(`no field "${label}"`);
+    // A text is checked when its field is left.
+    await this.run(() => document.activeElement.blur());
   }
 
   async picture(name) {
@@ -148,11 +150,12 @@ async function main() {
   await page.sees('“3038x” is not a number.');
   await page.type('Second moment of area', '3,038');
   await page.sees('“3,038” can be read in two ways. Write 3038 or 3.038.');
-  await page.type('Second moment of area', '3038.3');
+  await page.type('Second moment of area', '3000 + 38,3');
 
   // What was typed can be taken back and made again.
   const inertia = () => page.run(() => document.getElementById([...document.querySelectorAll('label')].find(({ innerText }) => innerText === 'Second moment of area').htmlFor).value);
   const before = await inertia();
+  check(before === '3038.3', 'a sum gives place to its result');
   // The buttons and the line at the bottom name the change.
   await page.press('Undo (Ctrl Z): Second moment of area');
   check((await inertia()) !== before, 'a change is taken back');

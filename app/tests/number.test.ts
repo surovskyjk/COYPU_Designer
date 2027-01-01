@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { chainage, parseNumber, typeset, writeNumber } from '../src/form/number';
+import { chainage, isSum, parseNumber, typeset, writeNumber } from '../src/form/number';
 
 test.each([
   ['210', 210],
@@ -18,8 +18,41 @@ test.each([
   for (const mark of ['.', ',']) expect(parseNumber(text, mark)).toEqual({ value });
 });
 
-test.each(['x', '1e', '1,2,3', '1.2.3', '--1', '1-2', '0x10', 'Infinity', 'NaN', '1e999', '12 mm', '½'])('%j is not a number', (text) => {
+test.each(['x', '1e', '1e-', '1,2,3', '1.2.3', '--1', '0x10', 'Infinity', 'NaN', '1e999', '12 mm', '½'])('%j is not a number', (text) => {
   expect(parseNumber(text, '.')).toEqual({ problem: 'not_a_number' });
+});
+
+test.each([
+  ['300+64', 364],
+  ['900/2', 450],
+  ['2,5 + 1.8', 4.3],
+  ['0.1+0.2', 0.3],
+  ['10-2*3', 4],
+  ['10-4/2-1', 7],
+  ['-5+2', -3],
+  ['5--2', 7],
+  ['3*-2', -6],
+  ['1e3-1', 999],
+  ['12 500 + 3', 12503],
+  ['3\u00d72\u00b72\u00f74', 3],
+  ['7\u22122', 5],
+  ['1/3', 0.333333333333],
+])('the sum %j gives its result', (text, value) => {
+  for (const mark of ['.', ',']) expect(parseNumber(text, mark)).toEqual({ value });
+  expect(isSum(text)).toBe(true);
+});
+
+test.each(['300+', '300+64+', '+', '3**2', '2+x', '(1+2)*3', '1/0', '0/0', '1e308*10', '2+3 mm', '1:2'])('%j is no sum that can be worked out', (text) => {
+  expect(parseNumber(text, '.')).toEqual({ problem: 'not_a_number' });
+});
+
+test('a plain number is no sum and keeps its digits', () => {
+  for (const text of ['-30', '\u221230', '1.15e-5', '1E+3', '0,1234567890123456']) expect(isSum(text)).toBe(false);
+});
+
+test('a number in a sum that could be read in two ways is refused and named', () => {
+  expect(parseNumber('5+1,234', '.')).toEqual({ problem: 'two_ways', part: '1,234' });
+  expect(parseNumber('5+1,234', ',')).toEqual({ value: 6.234 });
 });
 
 test('a comma and a point together are read differently by different people', () => {
