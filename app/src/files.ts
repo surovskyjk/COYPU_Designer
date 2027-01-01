@@ -10,7 +10,7 @@ async function mayLeave(): Promise<boolean> {
   const answer = await ask(t('unsavedTitle'), [t('unsavedText', store.calculation.name)], [
     { value: 'cancel', label: t('cancel') },
     { value: 'drop', label: t('dontSave') },
-    { value: 'save', label: t('save'), kind: 'primary' },
+    { value: 'save', label: t('save'), kind: 'main' },
   ]);
   if (answer === 'drop') return true;
   return answer === 'save' && (await save(false));

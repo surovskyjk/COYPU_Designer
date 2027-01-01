@@ -10,6 +10,11 @@ import type { ViewFactory } from './view';
 /** The method that was read last, also after a look at another page. */
 let chosen = '';
 
+/** Shows a method the next time that the page is open. */
+export function chooseMethod(id: string): void {
+  chosen = id;
+}
+
 export const methodsView: ViewFactory = () => {
   const list = h('div', { class: 'entries' }, h('p', { class: 'muted' }, t('calculating')));
   const detail = h('div', { class: 'detail' });

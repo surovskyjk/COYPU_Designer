@@ -2,6 +2,7 @@
 import type { Language } from '../api';
 import { chainage, typeset } from '../form/number';
 import { cs } from './cs';
+import { COUNTS } from './counts';
 import { de } from './de';
 import { en, type TextKey, type Texts } from './en';
 
@@ -39,6 +40,11 @@ export function systemLanguage(languages: readonly string[]): Language {
 export function t(key: TextKey, ...values: (string | number)[]): string {
   const parts = LANGUAGES[current].texts[key].split('{}');
   return parts.reduce((text, part, i) => `${text}${values[i - 1] ?? ''}${part}`);
+}
+
+/** How many of the limits are kept, or, where one is not, how many are not. */
+export function countKept(kept: number, all: number): string {
+  return kept === all ? COUNTS[current].kept(all, all) : COUNTS[current].notKept(all - kept, all);
 }
 
 /** The mark before the decimals. */

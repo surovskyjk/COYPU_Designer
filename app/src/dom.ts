@@ -33,7 +33,7 @@ export function append(element: Element, children: (Child | Child[])[]): void {
 export function prose(text: string): (Node | string)[] {
   return text.split(/(\b\p{L}_[\p{L}\d]+)/u).map((part, i) => {
     const [letter = '', index = ''] = part.split('_');
-    return i % 2 === 1 ? h('span', { class: 'symbol' }, h('i', null, letter), h('sub', null, index)) : part;
+    return i % 2 === 1 ? h('span', { class: 'math-symbol' }, h('i', null, letter), h('sub', null, index)) : part;
   });
 }
 
@@ -50,16 +50,30 @@ export function svg(tag: string, attributes: Record<string, string | number>, ..
 // The icons and signs of the COYPU design manual, as they are in its files.
 const FILES = import.meta.glob<string>('./coypu/icons/**/*.svg', { query: '?raw', import: 'default', eager: true });
 
-export type IconName = 'add' | 'copy' | 'delete' | 'down' | 'export' | 'file' | 'open' | 'print' | 'report' | 'save' | 'up' | keyof typeof OWN;
-/** Warning: a limit of the user is not kept. Error: something cannot be used or has failed. Ok: something has worked. */
-export type SignName = 'error' | 'ok' | 'warning';
-
-/** The manual has no icons for the choice of colours yet, so these stay until that choice has its own window. */
-const OWN = {
-  system: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16M15 5v14M18 7.5v9',
-  light: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
-  dark: 'M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z',
-} as const;
+export type IconName =
+  | 'add'
+  | 'close'
+  | 'copy'
+  | 'delete'
+  | 'down'
+  | 'edit'
+  | 'export'
+  | 'file'
+  | 'help'
+  | 'open'
+  | 'print'
+  | 'redo'
+  | 'report'
+  | 'right'
+  | 'save'
+  | 'settings'
+  | 'undo'
+  | 'up';
+/**
+ * Warning: a limit of the user is not kept. Error: something cannot be used or has failed. Ok: something has worked.
+ * In the tree of calculations, done: worked out, and every limit is kept; waiting: something is still to be entered.
+ */
+export type SignName = 'done' | 'error' | 'ok' | 'waiting' | 'warning';
 
 /** Makes the elements that a file of the manual names. It holds one `svg` with shapes and nothing else, which a test checks. */
 function drawing(file: string, size: number, kind: string): SVGElement {
@@ -73,12 +87,9 @@ function drawing(file: string, size: number, kind: string): SVGElement {
 }
 
 export function icon(name: IconName, size = 20): SVGElement {
-  // The manual has the arrow down alone.
-  if (name === 'up') return drawing('down', size, 'icon turned');
-  if (!(name in OWN)) return drawing(name, size, 'icon');
-  const line = { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-  const attributes = { viewBox: '0 0 24 24', width: size, height: size, class: 'icon', 'aria-hidden': 'true', ...line };
-  return svg('svg', attributes, svg('path', { d: OWN[name as keyof typeof OWN] }));
+  const kind = size < 20 ? 'icon small' : 'icon';
+  // The manual has no arrow up.
+  return name === 'up' ? drawing('down', size, `${kind} turned`) : drawing(name, size, kind);
 }
 
 /** The sign of a state. Its colour never says anything alone: words stand beside it, for the eye or for a screen reader. */
@@ -87,12 +98,40 @@ export function sign(name: SignName): SVGElement {
 }
 
 export function button(label: string, onclick: () => void, kind = '', name?: IconName): HTMLButtonElement {
-  return h('button', { type: 'button', class: `btn ${kind}`.trim(), onclick }, name && icon(name, 16), label);
+  return h('button', { type: 'button', class: `button ${kind}`.trim(), onclick }, name && icon(name, 16), label);
 }
 
-/** A button that shows only its icon; the label is for a screen reader and the tooltip. */
-export function iconButton(label: string, name: IconName, onclick: () => void, disabled = false): HTMLButtonElement {
-  return h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, disabled, onclick }, icon(name, 16));
+/** A button that shows only its icon; the label is for a screen reader and the tooltip. `off` says why it cannot be used now. */
+export function iconButton(label: string, name: IconName, onclick: () => void, off: string | false = false): HTMLButtonElement {
+  const attributes = { type: 'button', class: 'icon-button', 'aria-label': label, 'aria-disabled': off ? 'true' : null, title: off || label };
+  return h('button', { ...attributes, onclick: () => !off && onclick() }, icon(name, 16));
+}
+
+/**
+ * Buttons that the key Tab enters once, and in which the arrows move. A page may change them at any time. `start` finds
+ * the button where Tab enters first. Gives a function that looks for it anew.
+ */
+export function roving(place: HTMLElement, [back, on]: [string, string], start?: string): () => void {
+  const all = () => [...place.querySelectorAll('button')];
+  const stop = (to?: Element | null) => {
+    const buttons = all();
+    const one = to ?? (start && place.querySelector(start)) ?? buttons[0];
+    for (const button of buttons) button.tabIndex = button === one ? 0 : -1;
+  };
+  place.addEventListener('focusin', (event) => {
+    const button = (event.target as Element).closest('button');
+    if (button) stop(button);
+  });
+  place.addEventListener('keydown', (event) => {
+    const buttons = all();
+    const here = buttons.indexOf(event.target as HTMLButtonElement);
+    const next = { [back]: here - 1, [on]: here + 1, Home: 0, End: buttons.length - 1 }[event.key];
+    if (here < 0 || next === undefined) return;
+    buttons[Math.max(0, Math.min(next, buttons.length - 1))]?.focus();
+    event.preventDefault();
+  });
+  stop();
+  return stop;
 }
 
 /** A docked panel: a bar with its title and, at the right, what can be done with it. */
@@ -125,29 +164,82 @@ export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
   setTimeout(() => element.remove(), kind === 'ok' ? 4500 : 9000);
 }
 
-/** A question on top of the page. Gives the value of the pressed button, or null after Escape. */
-export function ask<T extends string>(
-  title: string,
-  body: (Node | string)[],
-  buttons: { value: T; label: string; kind?: 'primary' }[],
-): Promise<T | null> {
+/** A button of a dialog. The dialog stays open where `press` gives false. */
+export interface Answer {
+  label: string;
+  kind?: string;
+  press?: () => boolean | void;
+}
+
+/** A window on top of the page. The promise ends when it is closed, by a button or by Escape. `window` gets a way to close it from the code. */
+export function showDialog(title: string, body: Child[], answers: Answer[], kind = '', window: { close: () => void } = { close: () => {} }): Promise<void> {
   return new Promise((resolve) => {
-    const dialog = h('dialog', { class: 'modal', 'aria-labelledby': 'dialog-title' });
-    const done = (value: T | null) => {
+    const dialog = h('dialog', { class: `modal ${kind}`.trim(), 'aria-labelledby': 'dialog-title' });
+    const close = () => {
       dialog.close();
       dialog.remove();
-      resolve(value);
+      resolve();
     };
+    window.close = close;
+    const press = ({ press }: Answer) => {
+      if (press?.() !== false) close();
+    };
+    const last = answers[answers.length - 1];
+    const submit = (event: Event) => {
+      event.preventDefault();
+      if (last) press(last);
+    };
+    // The key Enter in a field means the last button.
+    const buttons = answers.map((answer) =>
+      answer === last
+        ? h('button', { type: 'submit', class: `button ${answer.kind ?? ''}`.trim() }, answer.label)
+        : button(answer.label, () => press(answer), answer.kind),
+    );
     dialog.append(
       h('h2', { id: 'dialog-title' }, title),
-      h('div', { class: 'modal-body' }, ...body.map((part) => (typeof part === 'string' ? h('p', null, part) : part))),
-      h('div', { class: 'modal-actions' }, buttons.map(({ value, label, kind }) => button(label, () => done(value), kind))),
+      h('form', { onsubmit: submit }, h('div', { class: 'modal-body' }, body), h('div', { class: 'modal-actions' }, buttons)),
     );
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
-      done(null);
+      close();
     });
     document.body.append(dialog);
     dialog.showModal();
   });
+}
+
+/** A question on top of the page. Gives the value of the pressed button, or null after Escape. */
+export async function ask<T extends string>(
+  title: string,
+  body: (Node | string)[],
+  buttons: { value: T; label: string; kind?: 'main' }[],
+): Promise<T | null> {
+  let answer: T | null = null;
+  const answers = buttons.map(({ value, label, kind }): Answer => ({ label, ...(kind && { kind }), press: () => void (answer = value) }));
+  await showDialog(title, body.map((part) => (typeof part === 'string' ? h('p', null, part) : part)), answers);
+  return answer;
+}
+
+/** Asks for one line of text. Gives null after Escape. `empty` says that nothing is an answer too. */
+export async function askText(title: string, label: string, value: string, texts: { cancel: string; use: string }, more: { empty?: string } = {}): Promise<string | null> {
+  let answer: string | null = null;
+  const input = h('input', { type: 'text', id: 'dialog-text', maxlength: 200, spellcheck: 'false', autocomplete: 'off', placeholder: more.empty });
+  input.value = value;
+  const use = () => {
+    const text = input.value.trim();
+    if (!text && more.empty === undefined) {
+      input.focus();
+      return false;
+    }
+    answer = text;
+    return true;
+  };
+  const shown = showDialog(title, [h('div', { class: 'value-row stacked' }, h('label', { for: input.id }, label), input)], [
+    { label: texts.cancel },
+    { label: texts.use, kind: 'main', press: use },
+  ]);
+  input.focus();
+  input.select();
+  await shown;
+  return answer;
 }

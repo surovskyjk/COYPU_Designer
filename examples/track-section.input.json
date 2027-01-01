@@ -37,6 +37,7 @@
           {
             "key": "sub_ballast",
             "name": "Sub-ballast",
+            "kind": "sub_ballast",
             "thickness": {
               "value": 150,
               "unit": "mm"
@@ -49,6 +50,7 @@
           {
             "key": "ballast",
             "name": "Ballast",
+            "kind": "ballast",
             "thickness": {
               "value": 0.3,
               "unit": "m"

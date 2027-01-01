@@ -60,14 +60,14 @@ class Page {
 
   /** Waits for a text on the page. */
   sees(text, within = 'body') {
-    const found = (text, within) => document.querySelector(within)?.innerText.includes(text) ?? false;
+    const found = (text, within) => (document.querySelector(within)?.innerText ?? document.querySelector(within)?.textContent)?.includes(text) ?? false;
     return this.until(`"${text}"`, found, text, within);
   }
 
-  /** Presses the button with this name, as the user would. */
+  /** Presses the button with this name, as the user would. In a window, that of the window. */
   async press(name) {
     const find = (name) =>
-      [...document.querySelectorAll('button')].find((button) =>
+      [...(document.querySelector('dialog') ?? document).querySelectorAll('button')].find((button) =>
         [...button.innerText.split('\n'), button.ariaLabel].some((text) => text?.trim() === name),
       ) ?? null;
     if (!(await this.window.click(find, name))) throw new Error(`no button "${name}"`);
@@ -76,7 +76,7 @@ class Page {
   /** Types into the field with this label. */
   async type(label, text) {
     const find = (label) => {
-      const found = [...document.querySelectorAll('label')].find((element) => element.innerText.trim() === label);
+      const found = [...(document.querySelector('dialog') ?? document).querySelectorAll('label')].find((element) => element.innerText.trim() === label);
       return found ? document.getElementById(found.htmlFor) : null;
     };
     if (!(await this.window.write(find, label, text))) throw new Error(`no field "${label}"`);
@@ -119,7 +119,8 @@ async function main() {
   await page.sees('line.coypud');
   await page.sees('106.4 MPa', '.result.active');
   await page.sees('km 1.200–1.450');
-  await page.sees('at −2.46 m');
+  await page.sees('−2.46 m');
+  await page.sees('1 of 3 limits is not kept', '.tree');
   const formulas = await page.run(() => ({
     made: document.querySelectorAll('.derivation math').length,
     same: document.querySelectorAll('.derivation .mark.ok').length,
@@ -136,18 +137,97 @@ async function main() {
 
   // A link to an earlier step scrolls the steps, and not the window with its commands.
   await page.run(() => [...document.querySelectorAll('.where .follow')].findLast(({ innerText }) => innerText.startsWith('(')).click());
-  const top = () => [document.querySelector('.ribbon').getBoundingClientRect().top, document.documentElement.scrollHeight - innerHeight].join();
+  const top = () => [document.querySelector('.head').getBoundingClientRect().top, document.documentElement.scrollHeight - innerHeight].join();
   check((await page.run(top)) === '0,0', 'the commands stay in their place');
 
   // A change of the user changes the results.
   await page.type('Second moment of area', '3038,3');
-  await page.sees('changes not saved');
+  await page.sees('Changes not saved');
   await page.until('another stress', () => !document.querySelector('.result.active')?.innerText.includes('106.4 MPa'));
   await page.type('Second moment of area', '3038x');
   await page.sees('“3038x” is not a number.');
   await page.type('Second moment of area', '3,038');
   await page.sees('“3,038” can be read in two ways. Write 3038 or 3.038.');
   await page.type('Second moment of area', '3038.3');
+
+  // What was typed can be taken back and made again.
+  const inertia = () => page.run(() => document.getElementById([...document.querySelectorAll('label')].find(({ innerText }) => innerText === 'Second moment of area').htmlFor).value);
+  const before = await inertia();
+  // The buttons and the line at the bottom name the change.
+  await page.press('Undo (Ctrl Z): Second moment of area');
+  check((await inertia()) !== before, 'a change is taken back');
+  await page.sees('Undone: Second moment of area', '.status');
+  await page.press('Redo (Ctrl Y): Second moment of area');
+  check((await inertia()) === before, 'and made again');
+
+  // Several wheels come at once, and the small section shows them.
+  await page.until('the section is drawn again', () => document.querySelector('.section-drawing .force') !== null);
+  const wheels = await page.run(() => document.querySelectorAll('.section-drawing .force').length);
+  await page.press('Add several wheels…');
+  await page.type('Number of wheels', '2');
+  await page.type('Position of the first one', '20');
+  await page.type('Distance between them', '1.8');
+  await page.press('Add');
+  await page.sees('This is still needed.', 'dialog');
+  await page.type('Load', '100');
+  await page.picture('wheels');
+  await page.press('Add');
+  const drawn = (count) => document.querySelectorAll('.section-drawing .force').length === count;
+  await page.until('two wheels more stand in the section', drawn, wheels + 2);
+  await page.press('Undo (Ctrl Z): Add several wheels');
+  await page.until('and are taken back together', drawn, wheels);
+
+  // The surfaces have their names in the section and between the layers.
+  await page.press('Substructure layers');
+  await page.sees('Subgrade surface', '.section-drawing');
+  await page.sees('Subgrade surface', '.form');
+  await page.picture('layers');
+  // A limit is set in a window of its own, and one that lacks its value is not taken.
+  await page.press('Add a limit');
+  await page.press('Use');
+  await page.sees('This is still needed.', 'dialog');
+  await page.press('Cancel');
+  await page.press('Rail, sleeper and ballast');
+  await page.run(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })));
+  check(await page.run(() => document.activeElement.getAttribute('role') === 'combobox'), 'the keys lead to the field for commands');
+  await page.sees('New', '.finder');
+  await page.run(() => document.activeElement.blur());
+
+  // The key Tab enters the commands once, and the arrows move in them.
+  const ribbon = await page.run(() => {
+    const buttons = [...document.querySelectorAll('.ribbon button')];
+    const stops = () => buttons.flatMap(({ tabIndex }, i) => (tabIndex === 0 ? [i] : [])).join();
+    const before = stops();
+    buttons[0].focus();
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    return [before, stops(), String(buttons.indexOf(document.activeElement))];
+  });
+  check(ribbon.join(' ') === '0 1 1', 'the commands are one stop for the key Tab');
+
+  // Esc in the field for commands empties it, and then leads back.
+  const escape = await page.run(() => {
+    const from = document.activeElement;
+    const key = (target, more) => target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...more }));
+    key(document, { key: 'k', ctrlKey: true });
+    const field = document.activeElement;
+    field.value = 'speed';
+    key(field, { key: 'Escape' });
+    const first = field.value === '' && document.activeElement === field;
+    key(field, { key: 'Escape' });
+    return first && document.activeElement === from;
+  });
+  check(escape, 'Esc leaves the field for commands in two steps');
+  const found = await page.run(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
+    const field = document.activeElement;
+    field.value = 'speed';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return document.activeElement.matches('.form input');
+  });
+  check(found, 'and it leads to a field of the calculation');
+  // The number in that field is selected, and with selected text the menu for copying is allowed.
+  await page.run(() => document.activeElement.blur());
 
   // The web view must not load the page anew and drop the work.
   const kept = await page.run(() => {
@@ -212,7 +292,7 @@ async function main() {
   // The colours and the language are remembered.
   const paper = () => page.run(() => getComputedStyle(document.body).backgroundColor);
   const start = await paper();
-  await page.press('Settings');
+  await page.press('Look');
   await page.press('Light');
   const light = await paper();
   check(start === light, 'the program begins in the light colours');
@@ -221,6 +301,7 @@ async function main() {
   check(light !== dark, 'the dark colours are others');
   await page.press('Čeština');
   await page.sees('Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.');
+  await page.press('Zavřít');
   await page.picture('czech');
   // The app is ended from outside here, and not closed as by a user. So the choices must be in its file first.
   await page.until('the settings are in their file', () => {

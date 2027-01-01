@@ -8,21 +8,38 @@
 ## First steps
 
 1. Open **Examples**. The first one is "One wheel on a rail"; its numbers are round, so every step can be followed in the head. Choose **Open as a calculation**.
-2. Change a number on the left. The results on the right change with it.
+2. Change a number under **Input**. The results on the right change with it.
 3. Click a result. Below the table you see the steps to it.
 
 To begin with an empty form, choose **New** and then what to calculate. The form says what is still missing. It never chooses a method or a value for you.
 
-**Settings** has the language and the theme: light, dark, or the same as the system.
+**Look**, at the right of the commands, has the language and the theme: light, dark, or the same as the system.
+
+## The main screen
+
+- At the left is the **tree** of all items. Each has its calculations in two groups: the superstructure (rail, sleeper and ballast; welded rail) and the substructure
+  (its layers). Beside each calculation stands how it is: a triangle where a limit is not kept, a tick where it is worked out and every limit is kept, an empty
+  circle where something is still to be entered, an octagon where something is refused.
+- In the middle is the **section** of the item, with its wheels, its layers and the surfaces between them, and below it the input. The section is a sketch: the
+  wheels and sleepers stand where you entered them, but the heights are not to scale. The blue line shows the place of the chosen result.
+- At the right are the results with their limits, those with a limit first, and the steps to the chosen one.
+
+**Ctrl Z** takes a change back, **Ctrl Y** makes it again; the line at the bottom names it. **Ctrl K** leads to the field for commands: type a part of a name to find a command, an input field, a result or
+a method.
 
 ## Input
 
 - One calculation has any number of **items**, for example "Track 1, open line" and "Turnout". Each item can have substructure layers, a rail with
   sleepers and ballast, a welded rail, and limits.
+- **Wheels** stand in a table. **Add several wheels** adds many at once, with one load and at even distances, for example a whole wagon.
+  A calculation takes up to 200.
+- **Layers** stand as in the track, the lowest one last. A new one is added at the bottom; the arrows move it. The kind of a layer and what lies below the layers
+  are not needed for the calculation. They give the surfaces their names: the **formation** under the ballast, the **subgrade surface** under the sub-ballast
+  layers, and the underside of the base layers. Without them the results are named by the layer.
 - A comma and a point are both a decimal mark. Do not separate thousands: a number such as 1,234, which could be meant as thousands, is refused.
 - A new unit does not change the number that you typed.
-- **Limits** are yours: take them from the standards and requirements of your project. The program contains none. Write the source beside the limit, and it
-  appears in every document.
+- **Limits** are yours: take them from the standards and requirements of your project. The program contains none. Choose **Add a limit** beside a
+  result, or click the limit to change it. Write its source with it, and the source appears in every document.
 - A value outside the range of a method is refused, with the range and the reason. Click the message to go to the field.
 
 ## Checking a result

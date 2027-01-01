@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::measure::{Measure, RawMeasure};
+use crate::surfaces::{surfaces, LayerKind, Surface, UnderLayers};
 use crate::{fingerprint, FORMAT_VERSION, INPUT_FORMAT};
 
 /// Greatest number of elements in a document.
@@ -201,7 +202,17 @@ pub(crate) struct SubstructureInput {
     pub method: SubstructureMethod,
     pub plate_diameter: Measure<Length>,
     pub subgrade_modulus: Measure<Pressure>,
+    #[serde(default)]
+    pub under_layers: Option<UnderLayers>,
     pub layers_from_bottom: Vec<LayerInput>,
+}
+
+impl SubstructureInput {
+    /// The surfaces from the one under the lowest layer to the top of the last.
+    pub(crate) fn surfaces(&self) -> Vec<Option<Surface>> {
+        let kinds: Vec<_> = self.layers_from_bottom.iter().map(|layer| layer.kind).collect();
+        surfaces(&kinds, self.under_layers)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -223,6 +234,8 @@ pub(crate) struct LayerInput {
     pub key: String,
     #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub kind: Option<LayerKind>,
     pub thickness: Measure<Length>,
     pub modulus: Measure<Pressure>,
 }

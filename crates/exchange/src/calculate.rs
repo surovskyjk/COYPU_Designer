@@ -486,6 +486,7 @@ fn calculate_substructure(
 
     let mut found = Vec::new();
     let mut distances = Vec::new();
+    let surfaces = input.surfaces();
     for (i, (layer, modulus)) in input.layers_from_bottom.iter().zip(&moduli).enumerate() {
         let name = layer.name.as_deref().unwrap_or(&layer.key);
         let exact = exact.as_ref().and_then(|exact| exact.get(i)).copied();
@@ -497,10 +498,19 @@ fn calculate_substructure(
                 (exact / *modulus - 1.0) * 100.0
             ));
         }
+        let label = match (surfaces.get(i + 1).copied().flatten(), layer.kind) {
+            (Some(surface), _) => language.text(surface.equivalent_modulus()).to_owned(),
+            // A key is no name for a reader, where the kind already says what the layer is.
+            (None, Some(_)) if layer.name.is_none() => language.fill(
+                "Equivalent deformation modulus on top of layer {} from below",
+                &[&(i + 1).to_string()],
+            ),
+            _ => language.fill("Equivalent deformation modulus on top of {}", &[name]),
+        };
         found.push(
             Found::of(
                 format!("substructure.equivalent_modulus.{}", layer.key),
-                language.fill("Equivalent deformation modulus on top of {}", &[name]),
+                label,
                 *modulus,
                 "MPa",
             )

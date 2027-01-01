@@ -1,6 +1,6 @@
 # Examples
 
-**These are not designs.** The names, ids, stations, rail lengths and the combination of the values are invented. Every engineering value comes
+**These are not designs.** The names, ids, stations, rail lengths and the combination of the values are invented; the kinds of the layers follow their names. Every engineering value comes
 from one of the sources below, which were opened for it. The limits are values from textbooks that show how a limit is given; they
 replace no standard and no requirement of an infrastructure manager.
 

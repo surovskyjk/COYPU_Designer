@@ -6,7 +6,7 @@ use coypu_designer_core::trace::Trace;
 use coypu_designer_core::{substructure, track, welded_rail};
 use coypu_designer_sheet::language::Language;
 use coypu_designer_sheet::methods::{describe, Described};
-use coypu_designer_sheet::steps::{sheet, Step};
+use coypu_designer_sheet::steps::{capitalised, sheet, Origin, Step};
 use serde::Serialize;
 
 use crate::calculate::{ground, refused, track_of, welded_rail_of};
@@ -53,6 +53,7 @@ pub(crate) fn sheets_at(
 ) -> Result<Vec<CalculationSheet>, Vec<Refusal>> {
     let mut sheets = Vec::new();
     let mut refusals = Vec::new();
+    let mut lowest = None;
     let mut take = |kind: &'static str,
                     methods: Vec<&'static Method>,
                     recorded: Result<Trace, Vec<InputError>>,
@@ -95,6 +96,7 @@ pub(crate) fn sheets_at(
         };
         let recorded = substructure::trace(&ground).map(|(_, trace)| trace);
         take("substructure", vec![ground.method.info()], recorded, &layer);
+        lowest = input.surfaces().first().copied().flatten();
     }
     if let Some(input) = &work.track {
         let track = track_of(input);
@@ -123,6 +125,14 @@ pub(crate) fn sheets_at(
             welded_rail::trace(&rail).map(|(_, trace)| trace),
             &no_layer,
         );
+    }
+    if let Some(surface) = lowest {
+        // The core knows no kinds of layers, so its text for this modulus fits every surface. Here the surface is known.
+        for step in sheets.iter_mut().flat_map(|sheet| &mut sheet.steps) {
+            if matches!(&step.origin, Origin::Input { field } if field == "subgrade_modulus") {
+                step.meaning = capitalised(language.text(surface.modulus_below()));
+            }
+        }
     }
     if refusals.is_empty() {
         Ok(sheets)

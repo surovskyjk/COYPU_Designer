@@ -8,20 +8,37 @@
 ## První kroky
 
 1. Otevřete **Příklady**. První z nich je „Jedno kolo na kolejnici“; má kulatá čísla, takže každý krok lze sledovat z hlavy. Zvolte **Otevřít jako výpočet**.
-2. Změňte vlevo některé číslo. Výsledky vpravo se změní s ním.
+2. Změňte v **Zadání** některé číslo. Výsledky vpravo se změní s ním.
 3. Klepněte na výsledek. Pod tabulkou uvidíte postup, který k němu vede.
 
 Chcete-li začít prázdným formulářem, zvolte **Nový** a potom, co se má počítat. Formulář řekne, co ještě chybí. Metodu ani hodnotu za vás nikdy nevybere.
 
-V části **Nastavení** je jazyk a motiv: světlý, tmavý, nebo podle systému.
+**Vzhled** vpravo mezi příkazy má jazyk a motiv: světlý, tmavý, nebo podle systému.
+
+## Hlavní obrazovka
+
+- Vlevo je **strom** všech položek. Každá má výpočty ve dvou skupinách: železniční svršek (kolejnice, pražec a lože; bezstyková kolej) a železniční spodek
+  (konstrukční a podkladní vrstvy). U každého výpočtu je vidět jeho stav: trojúhelník, když některá mez není dodržena, fajfka, když je spočítaný a všechny meze jsou
+  dodrženy, prázdný kroužek, když je ještě co zadat, osmiúhelník, když program něco odmítl.
+- Uprostřed je **řez položkou** s koly, vrstvami a plochami mezi nimi a pod ním zadání. Řez je schéma: kola a pražce stojí tam, kde jste je zadali, ale výšky nejsou
+  v měřítku. Modrá čára ukazuje místo vybraného výsledku.
+- Vpravo jsou výsledky s mezemi, nejprve ty, které mez mají, a postup k vybranému z nich.
+
+**Ctrl Z** vezme změnu zpět, **Ctrl Y** ji udělá znovu; řádek dole ji pojmenuje. **Ctrl K** vede do pole příkazů: napište část názvu a najdete příkaz, pole zadání, výsledek nebo metodu.
 
 ## Zadání
 
-- Výpočet má libovolný počet **položek**, například „Kolej 1, širá trať“ a „Výhybka“. Každá položka může mít vrstvy spodku, kolejnici s pražci a
+- Výpočet má libovolný počet **položek**, například „Kolej 1, širá trať“ a „Výhybka“. Každá položka může mít konstrukční a podkladní vrstvy, kolejnici s pražci a
   kolejovým ložem, bezstykovou kolej a mezní hodnoty.
+- **Kola** jsou v tabulce. **Přidat více kol** jich přidá najednou mnoho, se stejnou silou a ve stejných vzdálenostech, například celý vůz. Výpočet
+  jich vezme nejvýše 200.
+- **Vrstvy** leží jako v koleji, nejnižší je poslední. Nová se přidá dole; šipkami ji posunete. Druh vrstvy a to, co leží pod vrstvami, výpočet nepotřebuje. Dávají
+  plochám jména: **pláň tělesa železničního spodku** pod kolejovým ložem, **zemní pláň** pod konstrukční vrstvou a **subpláň** pod podkladní vrstvou. Bez nich se
+  výsledky jmenují podle vrstvy.
 - Desetinnou značkou může být čárka i tečka. Tisíce neoddělujte: číslo jako 1.234, které by mohlo znamenat tisíce, program odmítne.
 - Změna jednotky nemění číslo, které jste zadali.
-- **Mezní hodnoty** zadáváte vy podle norem a požadavků projektu. Program žádné neobsahuje. K mezi napište její zdroj, objeví se v každém dokumentu.
+- **Mezní hodnoty** zadáváte vy podle norem a požadavků projektu. Program žádné neobsahuje.
+  U výsledku zvolte **Přidat mez**, nebo na mez klepněte a upravte ji. Napište k ní zdroj, objeví se v každém dokumentu.
 - Hodnotu mimo rozsah metody program odmítne a uvede rozsah i důvod. Klepnutím na hlášení se dostanete k poli.
 
 ## Kontrola výsledku

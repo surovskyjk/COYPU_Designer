@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use common::every_kind;
 use coypu_designer_exchange::{
     evaluate, evaluate_work, file_sha256, from_input, read_calculation, read_input, read_result, report,
-    schema, CalculationFile, CalculationReference, Item, Refusal, Source, Status,
+    schema, CalculationFile, CalculationReference, Item, PartOutcome, Refusal, Source, Status,
 };
 use coypu_designer_sheet::language::Language;
 use serde_json::{json, Value};
@@ -371,6 +371,117 @@ fn an_item_gives_the_results_of_its_element() {
         );
         assert!(outcome.parts[0].sheet.as_ref().unwrap().same);
     }
+}
+
+/// The kinds of the layers and what lies below them give the surfaces their names, and change no number.
+#[test]
+fn the_kinds_of_the_layers_name_the_surfaces() {
+    let file = imported(&example("two-designs-not-passed"));
+    let plain = file.items.iter().find(|item| {
+        item.substructure
+            .as_ref()
+            .is_some_and(|input| input["layers_from_bottom"][1].is_object())
+    });
+    let plain = plain.unwrap();
+    let mut value = serde_json::to_value(plain).unwrap();
+    let input = &mut value["substructure"];
+    input["under_layers"] = json!("active_zone");
+    input["layers_from_bottom"][0]["kind"] = json!("base");
+    input["layers_from_bottom"][1]["kind"] = json!("sub_ballast");
+    assert!(validator(schema::CALCULATION).is_valid(&{
+        let mut file = small();
+        file["items"][0]["substructure"] = input.clone();
+        file
+    }));
+    let part = |value: &Value| item(value.clone()).evaluate(Language::Czech).parts.remove(0);
+    let (before, named) = (
+        item(serde_json::to_value(plain).unwrap())
+            .evaluate(Language::Czech)
+            .parts
+            .remove(0),
+        part(&value),
+    );
+    let surfaces = |part: &PartOutcome| part.surfaces.clone().unwrap();
+    assert_eq!(surfaces(&before).from_bottom, [None, None, None]);
+    assert_eq!(
+        surfaces(&named).from_bottom,
+        [
+            Some("Subpláň"),
+            Some("Zemní pláň"),
+            Some("Pláň tělesa železničního spodku")
+        ]
+    );
+    let labels: Vec<&str> = named.shown.iter().map(|result| result.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "Ekvivalentní modul přetvárnosti na zemní pláni",
+            "Ekvivalentní modul přetvárnosti na pláni tělesa železničního spodku"
+        ]
+    );
+    let values = |part: &PartOutcome| {
+        part.shown
+            .iter()
+            .map(|result| result.value.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(values(&before), values(&named));
+    let meanings: Vec<_> = named
+        .sheet
+        .unwrap()
+        .steps
+        .into_iter()
+        .map(|step| step.meaning)
+        .collect();
+    assert!(meanings
+        .iter()
+        .any(|meaning| meaning == "Modul přetvárnosti subpláně"));
+
+    // Every surface has its texts in every language. An unfinished calculation has the names already.
+    let input = &mut value["substructure"];
+    input["layers_from_bottom"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("name");
+    input["layers_from_bottom"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("name");
+    for kinds in [
+        ["base", "base"],
+        ["sub_ballast", "sub_ballast"],
+        ["sub_ballast", "ballast"],
+        ["ballast", "base"],
+    ] {
+        for (i, kind) in kinds.iter().enumerate() {
+            value["substructure"]["layers_from_bottom"][i]["kind"] = json!(kind);
+        }
+        for language in Language::ALL {
+            let part = item(value.clone()).evaluate(language).parts.remove(0);
+            assert_eq!(surfaces(&part).in_order, kinds != ["ballast", "base"]);
+            assert!(
+                part.shown.iter().all(|result| !result.label.contains("layer_")),
+                "{:?}",
+                part.shown
+            );
+        }
+    }
+    value["substructure"]
+        .as_object_mut()
+        .unwrap()
+        .remove("plate_diameter");
+    value["substructure"]["layers_from_bottom"][1]["kind"] = json!("sub_ballast");
+    value["substructure"]["layers_from_bottom"][0]["kind"] = json!("gravel");
+    let unfinished = part(&value);
+    assert!(unfinished.calculation.is_none());
+    assert_eq!(
+        unfinished.refusals[0].path,
+        "substructure.layers_from_bottom[0].kind"
+    );
+    assert_eq!(
+        surfaces(&unfinished).from_bottom[2],
+        Some("Pláň tělesa železničního spodku")
+    );
 }
 
 /// An unfinished calculation says what it needs. The finished ones beside it are shown, but there is no verdict.

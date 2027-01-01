@@ -124,11 +124,19 @@ export interface ShownResult {
   place?: string;
 }
 
+export interface Surfaces {
+  /** False while the kinds of the layers contradict their order. */
+  in_order: boolean;
+  from_bottom: (string | null)[];
+}
+
 export interface Part {
   type: PartName;
   missing: string[];
   refusals: Refusal[];
-  calculation?: { notes: string[] };
+  calculation?: { notes: string[]; results: { key: string; position?: { along_rail_m: number } }[] };
+  /** The names of the surfaces between the layers, the lowest first; of the layers alone. */
+  surfaces?: Surfaces;
   shown: ShownResult[];
   sheet?: Sheet;
 }

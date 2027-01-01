@@ -23,6 +23,10 @@ Status: accepted (2026-12-26). The format is in [exchange.md](../data-contracts/
    programs that follow which file came from which. A folder is refused, because it can hold the name of a person. It is
    optional: without it nothing is missing for the calculation.
 
+10. **Layers may say what they are** (2026-12-31): the optional `kind` of a layer and `under_layers`. The surfaces between the layers get their
+    names from them, and so do the labels of the results. The names are the program's, not a member of the file, so that they cannot
+    contradict the layers. Both members enter the fingerprint: the labels depend on them, and the rule for making the fingerprint stays as it is.
+
 ## Drainage comes as such a pair
 
 Builder proposes `coypu/drainage_request/1` and `coypu/drainage_result/1` (its ADR 0033, not accepted yet). They can stand beside this pair:

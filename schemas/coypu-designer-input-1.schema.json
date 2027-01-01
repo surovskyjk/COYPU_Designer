@@ -526,6 +526,15 @@
         "subgrade_modulus": {
           "$ref": "#/$defs/pressure"
         },
+        "under_layers": {
+          "enum": [
+            "active_zone",
+            "natural_ground",
+            "embankment",
+            "structure"
+          ],
+          "description": "What lies under the lowest layer; it names and draws, and changes no result"
+        },
         "layers_from_bottom": {
           "type": "array",
           "minItems": 1,
@@ -546,6 +555,14 @@
               },
               "name": {
                 "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "enum": [
+                  "ballast",
+                  "sub_ballast",
+                  "base"
+                ],
+                "description": "What the layer is; it names the surfaces, and changes no result"
               },
               "thickness": {
                 "$ref": "#/$defs/length"
