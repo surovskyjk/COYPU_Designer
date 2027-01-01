@@ -71,9 +71,10 @@ export type IconName =
   | 'up';
 /**
  * Warning: a limit of the user is not kept. Error: something cannot be used or has failed. Ok: something has worked.
+ * Outdated: the input has changed since, and the new results are not here yet.
  * In the tree of calculations, done: worked out, and every limit is kept; waiting: something is still to be entered.
  */
-export type SignName = 'done' | 'error' | 'ok' | 'waiting' | 'warning';
+export type SignName = 'done' | 'error' | 'ok' | 'outdated' | 'waiting' | 'warning';
 
 /** Makes the elements that a file of the manual names. It holds one `svg` with shapes and nothing else, which a test checks. */
 function drawing(file: string, size: number, kind: string): SVGElement {
@@ -94,7 +95,8 @@ export function icon(name: IconName, size = 20): SVGElement {
 
 /** The sign of a state. Its colour never says anything alone: words stand beside it, for the eye or for a screen reader. */
 export function sign(name: SignName): SVGElement {
-  return drawing(`signs/${name}`, 16, `sign ${name}`);
+  // The manual gives the class `outdated` to the box around old results, so the sign cannot have it.
+  return drawing(`signs/${name}`, 16, name === 'outdated' ? 'sign' : `sign ${name}`);
 }
 
 export function button(label: string, onclick: () => void, kind = '', name?: IconName): HTMLButtonElement {
@@ -149,21 +151,6 @@ export function entry(active: boolean, onclick: () => void, ...content: Child[])
   return h('button', { type: 'button', class: 'entry', 'aria-pressed': String(active), onclick }, content);
 }
 
-let toasts: HTMLElement | null = null;
-
-/** A short message in the corner. */
-export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
-  if (!toasts) {
-    toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
-    document.body.append(toasts);
-  }
-  const element = h('div', { class: `toast toast-${kind}` }, sign(kind), h('span', null, message));
-  // The newest good news is enough; what went wrong stays until its time is over.
-  toasts.querySelector('.toast-ok')?.remove();
-  toasts.append(element);
-  setTimeout(() => element.remove(), kind === 'ok' ? 4500 : 9000);
-}
-
 /** A button of a dialog. The dialog stays open where `press` gives false. */
 export interface Answer {
   label: string;
@@ -171,7 +158,11 @@ export interface Answer {
   press?: () => boolean | void;
 }
 
-/** A window on top of the page. The promise ends when it is closed, by a button or by Escape. `window` gets a way to close it from the code. */
+/**
+ * A window on top of the page. The answer of the kind `main` comes first; the last one is the safe one, and has the
+ * keyboard where there is nothing to enter. Enter in a field never presses a button. The promise ends when the window is
+ * closed, by a button or by Escape. `window` gets a way to close it from the code.
+ */
 export function showDialog(title: string, body: Child[], answers: Answer[], kind = '', window: { close: () => void } = { close: () => {} }): Promise<void> {
   return new Promise((resolve) => {
     const dialog = h('dialog', { class: `modal ${kind}`.trim(), 'aria-labelledby': 'dialog-title' });
@@ -184,20 +175,11 @@ export function showDialog(title: string, body: Child[], answers: Answer[], kind
     const press = ({ press }: Answer) => {
       if (press?.() !== false) close();
     };
-    const last = answers[answers.length - 1];
-    const submit = (event: Event) => {
-      event.preventDefault();
-      if (last) press(last);
-    };
-    // The key Enter in a field means the last button.
-    const buttons = answers.map((answer) =>
-      answer === last
-        ? h('button', { type: 'submit', class: `button ${answer.kind ?? ''}`.trim() }, answer.label)
-        : button(answer.label, () => press(answer), answer.kind),
-    );
+    const buttons = answers.map((answer) => button(answer.label, () => press(answer), answer.kind));
     dialog.append(
       h('h2', { id: 'dialog-title' }, title),
-      h('form', { onsubmit: submit }, h('div', { class: 'modal-body' }, body), h('div', { class: 'modal-actions' }, buttons)),
+      h('div', { class: 'modal-body' }, body),
+      h('div', { class: 'modal-actions' }, buttons),
     );
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -205,6 +187,7 @@ export function showDialog(title: string, body: Child[], answers: Answer[], kind
     });
     document.body.append(dialog);
     dialog.showModal();
+    if (!dialog.querySelector('.modal-body :is(input, select, button)')) buttons[buttons.length - 1]?.focus();
   });
 }
 
@@ -235,8 +218,8 @@ export async function askText(title: string, label: string, value: string, texts
     return true;
   };
   const shown = showDialog(title, [h('div', { class: 'value-row stacked' }, h('label', { for: input.id }, label), input)], [
-    { label: texts.cancel },
     { label: texts.use, kind: 'main', press: use },
+    { label: texts.cancel },
   ]);
   input.focus();
   input.select();

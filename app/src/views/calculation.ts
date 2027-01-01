@@ -6,10 +6,11 @@ import { partForm, type Form } from '../form/form';
 import { openLimit } from '../form/limits';
 import { t } from '../i18n';
 import { equation } from '../maths';
+import { calculating, failed, outdated } from '../notice';
 import { resultTable, rowsOf } from '../results';
 import { copyChain, partsOf, stepList, stepsOf } from '../steps';
 import { calculate, edited, firstPart, item, selectItem, store } from '../store';
-import { itemGroup } from './ribbon';
+import { itemGroup, noItems } from './ribbon';
 import { drawSection, sectionPanel } from './section';
 import { itemTree } from './tree';
 import type { ViewFactory } from './view';
@@ -62,7 +63,7 @@ export const calculationView: ViewFactory = (frame) => {
     const now = item();
     form = null;
     if (!now) {
-      input.replaceChildren(h('p', { class: 'muted' }, t('noItems')));
+      input.replaceChildren(noItems(frame));
       return;
     }
     const { part } = store;
@@ -87,8 +88,8 @@ export const calculationView: ViewFactory = (frame) => {
       t('removePart'),
       () =>
         void ask(t('removePartTitle'), [t('removePartText', t(part))], [
-          { value: 'cancel', label: t('keep') },
           { value: 'remove', label: t('removePartNow') },
+          { value: 'cancel', label: t('keep') },
         ]).then((answer) => {
           if (answer !== 'remove') return;
           delete now[part];
@@ -102,10 +103,10 @@ export const calculationView: ViewFactory = (frame) => {
   const offer = (now: Item, part: PartName) =>
     h(
       'div',
-      { class: 'offer' },
-      h('h3', null, t(part)),
-      h('p', null, t(`about.${part}`)),
-      h('p', { class: 'muted' }, t('chooseMethodFirst')),
+      { class: 'empty' },
+      h('b', null, t(part)),
+      h('span', null, t(`about.${part}`)),
+      h('span', { class: 'soft' }, t('chooseMethodFirst')),
       h(
         'div',
         { class: 'actions' },
@@ -190,18 +191,25 @@ export const calculationView: ViewFactory = (frame) => {
     const now = item();
     const { outcome } = store;
     const results = (...body: (Node | null)[]) => h('section', { class: 'panel list-of-results', 'aria-label': t('results') }, h('div', { class: 'panel-body' }, body));
+    const late = store.state === 'late';
+    // The section shows results as well: the moduli of the layers and the place of the chosen one.
+    for (const place of [right, section.element]) place.classList.toggle('late', late);
     if (!now?.[store.part]) {
-      right.replaceChildren(results(h('p', { class: 'muted' }, t('state.none'))));
+      right.replaceChildren(results(now ? h('p', { class: 'muted' }, t('noResultsYet')) : null));
+      return;
+    }
+    if (store.state === 'failed') {
+      right.replaceChildren(results(failed(store.failure, () => void calculate())));
       return;
     }
     if (!outcome) {
-      right.replaceChildren(results(h('p', { class: 'muted' }, t('calculating'))));
+      right.replaceChildren(results(calculating(late)));
       return;
     }
     const part = partNow();
     if (!part) return;
     const { rows, steps } = partResults(part, outcome);
-    right.replaceChildren(results(...open(part.refusals, part.missing), openLimits(outcome), rows), ...steps);
+    right.replaceChildren(results(late ? outdated() : null, ...open(part.refusals, part.missing), openLimits(outcome), rows), ...steps);
   };
 
   const partResults = (part: Part, outcome: Outcome): { rows: HTMLElement | null; steps: HTMLElement[] } => {
@@ -243,7 +251,7 @@ export const calculationView: ViewFactory = (frame) => {
   return {
     commands: [itemGroup(frame)],
     actions: [{ label: t('addLimit'), run: () => void editLimit({}) }],
-    element: h('div', { class: 'calculation' }, tree.element, h('div', { class: 'input-side' }, section.element, panel('entry-panel', t('inputTitle'), [input])), right),
+    element: h('div', { class: 'calculation' }, tree.element, h('div', { class: 'input-side' }, item() ? section.element : null, panel('entry-panel', t('inputTitle'), [input])), right),
     shown: () => {
       if (field) form?.places.focus(field);
       reveal();

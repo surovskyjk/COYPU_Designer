@@ -4,15 +4,16 @@ import { h, panel } from '../dom';
 import { exportAs } from '../files';
 import { grouped, GROUPS, partOfResult } from '../form/fields';
 import { language, shown, t } from '../i18n';
+import { calculating, failed } from '../notice';
 import { limitsLine, limitText, meter, statusLine, tableHead, warningOf } from '../results';
-import { nameOf, selectItem, store, tell } from '../store';
-import { command, group } from './ribbon';
+import { failureText, nameOf, selectItem, store } from '../store';
+import { command, group, noItems } from './ribbon';
 import type { ViewFactory } from './view';
 
 export const reviewView: ViewFactory = (frame) => {
   const { items } = store.calculation;
   const count = h('span', { class: 'grow', role: 'status' });
-  const body = h('div', { class: 'panel-body' }, h('p', { class: 'muted' }, t(items.length > 0 ? 'calculating' : 'noItems')));
+  const body = h('div', { class: 'panel-body' });
 
   /** To the item, or to one of its results. */
   const open = (index: number, key?: string) => {
@@ -23,25 +24,31 @@ export const reviewView: ViewFactory = (frame) => {
     }
     frame.go('calculation');
   };
-  if (items.length > 0) {
-    api.review(items, language()).then((outcomes) => {
-      count.replaceChildren(limitsLine(outcomes));
-      body.replaceChildren(
-        h(
-          'table',
-          { class: 'data review' },
-          tableHead([
-            { title: t('limitResult') },
-            { title: t('value'), number: true },
-            { title: t('limit'), number: true },
-            { title: t('used') },
-            { title: t('limitSource') },
-          ]),
-          outcomes.map((outcome, i) => itemRows(items[i] as Item, i, outcome, (key) => open(i, key))),
-        ),
-      );
-    }, tell);
-  }
+  const work = () => {
+    body.replaceChildren(calculating());
+    api.review(items, language()).then(
+      (outcomes) => {
+        count.replaceChildren(limitsLine(outcomes));
+        body.replaceChildren(
+          h(
+            'table',
+            { class: 'data review' },
+            tableHead([
+              { title: t('limitResult') },
+              { title: t('value'), number: true },
+              { title: t('limit'), number: true },
+              { title: t('used') },
+              { title: t('limitSource') },
+            ]),
+            outcomes.map((outcome, i) => itemRows(items[i] as Item, i, outcome, (key) => open(i, key))),
+          ),
+        );
+      },
+      (error: unknown) => body.replaceChildren(failed(failureText(error), work)),
+    );
+  };
+  if (items.length > 0) work();
+  else body.append(noItems(frame));
 
   const fromBuilder = items.some((item) => item.element);
   const more = { title: t('forBuilderText'), off: !fromBuilder && t('notForBuilder') };

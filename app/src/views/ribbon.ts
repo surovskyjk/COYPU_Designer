@@ -1,8 +1,9 @@
 // The commands above the page, in groups, and what they do with the items.
-import { ask, askText, h, icon, type IconName } from '../dom';
+import { ask, askText, button, h, icon, type IconName } from '../dom';
 import { openFile, save, startNew } from '../files';
 import { select } from '../form/controls';
 import { t } from '../i18n';
+import { empty } from '../notice';
 import { badTexts, calculate, edited, firstPart, item, nameOf, selectItem, store } from '../store';
 import type { Frame } from './view';
 
@@ -98,8 +99,8 @@ export async function removeItem(frame: Frame): Promise<void> {
   const now = item();
   if (!now) return;
   const answer = await ask(t('removeItemTitle'), [t('removeItemText', nameOf(now, store.index))], [
-    { value: 'cancel', label: t('keep') },
     { value: 'remove', label: t('removeItem') },
+    { value: 'cancel', label: t('keep') },
   ]);
   if (answer !== 'remove') return;
   store.calculation.items.splice(store.index, 1);
@@ -112,6 +113,12 @@ export async function renameCalculation(frame: Frame): Promise<void> {
   store.calculation.name = name;
   edited(t('renameCalculation'));
   frame.renew();
+}
+
+/** What stands in the place of the items while there are none. */
+export function noItems(frame: Frame): HTMLElement {
+  const add = button(t('addItem'), () => addItem(frame), '', 'add');
+  return empty(t('noItems'), t('noItemsHint'), add, button(t('beginWithExample'), () => frame.go('examples'), 'link'));
 }
 
 /** What can be done with the items. */

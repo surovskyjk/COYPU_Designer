@@ -84,6 +84,14 @@ export const de: Texts = {
   remove: 'Entfernen…',
   keep: 'Behalten',
   noItems: 'Diese Berechnung hat noch keine Position.',
+  calculationFailed: 'Die Berechnung ist fehlgeschlagen',
+  again: 'Erneut versuchen',
+  changesStay: 'Ihre Änderungen sind hier noch offen.',
+  outdated: 'Veraltet. Die Eingabe hat sich geändert, die Ergebnisse werden neu berechnet.',
+  noResultsYet: 'Die Ergebnisse erscheinen, sobald diese Berechnung eingegeben ist.',
+  noItemsHint: 'Eine Position ist eine Stelle mit einem Gleisaufbau, zum Beispiel „Gleis 1, freie Strecke“.',
+  nothingFor: 'Nichts für „{}“',
+  searchOther: 'Versuchen Sie ein anderes Wort.',
 
   substructure: 'Schichten im Unterbau',
   track: 'Schiene, Schwelle und Schotter',
@@ -307,7 +315,6 @@ export const de: Texts = {
   exportReport: 'Bericht…',
 
   search: 'Suchen',
-  nothingFound: 'Nichts gefunden.',
 
   examplesPassed: 'Gerade auf diesem Rechner berechnet: {} von {} Beispielen ergeben die bekannten Ergebnisse.',
   examplesFailed: 'Ein Beispiel ergibt nicht sein bekanntes Ergebnis. Verwenden Sie die Ergebnisse dieses Programms nicht und melden Sie es.',

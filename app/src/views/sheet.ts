@@ -5,11 +5,12 @@ import { exportAs } from '../files';
 import { grouped, partOfResult } from '../form/fields';
 import { moment, shown, stretch, t, type TextKey } from '../i18n';
 import { maths } from '../maths';
+import { calculating, failed, outdated } from '../notice';
 import { limitsLine, limitText, tableHead, type Column } from '../results';
 import { stepList, titleOf } from '../steps';
 import { calculate, item, nameOf, store } from '../store';
 import { methodText } from './methods';
-import { command, group, itemChoice } from './ribbon';
+import { command, group, itemChoice, noItems } from './ribbon';
 import type { ViewFactory } from './view';
 
 export const sheetView: ViewFactory = (frame) => {
@@ -19,7 +20,8 @@ export const sheetView: ViewFactory = (frame) => {
     const now = item();
     const { outcome } = store;
     if (!now || !outcome) {
-      paper.replaceChildren(h('p', { class: 'muted' }, t(now ? 'calculating' : 'noItems')));
+      const { failure, state } = store;
+      paper.replaceChildren(!now ? noItems(frame) : state === 'failed' ? failed(failure, () => void calculate()) : calculating(state === 'late'));
       return;
     }
     // The superstructure first, as in the tree.
@@ -27,6 +29,7 @@ export const sheetView: ViewFactory = (frame) => {
     paper.replaceChildren(
       h('h1', null, nameOf(now, store.index)),
       paperHead(now, outcome),
+      store.state === 'late' ? outdated() : '',
       ...(finished.length > 0 ? [...checks(outcome), ...finished] : [h('p', { class: 'muted' }, t('nothingFinished'))]),
       h('p', { class: 'responsibility' }, t('check')),
     );

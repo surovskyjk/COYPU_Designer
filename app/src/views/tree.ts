@@ -17,6 +17,9 @@ export interface StateOf {
 /** How one calculation of an item stands, in a sign and in words. */
 export function stateOf(item: Item, part: PartName, outcome: Outcome | undefined): StateOf {
   if (!item[part]) return { sign: 'waiting', text: t('state.none') };
+  const state = item === store.calculation.items[store.index] ? store.state : 'now';
+  if (state === 'failed') return { sign: 'error', text: t('calculationFailed') };
+  if (state === 'late') return { sign: outcome ? 'outdated' : 'waiting', text: t('calculating') };
   const found = outcome?.parts.find(({ type }) => type === part);
   if (!outcome || !found) return { sign: 'waiting', text: t('calculating') };
   if (found.refusals.length > 0) return { sign: 'error', text: t('wrong') };

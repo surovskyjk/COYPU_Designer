@@ -1,9 +1,10 @@
 // The steps of a calculation: the formula, the same with its values, and the result. Used by the calculation, the
 // calculation sheet and the examples.
 import type { Definition, Maths, Sheet, Step } from './api';
-import { button, h, sign, toast } from './dom';
+import { button, h, sign } from './dom';
 import { t } from './i18n';
 import { equation, latex, mathml, maths } from './maths';
+import { solved, tellNews, warn } from './notice';
 
 /** The numbers of the steps that lead to one of them, itself included, in the order of the calculation. */
 export function chain(sheet: Sheet, step: number): number[] {
@@ -38,9 +39,10 @@ export function titleOf(step: Step): string {
 async function copy(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    toast(t('copied'));
+    solved('copy');
+    tellNews(t('copied'));
   } catch {
-    toast(t('copyFailed'), 'error');
+    warn('copy', 'error', t('copyFailed'));
   }
 }
 

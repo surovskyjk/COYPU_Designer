@@ -105,7 +105,7 @@ export function finder(goals: Goals): { element: HTMLElement; focus: () => void 
       option.addEventListener('click', () => run(one));
       lines.push(option);
     });
-    list.replaceChildren(...(lines.length > 0 ? lines : [h('li', { class: 'group' }, t('nothingFound'))]));
+    list.replaceChildren(...(lines.length > 0 ? lines : [h('li', { class: 'group' }, t('nothingFor', input.value.trim()))]));
     open(true);
     mark();
   };
