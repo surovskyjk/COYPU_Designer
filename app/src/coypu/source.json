@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/surovskyjk/COYPU_UI",
   "version": "1.0.0",
-  "commit": "287e103db8a0482c0a51cecd8805642bff14a8ee",
+  "commit": "5e8b12033c52d137c12f5fddf1e1c76eb08409f8",
   "files": {
     "dist/coypu.css": "397aa0baa225128029fc660c5963ac263b031f28e9b08717d8447a875fbb9808",
     "dist/qt/down-dark.svg": "b9fe082eba4b1ca9bb81bf3468a12ff756e6fc2f96456eaf537a949c047fd261",
@@ -24,6 +24,7 @@
     "icons/redo.svg": "e0ea75738652d9333b2de4d67710c2ee8b3e8d59a4f68a1d805d7b29ed376571",
     "icons/report.svg": "71263013b9c9445fb2e383ce3432170a3d5042ee2a05c6676c82011e19c1c7b8",
     "icons/right.svg": "274fffeb708adea7f3d6fdc704396e23b85a9675aa6976df00a60d5ba9995a87",
+    "icons/save-as.svg": "087d1a283a07ee67ee88ce9d8b22f74522ea0c4ae4ca13c45100fc46e6409f42",
     "icons/save.svg": "0fedeb4024e65c0f0989a351571d7ccbf173c136fab15deb3cfc2d3edb012edc",
     "icons/settings.svg": "da4c60f8b0119ba16ce82195c34744ecae5c01b19c3be91587c7d5cd05fc6b8c",
     "icons/signs/done.svg": "60969c33b9830b73b963f08080961f295407586fae9a93e1555eec0437e61e7f",

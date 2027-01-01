@@ -42,7 +42,7 @@ export function fileGroup(frame: Frame): HTMLElement {
     command(t('new'), 'file', () => void begin(frame, startNew), { title: `${t('new')} (Ctrl+N)` }),
     command(t('open'), 'open', () => void begin(frame, openFile), { title: `${t('open')} (Ctrl+O)` }),
     command(t('save'), 'save', () => void save(false), { title: `${t('save')} (Ctrl+S)` }),
-    command(t('saveAs'), 'save', () => void save(true), { title: `${t('saveAs')} (Ctrl+Shift+S)` }),
+    command(t('saveAs'), 'save-as', () => void save(true), { title: `${t('saveAs')} (Ctrl+Shift+S)` }),
   );
 }
 
