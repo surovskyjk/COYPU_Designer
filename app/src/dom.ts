@@ -66,6 +66,7 @@ export type IconName =
   | 'report'
   | 'right'
   | 'save'
+  | 'save-as'
   | 'settings'
   | 'undo'
   | 'up';
