@@ -55,6 +55,8 @@ class Linux {
 
   async element(find, ...args) {
     const element = await this.run(find, ...args);
+    // In a small window the driver takes an element for reachable that lies half behind the edge of its panel.
+    if (element) await this.run((found) => found.scrollIntoView({ block: 'center' }), element);
     return element && `${this.path}/element/${Object.values(element)[0]}`;
   }
 

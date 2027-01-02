@@ -199,6 +199,7 @@ function showStatus(): void {
   saved.textContent = t(store.changed ? 'notIsSaved' : 'isSaved');
   saved.hidden = !store.changed && store.fileName === null;
   file.textContent = store.fileName ?? t('notSaved');
+  file.title = file.textContent;
   const { outcome: now } = store;
   outcome.replaceChildren(...(store.state === 'late' ? [h('b', null, t('calculating'))] : item() && now ? [limitsLine([now])] : []));
   responsibility.textContent = t('check');
@@ -277,7 +278,7 @@ async function start(): Promise<void> {
 }
 
 function showShell(): void {
-  const brand = h('span', { class: 'brand' }, h('span', { class: 'badge', 'aria-hidden': 'true' }), h('span', null, h('b', null, 'COYPU'), ' Designer'));
+  const brand = h('span', { class: 'brand' }, h('span', { class: 'badge', 'aria-hidden': 'true' }), h('span', { class: 'brand-name' }, h('b', null, 'COYPU'), ' Designer'));
   app.replaceChildren(
     skip,
     h('header', { class: 'head' }, brand, tabs, h('span', { class: 'grow' }), name, back, again, search),
