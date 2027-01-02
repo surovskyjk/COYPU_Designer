@@ -50,6 +50,7 @@ const LETTERS = [
 
 export async function aboutWindow(): Promise<void> {
   const sections = [
+    ['inDevelopment', 'inDevelopmentText'],
     ['responsibility', 'responsibilityText'],
     ['notCovered', 'notCoveredText'],
     ['proof', 'proofText'],

@@ -25,7 +25,7 @@ export const en = {
   'nav.methods': 'Methods',
   'nav.examples': 'Examples',
 
-  check: 'A qualified person must check these results before they are used.',
+  check: 'A qualified person must check the results before they are used.',
 
   // Files
   file: 'File',
@@ -356,9 +356,12 @@ export const en = {
   aboutLead: 'Dimensioning and design review of railway track and substructure.',
   coypu: 'A coypu is a large rodent that lives by the water.',
   version: 'Version {}',
+  inDevelopment: 'In development',
+  inDevelopmentText:
+    'COYPU Designer is still in development. Functions, files and results may change. A qualified person must check the results before they are used.',
   responsibility: 'Your responsibility',
   responsibilityText:
-    'A qualified person must check the results before they are used. The program does not replace the judgement of an engineer or the standards that apply to the project. Limits come from you; none are built in.',
+    'The program does not replace the judgement of an engineer or the standards that apply to the project. Limits come from you; none are built in.',
   notCovered: 'What it does not calculate',
   notCoveredText:
     'Lateral stability of continuous welded rail, rail on bridges, frost, drainage, fatigue, settlement over time and the bearing capacity of the ground.',

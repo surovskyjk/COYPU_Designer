@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import readme from '../../README.md?raw';
 import { cs } from '../src/i18n/cs';
 import { de } from '../src/i18n/de';
 import { en, type TextKey } from '../src/i18n/en';
@@ -36,4 +37,8 @@ test('the program starts in a language of the system', () => {
   expect(systemLanguage(['fr-FR', 'de-AT', 'en'])).toBe('de');
   expect(systemLanguage(['fr'])).toBe('en');
   expect(systemLanguage([])).toBe('en');
+});
+
+test('the README says with the same words as the program that it is in development', () => {
+  for (const texts of [en, cs]) expect(readme).toContain(`> **${texts.inDevelopment}.** ${texts.inDevelopmentText}\n`);
 });
