@@ -2,14 +2,15 @@
 
 *[Česky](#cesky)*
 
+> **In development.** COYPU Designer is still in development. Functions, files and results may change. A qualified person must check the results before they are used.
+
 Dimensioning and design review of railway track and substructure: fast, offline, and usable alone. No 3D model is
 needed. It is part of the COYPU tools and exchanges its input and results with COYPU Builder.
 
-> **The results must be checked by a qualified person before they are used.** The program does not replace the
-> judgement of an engineer or the standards that apply to the project. Limits come from the user; none are built in.
-> What is proven, and what is not, is in [docs/verification.md](docs/verification.md).
+The program does not replace the judgement of an engineer or the standards that apply to the project. Limits come from
+the user; none are built in. What is proven, and what is not, is in [docs/verification.md](docs/verification.md).
 
-**Status: early development.** This version has the desktop app and a command-line program. There is no installer to download yet, see
+This version has the desktop app and a command-line program. There is no installer to download yet, see
 [ROADMAP.md](ROADMAP.md).
 
 ![The app: the calculations of an item, its section and input, and the results with the steps behind them](docs/images/app.png)
@@ -93,10 +94,12 @@ MIT, see [LICENSE](LICENSE). What the app contains besides this repository is in
 
 ## Česky
 
+> **Ve vývoji.** COYPU Designer je stále ve vývoji. Funkce, soubory i výsledky se mohou změnit. Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.
+
 COYPU Designer dimenzuje a posuzuje železniční svršek a spodek: ekvivalentní modul přetvárnosti vrstev, průhyb a napětí
 kolejnice, zatížení pražce, tlak pod kolejovým ložem a bezstykovou kolej. Pracuje bez připojení k internetu a bez 3D modelu,
 v okenní aplikaci nebo z příkazové řádky. U každého výsledku ukáže všechny kroky: vzorec, vzorec s dosazenými hodnotami
 a původ každé hodnoty. Výpočetní list lze uložit jako LaTeX nebo Markdown, nebo vytisknout. Aplikace umí česky, anglicky a německy.
-Návod je v [docs/manual.cs.md](docs/manual.cs.md). Program je v rané fázi vývoje a instalátor ke stažení ještě nemá.
+Návod je v [docs/manual.cs.md](docs/manual.cs.md). Instalátor ke stažení ještě není.
 
-**Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.** Mezní hodnoty z norem zadává uživatel.
+Mezní hodnoty z norem zadává uživatel.

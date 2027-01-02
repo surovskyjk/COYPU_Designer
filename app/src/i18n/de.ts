@@ -344,9 +344,12 @@ export const de: Texts = {
   aboutLead: 'Bemessung und Nachweis von Oberbau und Unterbau der Eisenbahn.',
   coypu: 'Coypu ist der englische Name der Nutria.',
   version: 'Version {}',
+  inDevelopment: 'In Entwicklung',
+  inDevelopmentText:
+    'COYPU Designer ist noch in Entwicklung. Funktionen, Dateien und Ergebnisse können sich ändern. Eine qualifizierte Person muss die Ergebnisse prüfen, bevor sie verwendet werden.',
   responsibility: 'Ihre Verantwortung',
   responsibilityText:
-    'Eine qualifizierte Person muss die Ergebnisse prüfen, bevor sie verwendet werden. Das Programm ersetzt weder das Urteil eines Ingenieurs noch die Normen, die für das Projekt gelten. Grenzwerte kommen von Ihnen; keine sind eingebaut.',
+    'Das Programm ersetzt weder das Urteil eines Ingenieurs noch die Normen, die für das Projekt gelten. Grenzwerte kommen von Ihnen; keine sind eingebaut.',
   notCovered: 'Was es nicht berechnet',
   notCoveredText:
     'Lagestabilität des lückenlosen Gleises, Gleis auf Brücken, Frost, Entwässerung, Ermüdung, Setzung über die Zeit und Tragfähigkeit des Bodens.',

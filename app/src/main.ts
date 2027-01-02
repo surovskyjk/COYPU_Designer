@@ -43,6 +43,7 @@ const file = h('span', { class: 'status-file' });
 const outcome = h('span', { class: 'status-outcome' });
 const responsibility = h('span', { class: 'status-check' });
 const version = h('span', { class: 'status-version' });
+const development = h('span', { class: 'status-development' });
 let page: PageName = 'calculation';
 let view: View | undefined;
 let toFinder = () => {};
@@ -204,6 +205,8 @@ function showStatus(): void {
   outcome.replaceChildren(...(store.state === 'late' ? [h('b', null, t('calculating'))] : item() && now ? [limitsLine([now])] : []));
   responsibility.textContent = t('check');
   version.textContent = t('version', store.version);
+  development.textContent = t('inDevelopment');
+  development.title = t('inDevelopmentText');
 }
 
 /** Something else happened: the line at the bottom no longer tells of the last undo or redo. Results alone leave it there. */
@@ -285,7 +288,7 @@ function showShell(): void {
     commands,
     messages(),
     main,
-    h('footer', { class: 'status' }, saved, file, outcome, news(), h('span', { class: 'grow' }), responsibility, version),
+    h('footer', { class: 'status' }, saved, file, outcome, news(), h('span', { class: 'grow' }), responsibility, version, development),
   );
 }
 

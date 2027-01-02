@@ -85,8 +85,8 @@ small { font-size: var(--size-note); }
 .status { flex-wrap: nowrap; white-space: nowrap; }
 .status-file, .status-outcome, .status-step { overflow: hidden; text-overflow: ellipsis; }
 .status-outcome { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--ink); }
-.status-check { overflow: hidden; text-overflow: ellipsis; }
-.status > :last-child { flex: none; }
+/* Where there is no room, the names and the last change are shortened, and the words on who must check stay whole. */
+.status-check, .status-version, .status-development { flex: none; }
 .status-step { flex-shrink: 1000; }
 /* The page of all items has a count of its own; that of one item beside it would only confuse. */
 .app:has(.page[data-page='review']) .status-outcome { display: none; }
@@ -406,6 +406,7 @@ dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--
 .fatal { padding: 40px; }
 
 @media (max-width: 1360px) {
+  .status { gap: 14px; }
   .calculation { grid-template-columns: 240px 424px minmax(0, 1fr); }
   .split { grid-template-columns: 280px minmax(0, 1fr); }
   .results td:last-child { width: 160px; }
@@ -422,7 +423,6 @@ dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--
   .head .tabs { margin-left: 0; }
   .head .tabs button { padding-inline: 6px; }
   /* The version is in the window about the program too, the words beside it are not. */
-  .status { gap: 14px; }
   .status-version { display: none; }
   .measure { grid-template-columns: 86px 76px; }
   .measure:has(> .unit) { grid-template-columns: 102px 60px; }
@@ -434,9 +434,8 @@ dialog.modal h2 { flex: none; padding: 9px 16px; border-bottom: 1px solid var(--
   .split { grid-template-columns: 232px minmax(0, 1fr); }
   /* The title bar of the window names the program. */
   .brand-name { display: none; }
-  /* The name of the file is shortened first, so that the words on who must check stay whole. */
-  .status-file { flex-shrink: 1; }
-  .status-check { flex-shrink: 0; }
+  /* The German line is full without it. The window about the program has the whole notice. */
+  .status-development:lang(de) { display: none; }
   .status { gap: 8px; padding-inline: 8px; }
   .finder-place { min-width: 150px; }
   /* The number, its sign and the limit say what the bar shows. */

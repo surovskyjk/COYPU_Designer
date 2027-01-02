@@ -343,9 +343,12 @@ export const cs: Texts = {
   aboutLead: 'Dimenzování a posouzení železničního svršku a spodku.',
   coypu: 'Coypu je anglicky nutrie.',
   version: 'Verze {}',
+  inDevelopment: 'Ve vývoji',
+  inDevelopmentText:
+    'COYPU Designer je stále ve vývoji. Funkce, soubory i výsledky se mohou změnit. Výsledky musí před použitím zkontrolovat kvalifikovaná osoba.',
   responsibility: 'Vaše odpovědnost',
   responsibilityText:
-    'Výsledky musí před použitím zkontrolovat kvalifikovaná osoba. Program nenahrazuje úsudek inženýra ani normy, které pro stavbu platí. Mezní hodnoty zadáváte vy; žádné nejsou vestavěné.',
+    'Program nenahrazuje úsudek inženýra ani normy, které pro stavbu platí. Mezní hodnoty zadáváte vy; žádné nejsou vestavěné.',
   notCovered: 'Co program nepočítá',
   notCoveredText:
     'Příčnou stabilitu bezstykové koleje, kolejnici na mostech, promrzání, odvodnění, únavu, sedání v čase a únosnost zeminy.',
